@@ -18,8 +18,8 @@ def build(story):
         if o.parent is None and (o.name.startswith(("Table_2", "Chair_2")) or o.name in ("Table_Plate_1", "Table_Cookie_1")):
             o.location.x += 1.7
 
-    pip, pip_head, pip_arm = build_pip()
-    rosie, rosie_arm = build_rosie()
+    pip, pip_head, pip_arm = story.actor("pip")          # looks come from "cast" in story.json
+    rosie, rosie_arm = story.actor("rosie")
 
     # door on a hinge
     hinge = empty("Door_Hinge", (2.26, 0.1, 0))
@@ -95,7 +95,7 @@ def build(story):
         d = get(n).data; keyval(d, "energy", g0, e); keyval(d, "energy", g1, e * 3.2)
     sund = get("Sun").data; keyval(sund, "energy", g0, 1.5); keyval(sund, "energy", g1 + 1.5, 0.22)
     keyval(bgn.inputs["Strength"], "default_value", g0, 0.7); keyval(bgn.inputs["Strength"], "default_value", g1 + 1.5, 0.22)
-    for m_, a, b in ((BULB, 5, 40), (SIGNTXT, 1.2, 6), (EYE, 9, 16)):
+    for m_, a, b in ((BULB, 5, 40), (SIGNTXT, 1.2, 6), (mat_get("Pip_Eye"), 9, 16)):
         s = bsdf(m_).inputs["Emission Strength"]; keyval(s, "default_value", g0, a); keyval(s, "default_value", g1, b)
 
     # rooftop cookie keeps spinning for the whole film

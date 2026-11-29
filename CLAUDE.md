@@ -32,6 +32,15 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
 - Look objects up with `get("Name")`, not `bpy.data.objects[...]`, so rebuilding in a live session works.
 - Z is up, units are metres, a person is about 1.7 tall.
 
+## Characters
+
+- A story's characters live under `"cast"` in `story.json`: `{"pip": {"kind": "robot", "name": "Pip", "scale": 1.0,
+  "look": {"body": "#f6f7f8", ...}}}`. Kinds and their colour slots are listed in `storyforge/castinfo.py`.
+- In `scene.py`, get a character with `story.actor("pip")` so that changes made in the studio's Characters tab show
+  up in the film. A robot returns `(root, head, arms)`, a baker `(root, arms)`, a hero just `root`.
+- `python3 -m storyforge cast <name>` renders portraits to `build/cast/`; look at them after changing a character.
+- Adding someone to `"cast"` does not put them in the film: `scene.py` must also call `story.actor(...)` and move them.
+
 ## Voices
 
 - Each entry under `"voices"` in `story.json` is a character voice; each line names the voice it uses.

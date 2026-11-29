@@ -41,12 +41,28 @@ def F(sec):
     return int(round(sec * _st.fps)) + 1
 
 
+def rgb(color):
+    """Accept "#rrggbb" (as picked on screen) or an (r, g, b) tuple; return linear RGB for Blender."""
+    if not isinstance(color, str):
+        return tuple(color)
+    h = color.lstrip("#"); out = []
+    for i in (0, 2, 4):
+        c = int(h[i:i + 2], 16) / 255.0
+        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return tuple(out)
+
+
+def mat_get(name):
+    return bpy.data.materials["CS_" + name]
+
+
 def mat(name, color, metal=0.0, rough=0.5, emit=0.0, alpha=1.0):
     """Create (or reset) a simple material. Re-running keeps existing references valid."""
     m = bpy.data.materials.get("CS_" + name) or bpy.data.materials.new("CS_" + name)
     m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     b = nt.nodes.new("ShaderNodeBsdfPrincipled"); out = nt.nodes.new("ShaderNodeOutputMaterial")
     nt.links.new(b.outputs["BSDF"], out.inputs["Surface"])
+    color = rgb(color)
     b.inputs["Base Color"].default_value = (*color, 1)
     b.inputs["Metallic"].default_value = metal; b.inputs["Roughness"].default_value = rough
     if emit:
@@ -208,6 +224,15 @@ class Story:
 
     def F(self, sec):
         return F(sec)
+
+    def actor(self, cast_id):
+        """Build the character described under "cast" in story.json. Returns what cast.make returns."""
+        from . import cast
+        spec = self.cfg.get("cast", {}).get(cast_id)
+        if spec is None:
+            raise KeyError(f"no character {cast_id!r} under \"cast\" in story.json")
+        return cast.make(spec["kind"], spec.get("name") or cast_id.title(), look=spec.get("look"), scale=spec.get("scale", 1.0),
+                         **({"path": spec["path"], "height": spec.get("height")} if spec["kind"] == "file" else {}))
 
 
 def finish(story, video_path):

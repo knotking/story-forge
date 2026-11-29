@@ -3,6 +3,7 @@
     python3 -m storyforge doctor                 check Blender and voice engines
     python3 -m storyforge new <name>             scaffold stories/<name>/
     python3 -m storyforge voices <story>         synthesize voices, music and sound effects
+    python3 -m storyforge cast <story>           render portraits of the story's characters
     python3 -m storyforge build <story>          build the Blender scene (saved as a .blend)
     python3 -m storyforge stills <story> 1,240   render preview frames as PNGs
     python3 -m storyforge draft <story>          quick low-resolution video with sound, to check motion
@@ -101,6 +102,12 @@ def cmd_stills(a):
     run_blender([blend, "--python", RUN, "--", "stills", d, a.frames], out(d, "stills.log"))
 
 
+def cmd_cast(a):
+    d = story_dir(a.story)
+    run_blender(["--python", RUN, "--", "cast", d], out(d, "cast.log"))
+    print("character portraits:", out(d, "cast"))
+
+
 def cmd_draft(a):
     d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
     if not os.path.exists(blend): cmd_build(a)
@@ -134,7 +141,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
-    for name, fn in (("voices", cmd_voices), ("build", cmd_build), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
+    for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
         p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
     p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers"); p.set_defaults(fn=cmd_stills)
     p = sub.add_parser("studio"); p.add_argument("--port", type=int, default=8765); p.set_defaults(fn=cmd_studio)

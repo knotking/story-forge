@@ -32,23 +32,25 @@ def import_model(path, name, height=None):
     return root
 
 
-def make(kind, name=None, **opts):
+def make(kind, name=None, look=None, scale=1.0, **opts):
+    """Build a character. `look` overrides colours (see castinfo.py); `scale` resizes the whole character."""
     if kind == "robot":
         from .characters import build_pip
-        root, head, arms = build_pip()
-        if name: root.name = name
-        return root, head, arms
-    if kind == "baker":
+        out = build_pip(name or "Robot", look)
+    elif kind == "baker":
         from .characters import build_rosie
-        root, arms = build_rosie()
-        if name: root.name = name
-        return root, arms
-    if kind.startswith("hero:"):
+        out = build_rosie(name or "Baker", look)
+    elif kind.startswith("hero:"):
         from . import heroes
         prefix, _ = heroes.build(kind.split(":", 1)[1])
         root = kit.get(prefix); root.location = opts.get("location", (0, 0, 0))
-        if name: root.name = name
-        return root
-    if kind == "file":
-        return import_model(opts["path"], name or "Model", opts.get("height"))
-    raise ValueError(f"unknown character kind {kind!r}")
+        if name and name != prefix: root.name = name
+        scale = scale * root.scale[0]; out = root
+    elif kind == "file":
+        out = import_model(opts["path"], name or "Model", opts.get("height"))
+        scale = scale * out.scale[0]
+    else:
+        raise ValueError(f"unknown character kind {kind!r}")
+    root = out[0] if isinstance(out, tuple) else out
+    root.scale = (scale, scale, scale)
+    return out

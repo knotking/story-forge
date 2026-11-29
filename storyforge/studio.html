@@ -45,6 +45,12 @@
   .voicecard { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; display:grid; grid-template-columns:1fr 1fr 28px; gap:6px; align-items:center; }
   .voicecard label { font-size:11px; color:var(--dim); display:flex; flex-direction:column; gap:2px; } .voicecard .wide { grid-column:1/-1; }
   .voicecard input[type=range] { padding:0; accent-color:var(--accent); }
+  .castcard { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; display:grid; grid-template-columns:150px 1fr; gap:10px; }
+  .castcard .pics { display:flex; gap:4px; } .castcard .pics img, .castcard .pics div { width:73px; height:92px; object-fit:cover; border-radius:6px; background:#0e1014; }
+  .castcard .pics div { display:grid; place-items:center; color:var(--dim); font-size:10px; text-align:center; padding:4px; }
+  .castcard .fields { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-content:start; } .castcard label { font-size:11px; color:var(--dim); display:flex; flex-direction:column; gap:2px; }
+  .castcard .swatches { grid-column:1/-1; display:flex; gap:8px; flex-wrap:wrap; } .castcard .swatches label { flex-direction:row; align-items:center; gap:4px; }
+  .castcard input[type=color] { width:30px; height:24px; padding:0; border:1px solid var(--line); background:none; } .castcard input[type=range] { padding:0; accent-color:var(--accent); }
   .pill.run { background:var(--warn); color:#221a05; } .pill.err { background:#e5484d; color:#fff; } .pill.ok { background:var(--ok); color:#06210f; }
   #toast { color:var(--warn); font-size:12px; min-height:16px; }
   #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; }
@@ -77,7 +83,7 @@
   <pre id="log">Ready.</pre>
 </main>
 <section>
-  <div class="tabs"><button data-t="claude" class="on">Chat</button><button data-t="script">Script</button><button data-t="sound">Voices &amp; music</button><button data-t="code">Scene code</button></div>
+  <div class="tabs"><button data-t="claude" class="on">Chat</button><button data-t="cast">Characters</button><button data-t="script">Script</button><button data-t="sound">Sound</button><button data-t="code">Code</button></div>
   <div class="pane on" id="p-claude">
     <div id="chat"></div>
     <div id="composer">
@@ -85,6 +91,12 @@
       <div class="row"><button id="bMic" title="Dictate" aria-label="Dictate">🎤 Dictate</button><span class="hint" id="micNote" style="flex:1"></span><button id="bNewChat" title="Forget this conversation and start a new one">New chat</button><button id="bAsk" class="primary">Send</button></div>
     </div>
     <p class="hint" id="claudeNote"></p>
+  </div>
+  <div class="pane" id="p-cast">
+    <p class="hint">The characters in this story. Change a type, colour or size, then save to see new pictures. To bring a new character into the film, add it here and tell Chat what it should do.</p>
+    <div id="castList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="row"><button id="bAddCast">+ Add character</button><button id="bSaveCast" class="primary">Save &amp; update pictures</button></div>
+    <p class="hint" id="castNote"></p>
   </div>
   <div class="pane" id="p-script">
     <p class="hint">Each line is spoken in order. Shots in the scene code are timed to these lines by their id.</p>
@@ -166,8 +178,32 @@ function drawSound() {
   const m = S.cfg.music || {}; $('mStyle').value = S.cfg.music ? (m.style || 'music_box') : ''; $('mKey').value = m.key || 'C'; $('mVol').value = m.volume ?? 0.22;
   $('sfx').value = JSON.stringify(S.cfg.sfx || [], null, 1);
   VO = Object.entries(S.cfg.voices || {}).map(([name, v]) => ({name, orig:name, engine:'flite', stretch:1, pitch:1, ...v})); drawVoices();
+  if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
-let VO = [], META = {presets:{}, flite_voices:[], piper_voices:[]};
+let VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}};
+function drawCast() {
+  const base = `/file/${cur}/cast/`, has = f => (S.portraits || []).includes(f);
+  $('castList').innerHTML = CA.map((c, i) => { const kind = META.kinds[c.kind] || {look:{}}, look = {...kind.look, ...(c.look || {})};
+    const pic = tag => c.id && has(`${c.id}_${tag}.png`) ? `<img src="${base}${c.id}_${tag}.png?t=${Date.now()}" alt="${esc(c.name)} ${tag} view">` : `<div>no picture yet</div>`;
+    return `<div class="castcard" data-i="${i}"><div class="pics">${pic('front')}${pic('back')}</div><div class="fields">
+      <label>Name<input class="cname" value="${esc(c.name || '')}"></label>
+      <label>Type<select class="ckind">${Object.entries(META.kinds).map(([k, v]) => `<option value="${k}" ${k===c.kind?'selected':''}>${esc(v.label)}</option>`).join('')}</select></label>
+      <label>Size<input class="cscale" type="range" min="0.5" max="2" step="0.05" value="${c.scale || 1}"></label>
+      <label>&nbsp;<button class="cdel">Remove</button></label>
+      <div class="swatches">${Object.keys(kind.look).map(k => `<label><input type="color" data-k="${k}" value="${esc(look[k])}">${esc(k)}</label>`).join('') || '<span class="hint">This type has a fixed costume.</span>'}</div>
+    </div></div>`; }).join('') || '<p class="hint">No characters are defined for this story yet.</p>';
+  document.querySelectorAll('.castcard').forEach(card => { const i = +card.dataset.i, q = s => card.querySelector(s);
+    q('.cname').oninput = e => CA[i].name = e.target.value.trim();
+    q('.ckind').onchange = e => { CA[i].kind = e.target.value; CA[i].look = {}; drawCast(); };
+    q('.cscale').oninput = e => CA[i].scale = +e.target.value;
+    q('.cdel').onclick = () => { CA.splice(i, 1); drawCast(); };
+    card.querySelectorAll('input[type=color]').forEach(inp => inp.oninput = e => { CA[i].look = {...(CA[i].look || {}), [inp.dataset.k]: e.target.value}; });
+  });
+}
+$('bAddCast').onclick = () => { let n = 1; while (CA.some(c => c.id === 'character' + n)) n++; CA.push({id:'character' + n, name:'Character ' + n, kind:'robot', scale:1, look:{}}); drawCast(); };
+$('bSaveCast').onclick = async () => {
+  S.cfg.cast = Object.fromEntries(CA.map(c => [c.id, {kind:c.kind, name:c.name || c.id, scale:c.scale || 1, ...(Object.keys(c.look || {}).length ? {look:c.look} : {})}]));
+  if (await save('config', {cfg:S.cfg}, 'Characters saved. Updating pictures…')) { await run('cast'); $('castNote').textContent = 'Press Rebuild preview to see the change in the film.'; } };
 function drawVoices() {
   $('voiceList').innerHTML = VO.map((v, i) => `<div class="voicecard" data-i="${i}">
     <label>Name<input class="vname" value="${esc(v.name)}"></label>

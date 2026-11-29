@@ -1,30 +1,138 @@
 {
   "title": "Pip and the Cookie Shop",
   "fps": 24,
-  "resolution": [1920, 1080],
+  "resolution": [
+    1920,
+    1080
+  ],
   "engine": "BLENDER_EEVEE",
   "tail": 1.6,
-  "voices": {
-    "narrator": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.08, "pitch": 1.0},
-    "rosie": {"engine": "piper", "voice": "en_GB-jenny_dioco-medium", "stretch": 1.0, "pitch": 1.0},
-    "pip": {"engine": "piper", "voice": "en_US-lessac-medium", "stretch": 0.95, "pitch": 1.4}
+  "cast": {
+    "pip": {
+      "kind": "robot",
+      "name": "Pip",
+      "scale": 1.0,
+      "look": {
+        "body": "#f6f7f8",
+        "accent": "#3fcbe1",
+        "eyes": "#95f9ff",
+        "antenna": "#ffda59"
+      }
+    },
+    "rosie": {
+      "kind": "baker",
+      "name": "Rosie",
+      "scale": 1.0,
+      "look": {
+        "dress": "#f9a0bc",
+        "apron": "#f6f6f3",
+        "skin": "#f0cbb5",
+        "hair": "#895939"
+      }
+    }
   },
-  "volume": {"narrator": 1.3, "rosie": 1.4, "pip": 1.4},
-  "music": {"engine": "synth", "style": "music_box", "key": "C", "volume": 0.22},
+  "voices": {
+    "narrator": {
+      "engine": "piper",
+      "voice": "en_GB-alan-medium",
+      "stretch": 1.08,
+      "pitch": 1.0
+    },
+    "rosie": {
+      "engine": "piper",
+      "voice": "en_GB-jenny_dioco-medium",
+      "stretch": 1.0,
+      "pitch": 1.0
+    },
+    "pip": {
+      "engine": "piper",
+      "voice": "en_US-lessac-medium",
+      "stretch": 0.95,
+      "pitch": 1.4
+    }
+  },
+  "volume": {
+    "narrator": 1.3,
+    "rosie": 1.4,
+    "pip": 1.4
+  },
+  "music": {
+    "engine": "synth",
+    "style": "music_box",
+    "key": "C",
+    "volume": 0.22
+  },
   "sfx": [
-    {"sound": "chime", "at": "n4+2.4", "volume": 0.5},
-    {"sound": "pop", "at": "n5+1.1", "volume": 0.8},
-    {"sound": "sparkle", "at": "n5+2.3", "volume": 0.5}
+    {
+      "sound": "chime",
+      "at": "n4+2.4",
+      "volume": 0.5
+    },
+    {
+      "sound": "pop",
+      "at": "n5+1.1",
+      "volume": 0.8
+    },
+    {
+      "sound": "sparkle",
+      "at": "n5+2.3",
+      "volume": 0.5
+    }
   ],
   "lines": [
-    {"id": "n1", "voice": "narrator", "gap": 0.8, "text": "At the edge of a quiet little town, stood the sweetest place around. The Cookie Shop."},
-    {"id": "n2", "voice": "narrator", "gap": 0.7, "text": "One evening, a small robot named Pip came rolling by."},
-    {"id": "n3", "voice": "narrator", "gap": 0.6, "text": "Pip had never tasted a cookie. But the smell of warm chocolate chips, made his circuits tingle."},
-    {"id": "n4", "voice": "narrator", "gap": 0.7, "text": "Rosie the baker saw the little robot at her window."},
-    {"id": "r1", "voice": "rosie", "gap": 0.7, "text": "Hello there, little one! Would you like to try a cookie?"},
-    {"id": "p1", "voice": "pip", "gap": 0.4, "text": "Beep boop! Yes, please!"},
-    {"id": "n5", "voice": "narrator", "gap": 0.7, "text": "Pip took one bite. And every light in the shop began to glow."},
-    {"id": "p2", "voice": "pip", "gap": 0.5, "text": "Delicious!"},
-    {"id": "n6", "voice": "narrator", "gap": 0.9, "text": "From that day on, Pip came back every evening. Because the best things in life, are sweeter when they are shared."}
+    {
+      "id": "n1",
+      "voice": "narrator",
+      "gap": 0.8,
+      "text": "At the edge of a quiet little town, stood the sweetest place around. The Cookie Shop."
+    },
+    {
+      "id": "n2",
+      "voice": "narrator",
+      "gap": 0.7,
+      "text": "One evening, a small robot named Pip came rolling by."
+    },
+    {
+      "id": "n3",
+      "voice": "narrator",
+      "gap": 0.6,
+      "text": "Pip had never tasted a cookie. But the smell of warm chocolate chips, made his circuits tingle."
+    },
+    {
+      "id": "n4",
+      "voice": "narrator",
+      "gap": 0.7,
+      "text": "Rosie the baker saw the little robot at her window."
+    },
+    {
+      "id": "r1",
+      "voice": "rosie",
+      "gap": 0.7,
+      "text": "Hello there, little one! Would you like to try a cookie?"
+    },
+    {
+      "id": "p1",
+      "voice": "pip",
+      "gap": 0.4,
+      "text": "Beep boop! Yes, please!"
+    },
+    {
+      "id": "n5",
+      "voice": "narrator",
+      "gap": 0.7,
+      "text": "Pip took one bite. And every light in the shop began to glow."
+    },
+    {
+      "id": "p2",
+      "voice": "pip",
+      "gap": 0.5,
+      "text": "Delicious!"
+    },
+    {
+      "id": "n6",
+      "voice": "narrator",
+      "gap": 0.9,
+      "text": "From that day on, Pip came back every evening. Because the best things in life, are sweeter when they are shared."
+    }
   ]
 }

@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import timing, tts
+from . import castinfo, timing, tts
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -37,6 +37,23 @@ def chat_add(name, role, text, **extra):
     return c
 
 
+def playable(path):
+    """True once an MP4 is complete: a file still being rendered has no 'moov' section yet."""
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            pos = 0
+            while pos + 8 <= size:
+                f.seek(pos); head = f.read(16); n = int.from_bytes(head[:4], "big"); kind = head[4:8]
+                if n == 1: n = int.from_bytes(head[8:16], "big")
+                if kind == b"moov": return True
+                if n < 8: return False
+                pos += n
+    except OSError:
+        pass
+    return False
+
+
 def load(name):
     d = sdir(name); b = os.path.join(d, "build"); cfg = json.load(open(os.path.join(d, "story.json")))
     mpath = os.path.join(b, "audio", "manifest.json"); manifest = json.load(open(mpath)) if os.path.exists(mpath) else []
@@ -44,11 +61,13 @@ def load(name):
     T, D, END = timing.timeline(manifest, cfg) if manifest else ({}, {}, 0.0)
     stills = sorted(os.listdir(os.path.join(b, "stills"))) if os.path.isdir(os.path.join(b, "stills")) else []
     video = os.path.join(b, name + ".mp4"); draft = os.path.join(b, name + "_draft.mp4")
+    done = playable
     return dict(name=name, cfg=cfg, scene=open(os.path.join(d, "scene.py")).read(), fps=cfg.get("fps", 24),
                 timeline=[dict(id=m["id"], voice=m["voice"], text=m["text"], start=T[m["id"]], seconds=m["seconds"]) for m in manifest],
                 sfx=[dict(name=s["name"], at=s["at"]) for s in mix.get("sfx", [])], music=bool(mix.get("music")), end=END,
-                chat=chat_load(name)["messages"], stills=stills, video=os.path.exists(video), video_mtime=os.path.getmtime(video) if os.path.exists(video) else 0,
-                draft=os.path.exists(draft), draft_mtime=os.path.getmtime(draft) if os.path.exists(draft) else 0,
+                chat=chat_load(name)["messages"],
+                portraits=sorted(os.listdir(os.path.join(b, "cast"))) if os.path.isdir(os.path.join(b, "cast")) else [], stills=stills, video=done(video), video_mtime=os.path.getmtime(video) if done(video) else 0,
+                draft=done(draft), draft_mtime=os.path.getmtime(draft) if done(draft) else 0,
                 voices_stale=[l["text"] for l in cfg.get("lines", [])] != [m["text"] for m in manifest])
 
 
@@ -150,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "claude": bool(shutil.which("claude")), "presets": tts.presets(), "piper_voices": tts.piper_voices(),
+                return self.send({"stories": names, "claude": bool(shutil.which("claude")), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/job":
                 return self.send(JOB)
@@ -198,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
                 compile(data["scene"], "scene.py", "exec")
                 open(os.path.join(d, "scene.py"), "w").write(data["scene"]); return self.send({"ok": True})
             if what == "run":
-                steps = {"voices": [sf("voices", name)],
+                steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)],
                          "preview": [sf("voices", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name)],
                          "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
                 if not steps: return self.send({"error": "unknown command"}, 400)

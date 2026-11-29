@@ -27,6 +27,7 @@ for the default voices, the Flite speech library (`libflite1` on Debian/Ubuntu).
 |---|---|
 | `new <name>` | Start a story from the template in `stories/<name>/` |
 | `voices <story>` | Synthesize voice lines, music and sound effects; write subtitles (`.srt`) |
+| `cast <story>` | Render portraits of the story's characters |
 | `build <story>` | Build the Blender scene and save it as `build/<story>.blend` |
 | `stills <story> 1,240,600` | Render preview frames as PNGs (half resolution, fast) |
 | `draft <story>` | Quick low-resolution video with the full sound mix (about 40 s for a 50 s film) |
@@ -45,6 +46,7 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   plain words; the preview then rebuilds by itself. Each story keeps its own conversation.
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
   voice lines, music and effects. Click a line on the timeline to jump there.
+- **Characters** shows a picture of each character and lets you change its type, colours and size.
 - **Voices & music** lets you add voices, start from presets (narrator, woman, child, giant, robot...),
   adjust speed and pitch, and listen before saving.
 - **Script** and **Scene code** are there for hands-on edits.

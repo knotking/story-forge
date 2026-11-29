@@ -73,6 +73,43 @@ def render_stills(story_dir, frames):
         print("[storyforge] still", scene.render.filepath)
 
 
+def render_cast(story_dir):
+    """Portraits of every character under "cast": build/cast/<id>_front.png and <id>_back.png."""
+    _reload()
+    import math
+    from mathutils import Vector
+    from storyforge.bl import kit, cast
+    from storyforge.bl.sets import stage
+    p = paths(story_dir); cfg = json.load(open(p["cfg"])); out = os.path.join(p["build"], "cast"); os.makedirs(out, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.data.scenes[0]
+    try: scene.render.engine = cfg.get("engine", "BLENDER_EEVEE")
+    except TypeError: pass
+    kit.use(scene); stage.build(scene, floor=(0.62, 0.66, 0.74))
+    cam = kit.link(bpy.data.objects.new("Portrait_Cam", bpy.data.cameras.new("Portrait_Cam"))); cam.data.lens = 50; scene.camera = cam
+    scene.render.resolution_x = 480; scene.render.resolution_y = 600; scene.render.resolution_percentage = 100
+    story = kit.Story(scene, cfg, [], p["dir"])
+    for cid in cfg.get("cast", {}):
+        before = set(scene.collection.all_objects)
+        try:
+            story.actor(cid)
+        except Exception as e:
+            print(f"[storyforge] could not build character {cid}: {e}"); continue
+        bpy.context.view_layer.update()
+        new = [o for o in scene.collection.all_objects if o not in before]
+        pts = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]
+        lo = Vector((min(v.x for v in pts), min(v.y for v in pts), min(v.z for v in pts)))
+        hi = Vector((max(v.x for v in pts), max(v.y for v in pts), max(v.z for v in pts)))
+        mid = (lo + hi) / 2; size = max(hi.z - lo.z, (hi.x - lo.x) * 1.25); dist = size * 1.95 + 0.3
+        for tag, ang in (("front", 28), ("back", 152)):
+            a = math.radians(ang)
+            cam.location = mid + Vector((math.sin(a) * dist, -math.cos(a) * dist, size * 0.18))
+            cam.rotation_euler = (mid - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            kit.still_output(scene, os.path.join(out, f"{cid}_{tag}.png"))
+            bpy.ops.render.render(write_still=True, scene=scene.name)
+        print(f"[storyforge] portrait {cid}")
+        for o in new: bpy.data.objects.remove(o, do_unlink=True)
+
+
 def render_draft(story_dir, percent=25, samples=4):
     """A quick low-resolution video with the full sound mix, for checking motion and timing."""
     from storyforge.bl import kit
@@ -91,6 +128,8 @@ if __name__ == "__main__":
         os.makedirs(paths(argv[1])["build"], exist_ok=True)
         build_story(argv[1], fresh_file=True)
         bpy.ops.wm.save_as_mainfile(filepath=paths(argv[1])["blend"])
+    elif argv and argv[0] == "cast":
+        render_cast(argv[1])
     elif argv and argv[0] == "draft":
         render_draft(argv[1])
     elif argv and argv[0] == "stills":
