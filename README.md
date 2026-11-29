@@ -26,8 +26,7 @@ What you need on the machine:
 
 - **Blender 4.2 or newer** on the PATH (or `STORYFORGE_BLENDER=/path/to/blender`). `setup` tells you how to get it; it does not install it.
 - **uv**, which also installs the Piper voice engine for you during `setup`.
-- **At least one AI coding agent, signed in**: Claude Code, OpenAI's Codex CLI or Google's Gemini CLI. The studio's chat
-  runs whichever you pick; no API keys are entered into this app.
+- **Claude Code, signed in.** The studio's chat runs it for you; no API keys are entered into this app.
 - Python 3.9+. There are no Python package dependencies.
 
 Without uv, every command also works as `python3 -m storyforge <command>`.
@@ -58,7 +57,7 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 
 - **One chat window** (right) is where everything happens: new stories, changes, results and problems all go
   through it, across all your stories. It is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
-  Rosie a deeper voice"). Pick which agent does the work: Claude Code, Codex or Gemini. It edits the story and
+  Rosie a deeper voice"). Claude Code does the work: it edits the story and
   replies in plain words while you watch its steps; the preview then rebuilds by itself. Every change can be
   undone, and Before / after shows frames side by side. Click a timeline line, a frame or a character to point at it.
 - **Stories** (left) lists your stories. Start a new one with **＋ New story** and one sentence in the chat.
@@ -77,8 +76,7 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   the app does not connect to your accounts.
 - **Script** and **Code** are there for hands-on edits.
 
-Chat runs the agent's own command-line tool on this computer, signed in as you, and uses your plan with that
-provider. Codex runs in its workspace-write sandbox; Gemini is allowed to edit files only. Dictation uses the
+Chat runs the `claude` command on this computer, signed in as you, and uses your Claude plan. Dictation uses the
 browser's speech recognition (Chrome or Edge), which sends microphone audio to the browser vendor's speech service.
 
 ## Engines
@@ -126,8 +124,9 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 
 - **Claude Code in this folder.** `CLAUDE.md` tells Claude how the toolkit works; ask for a story or a
   change in plain words, or run the `/make-story` skill.
-- **The studio's chat.** Runs Claude Code, Codex or Gemini on this machine against the open story; see above.
-  The agent layer is `storyforge/agents.py`; add another agent by subclassing `Agent`.
+- **The studio's chat.** Runs Claude Code on this machine against the open story; see above. The agent layer
+  (`storyforge/agents.py`) also has Codex and Gemini adapters, switched off and never seen working; turn them on
+  with `STORYFORGE_AGENTS=claude,codex,gemini`.
 - **Live in Blender.** With the Blender MCP add-on connected, Claude can build a story straight into the
   running Blender session: `from storyforge.bl import run; run.build_story("<story folder>")`.
 
@@ -136,7 +135,7 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 ```
 storyforge/
   cli.py, studio.py, studio.html   command line and browser studio
-  agents.py                        the agent layer: Claude Code, Codex, Gemini, with progress and metrics
+  agents.py                        the agent layer: Claude Code (plus Codex and Gemini adapters, off), progress and metrics
   tts.py, music.py, timing.py      voice, music/effects, timeline (no Blender needed)
   bl/kit.py                        Blender helpers: materials, shapes, keyframes, cameras, sound, output
   bl/cast.py, characters.py, heroes.py   character engines
@@ -150,8 +149,8 @@ stories/luna_and_the_lost_kitten/  example with acting: a girl and a kitten in t
 
 Version 0.1. Tested on Linux with Blender 5.3: the example story builds, previews and renders with
 voices; the `synth` music, sound effects and subtitles are generated and mixed in; studio chat was tested with
-real requests through Claude Code, including writing a whole new story from one sentence. Codex and Gemini are wired
-into the same agent layer but were not signed in on the development machine, so their output has not been seen. Dictation and the imported-model engine are untested. People and the cat are jointed
+real requests through Claude Code, including writing a whole new story from one sentence. The Codex and Gemini
+adapters are switched off by default; they were not signed in on the development machine, so their output has not been seen. Dictation and the imported-model engine are untested. People and the cat are jointed
 puppets with walk cycles, gestures, lip movement driven by the voice, blinking and expressions; it is not
 motion-capture quality, and the bedroom and space sets have been checked with one test frame each, not used in a full story. The hero figures are fan-made
 likenesses of Marvel characters and are here for private experimentation only.

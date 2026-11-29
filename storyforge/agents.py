@@ -2,9 +2,11 @@
 
 Each agent is a command-line tool the person has already signed in to (no API keys are handled here):
 
-  claude   Claude Code (Anthropic)   keeps one conversation per story
-  codex    Codex CLI (OpenAI)        runs in its workspace-write sandbox
-  gemini   Gemini CLI (Google)       auto-approves file edits only
+  claude   Claude Code (Anthropic)   keeps one conversation per story        (the only one switched on by default)
+  codex    Codex CLI (OpenAI)        runs in its workspace-write sandbox     (off; never seen working)
+  gemini   Gemini CLI (Google)       auto-approves file edits only           (off; never seen working)
+
+Set STORYFORGE_AGENTS=claude,codex,gemini to offer the others in the studio.
 
 An agent turns a request into a command, and turns the tool's event stream into progress lines, a final
 reply and metrics (tokens, cost, turns). Add another agent by subclassing Agent and registering it in AGENTS.
@@ -149,7 +151,10 @@ class Gemini(Agent):
         return on_line
 
 
-AGENTS = {a.id: a for a in (ClaudeCode(), Codex(), Gemini())}
+ALL_AGENTS = {a.id: a for a in (ClaudeCode(), Codex(), Gemini())}
+# Only Claude Code is switched on for now. To offer the others too: STORYFORGE_AGENTS=claude,codex,gemini
+ENABLED = [x.strip() for x in os.environ.get("STORYFORGE_AGENTS", "claude").split(",") if x.strip() in ALL_AGENTS] or ["claude"]
+AGENTS = {k: ALL_AGENTS[k] for k in ENABLED}
 
 
 def default_agent():

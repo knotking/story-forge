@@ -205,6 +205,7 @@ async function loadStories() {
   document.querySelectorAll('.story').forEach(e => e.onclick = () => open(e.dataset.n));
   const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
   $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available?'':'disabled'} ${a.id===pick?'selected':''}>${esc(a.label)} · ${esc(a.vendor)}${a.available?'':' (not installed)'}</option>`).join('');
+  $('agent').hidden = r.agents.length < 2;
   const any = r.agents.some(a => a.available); $('bAsk').disabled = !any; $('claudeNote').textContent = any ? '' : 'No AI agent is installed on this computer, so chat is unavailable.';
   if (!cur && r.stories.length) open(r.stories[0]); else if (cur) open(cur, true);
 }

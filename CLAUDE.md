@@ -16,8 +16,7 @@ When asked to set up, deploy or start this project on a machine:
    `uv run storyforge stills luna_and_the_lost_kitten 60` and look at the PNG.
 5. Start the studio with `uv run storyforge studio` (run it in the background) and give them the address
    http://127.0.0.1:8765. It listens only on that machine.
-6. The studio's chat needs an agent that is signed in. Do not sign in for the person; tell them which command to run
-   (`claude`, `codex login`, or `gemini`).
+6. The studio's chat needs Claude Code signed in. Do not sign in for the person; tell them to run `claude` and sign in.
 
 Never commit `build/`, `.venv/` or anything from the person's home folder.
 
