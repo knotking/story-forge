@@ -8,6 +8,32 @@ A voice is configured in story.json, e.g.
 import ctypes, json, os, shutil, subprocess, wave
 
 FLITE_VOICES = ("rms", "slt", "awb", "kal", "kal16")
+# Ready-made character voices built from the offline Flite voices by changing speed (stretch) and pitch.
+PRESETS = {
+    "Narrator (man)": {"engine": "flite", "voice": "rms", "stretch": 1.12, "pitch": 1.0},
+    "Woman": {"engine": "flite", "voice": "slt", "stretch": 1.05, "pitch": 1.0},
+    "Scottish man": {"engine": "flite", "voice": "awb", "stretch": 1.05, "pitch": 1.0},
+    "Robot": {"engine": "flite", "voice": "kal16", "stretch": 1.0, "pitch": 1.45},
+    "Child": {"engine": "flite", "voice": "slt", "stretch": 0.95, "pitch": 1.3},
+    "Giant": {"engine": "flite", "voice": "rms", "stretch": 1.2, "pitch": 0.72},
+    "Old man": {"engine": "flite", "voice": "awb", "stretch": 1.25, "pitch": 0.88},
+    "Tiny creature": {"engine": "flite", "voice": "slt", "stretch": 0.9, "pitch": 1.65},
+    "Deep robot": {"engine": "flite", "voice": "kal16", "stretch": 1.1, "pitch": 0.8},
+}
+_flite = None
+
+
+def say(text, path, vc):
+    """Synthesize one piece of text with a voice config ({"engine", "voice", "stretch", "pitch", ...})."""
+    global _flite
+    vc = dict(vc); engine = vc.pop("engine", "flite")
+    if engine == "flite":
+        _flite = _flite or Flite(); _flite.say(text, path, **vc)
+    elif engine == "piper":
+        piper_say(text, path, **vc)
+    else:
+        raise ValueError(f"unknown voice engine {engine!r}")
+    return path
 
 
 class _Voice(ctypes.Structure):
@@ -56,16 +82,11 @@ def seconds(path):
 
 def make_voices(cfg, out_dir):
     """Synthesize every line of a story config. Returns the manifest (also written to out_dir/manifest.json)."""
-    os.makedirs(out_dir, exist_ok=True); flite = None; manifest = []
+    os.makedirs(out_dir, exist_ok=True); manifest = []
     for line in cfg["lines"]:
-        vc = dict(cfg["voices"][line["voice"]]); engine = vc.pop("engine", "flite")
-        path = os.path.join(out_dir, line["id"] + ".wav")
-        if engine == "flite":
-            flite = flite or Flite(); flite.say(line["text"], path, **vc)
-        elif engine == "piper":
-            piper_say(line["text"], path, **vc)
-        else:
-            raise ValueError(f"unknown voice engine {engine!r}")
+        if line["voice"] not in cfg["voices"]:
+            raise KeyError(f"line {line['id']!r} uses voice {line['voice']!r}, which is not defined under \"voices\"")
+        path = say(line["text"], os.path.join(out_dir, line["id"] + ".wav"), cfg["voices"][line["voice"]])
         manifest.append({**line, "file": path, "seconds": round(seconds(path), 3)})
     json.dump(manifest, open(os.path.join(out_dir, "manifest.json"), "w"), indent=1)
     return manifest

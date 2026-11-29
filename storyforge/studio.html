@@ -42,8 +42,17 @@
   textarea { resize:vertical; min-height:54px; } #code { flex:1; min-height:300px; font:12px/1.45 ui-monospace,Menlo,monospace; white-space:pre; tab-size:4; }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:1; } .row > button { flex:none; }
   .hint { color:var(--dim); font-size:12px; margin:0; } .pill { font-size:11px; padding:2px 8px; border-radius:99px; background:#2a2f3a; color:var(--dim); flex:none; }
+  .voicecard { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; display:grid; grid-template-columns:1fr 1fr 28px; gap:6px; align-items:center; }
+  .voicecard label { font-size:11px; color:var(--dim); display:flex; flex-direction:column; gap:2px; } .voicecard .wide { grid-column:1/-1; }
+  .voicecard input[type=range] { padding:0; accent-color:var(--accent); }
   .pill.run { background:var(--warn); color:#221a05; } .pill.err { background:#e5484d; color:#fff; } .pill.ok { background:var(--ok); color:#06210f; }
   #toast { color:var(--warn); font-size:12px; min-height:16px; }
+  #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:9px 11px; border-radius:10px; max-width:92%; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg.you { align-self:flex-end; background:#33405c; } .msg.claude { align-self:flex-start; background:var(--panel); border:1px solid var(--line); }
+  .msg.working { color:var(--dim); font-style:italic; } .msg.intro { color:var(--dim); background:none; border:1px dashed var(--line); max-width:100%; }
+  #composer { flex:none; display:flex; flex-direction:column; gap:8px; } #composer textarea { min-height:84px; }
+  #bMic.live { background:#e5484d; border-color:#e5484d; color:#fff; }
 </style>
 </head>
 <body>
@@ -51,7 +60,8 @@
   <h1>story<span>-forge</span> studio</h1>
   <div id="title">Pick a story</div>
   <span id="status" class="pill">idle</span>
-  <button id="bPreview" title="Generate voices and music, build the scene, render one frame per line">Preview</button>
+  <button id="bPlay" title="Show the playable preview video">▶ Play preview</button>
+  <button id="bPreview" title="Rebuild: voices and music, the scene, one frame per line, and a quick draft video with sound">Rebuild preview</button>
   <button id="bRender" class="primary" title="Render the full video with sound">Render video</button>
 </header>
 <aside>
@@ -67,8 +77,16 @@
   <pre id="log">Ready.</pre>
 </main>
 <section>
-  <div class="tabs"><button data-t="script" class="on">Script</button><button data-t="sound">Voices &amp; music</button><button data-t="code">Scene code</button><button data-t="claude">Ask Claude</button></div>
-  <div class="pane on" id="p-script">
+  <div class="tabs"><button data-t="claude" class="on">Chat</button><button data-t="script">Script</button><button data-t="sound">Voices &amp; music</button><button data-t="code">Scene code</button></div>
+  <div class="pane on" id="p-claude">
+    <div id="chat"></div>
+    <div id="composer">
+      <textarea id="prompt" aria-label="Message" placeholder="Tell me what to change. For example: make Pip arrive from the right, add a cat on the roof, and slow the ending down."></textarea>
+      <div class="row"><button id="bMic" title="Dictate" aria-label="Dictate">🎤 Dictate</button><span class="hint" id="micNote" style="flex:1"></span><button id="bNewChat" title="Forget this conversation and start a new one">New chat</button><button id="bAsk" class="primary">Send</button></div>
+    </div>
+    <p class="hint" id="claudeNote"></p>
+  </div>
+  <div class="pane" id="p-script">
     <p class="hint">Each line is spoken in order. Shots in the scene code are timed to these lines by their id.</p>
     <div id="lines" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="row"><button id="bAdd">+ Add line</button><button id="bSaveScript" class="primary">Save script</button></div>
@@ -79,11 +97,14 @@
     <div class="row"><select id="mStyle" aria-label="Music style"><option value="">No music</option><option>music_box</option><option>calm</option><option>adventure</option></select>
       <select id="mKey" aria-label="Key"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option></select>
       <input id="mVol" type="number" step="0.02" min="0" max="1" aria-label="Music volume" title="Music volume"></div>
-    <div class="label" style="margin-top:8px">Voices (JSON)</div>
-    <textarea id="voices" style="min-height:150px;font:12px ui-monospace,monospace"></textarea>
+    <div class="label" style="margin-top:8px">Voices</div>
+    <p class="hint">Give each character a voice. Pick a starting point, then adjust speed and pitch and press Listen.</p>
+    <div id="voiceList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button id="bAddVoice">+ Add voice</button>
+    <audio id="player"></audio>
     <div class="label">Sound effects (JSON)</div>
     <textarea id="sfx" style="min-height:110px;font:12px ui-monospace,monospace"></textarea>
-    <p class="hint">Voice engines: <b>flite</b> (voices rms, slt, awb, kal16; offline) and <b>piper</b> (natural; needs installing). Effects: chime, sparkle, pop, blip, whoosh. Times like <code>n3+1.2</code> or <code>end-2</code>.</p>
+    <p class="hint">Effects: chime, sparkle, pop, blip, whoosh. Times like <code>n3+1.2</code> or <code>end-2</code>. The built-in voices are offline and sound synthetic; natural <b>piper</b> voices appear here once Piper is installed.</p>
     <button id="bSaveSound" class="primary">Save sound settings</button>
   </div>
   <div class="pane" id="p-code">
@@ -91,28 +112,22 @@
     <textarea id="code" spellcheck="false"></textarea>
     <button id="bSaveCode" class="primary">Save scene code</button>
   </div>
-  <div class="pane" id="p-claude">
-    <p class="hint">Describe a change in plain words. Claude Code edits this story's script and scene, then checks its work with preview frames. Experimental: it runs the <code>claude</code> command on this computer and uses your Claude plan.</p>
-    <textarea id="prompt" style="min-height:120px" placeholder="e.g. Add a cat that walks past the shop during the second line, and make the ending music calmer."></textarea>
-    <button id="bAsk" class="primary">Ask Claude to change this story</button>
-    <p class="hint" id="claudeNote"></p>
-  </div>
 </section>
 <script>
 const $ = id => document.getElementById(id), api = async (u, body) => {
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined);
   return r.json();
 };
-let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null;
+let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0;
 const COLORS = ['--v0','--v1','--v2','--v3','--v4'];
 const color = v => `var(${COLORS[Object.keys(S.cfg.voices||{}).indexOf(v) % COLORS.length] || '--v0'})`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 async function loadStories() {
-  const r = await api('/api/stories');
+  const r = await api('/api/stories'); META = r;
   $('stories').innerHTML = r.stories.map(n => `<div class="story ${n===cur?'on':''}" data-n="${esc(n)}">${esc(n.replace(/_/g,' '))}</div>`).join('');
   document.querySelectorAll('.story').forEach(e => e.onclick = () => open(e.dataset.n));
-  $('claudeNote').textContent = r.claude ? '' : 'The claude command was not found on this computer, so this tab is unavailable.';
+  $('claudeNote').textContent = r.claude ? '' : 'The claude command (Claude Code) was not found on this computer, so chat is unavailable.';
   $('bAsk').disabled = !r.claude;
   if (!cur && r.stories.length) open(r.stories[0]); else if (cur) open(cur, true);
 }
@@ -121,7 +136,17 @@ async function open(n, keep) {
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(1) + ' s' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
-  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline();
+  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat();
+}
+let lastWorking = '';
+function drawChat(working) {
+  if (working === undefined) working = wasRunning ? lastWorking : '';
+  const c = $('chat'), msgs = (S && S.chat) || [];
+  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">Describe what you want in plain words, typed or dictated. I change the script, the scene, the voices and the music, then show you new preview frames. Use Render video when you like what you see.</div>')
+    + msgs.map(m => `<div class="msg ${m.role === 'you' ? 'you' : 'claude'}">${esc(m.text)}</div>`).join('')
+    + (working ? `<div class="msg claude working">${esc(working)}</div>` : '');
+  lastWorking = working || '';
+  c.scrollTop = c.scrollHeight;
 }
 function drawLines() {
   const voices = Object.keys(S.cfg.voices || {});
@@ -139,14 +164,46 @@ function readLines() {
 }
 function drawSound() {
   const m = S.cfg.music || {}; $('mStyle').value = S.cfg.music ? (m.style || 'music_box') : ''; $('mKey').value = m.key || 'C'; $('mVol').value = m.volume ?? 0.22;
-  $('voices').value = JSON.stringify(S.cfg.voices || {}, null, 1); $('sfx').value = JSON.stringify(S.cfg.sfx || [], null, 1);
+  $('sfx').value = JSON.stringify(S.cfg.sfx || [], null, 1);
+  VO = Object.entries(S.cfg.voices || {}).map(([name, v]) => ({name, orig:name, engine:'flite', stretch:1, pitch:1, ...v})); drawVoices();
 }
+let VO = [], META = {presets:{}, flite_voices:[], piper:false};
+function drawVoices() {
+  $('voiceList').innerHTML = VO.map((v, i) => `<div class="voicecard" data-i="${i}">
+    <label>Name<input class="vname" value="${esc(v.name)}"></label>
+    <label>Start from<select class="vpreset"><option value="">Choose…</option>${Object.keys(META.presets).map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
+    <button class="vdel" title="Remove voice" aria-label="Remove voice">×</button>
+    <label>Engine<select class="vengine"><option ${v.engine==='flite'?'selected':''}>flite</option><option ${v.engine==='piper'?'selected':''} ${META.piper?'':'disabled'}>piper</option></select></label>
+    <label>Base voice${v.engine === 'piper' ? `<input class="vvoice" value="${esc(v.voice || '')}" placeholder="en_GB-alan-medium">`
+      : `<select class="vvoice">${META.flite_voices.map(f => `<option ${f===v.voice?'selected':''}>${f}</option>`).join('')}</select>`}</label><span></span>
+    <label>Speed <input class="vstretch" type="range" min="0.7" max="1.5" step="0.01" value="${(2.2 - (v.stretch || 1)).toFixed(2)}" ${v.engine==='piper'?'disabled':''}></label>
+    <label>Pitch <input class="vpitch" type="range" min="0.6" max="1.8" step="0.01" value="${v.pitch || 1}" ${v.engine==='piper'?'disabled':''}></label><span></span>
+    <button class="vplay wide">▶ Listen</button></div>`).join('');
+  document.querySelectorAll('.voicecard').forEach(c => { const i = +c.dataset.i, q = s => c.querySelector(s);
+    q('.vname').oninput = e => VO[i].name = e.target.value.trim();
+    q('.vpreset').onchange = e => { if (e.target.value) { Object.assign(VO[i], {stretch:1, pitch:1}, META.presets[e.target.value]); drawVoices(); } };
+    q('.vengine').onchange = e => { VO[i].engine = e.target.value; VO[i].voice = e.target.value === 'flite' ? 'rms' : ''; drawVoices(); };
+    q('.vvoice').onchange = e => VO[i].voice = e.target.value.trim();
+    q('.vstretch').oninput = e => VO[i].stretch = +(2.2 - e.target.value).toFixed(2);
+    q('.vpitch').oninput = e => VO[i].pitch = +e.target.value;
+    q('.vdel').onclick = () => { VO.splice(i, 1); drawVoices(); };
+    q('.vplay').onclick = async () => { const line = (S.cfg.lines || []).find(l => l.voice === VO[i].orig);
+      const r = await api(`/api/story/${cur}/sample`, {voice:voiceCfg(VO[i]), text:line && line.text});
+      if (r.error) { $('log').textContent = 'Could not make a sample: ' + r.error; return; } $('player').src = r.url; $('player').play(); };
+  });
+}
+const voiceCfg = v => v.engine === 'piper' ? {engine:'piper', voice:v.voice} : {engine:'flite', voice:v.voice || 'rms', stretch:v.stretch || 1, pitch:v.pitch || 1};
+$('bAddVoice').onclick = () => { VO.push({name:'voice' + (VO.length + 1), orig:null, engine:'flite', voice:'slt', stretch:1.05, pitch:1}); drawVoices(); };
 function drawStage() {
   const base = `/file/${cur}/`;
   $('strip').innerHTML = S.stills.map(f => `<img src="${base}stills/${f}?t=${Date.now()}" data-f="${f}" alt="frame ${parseInt(f.slice(6))}" class="${f===picked?'on':''}">`).join('') ;
   document.querySelectorAll('#strip img').forEach(i => i.onclick = () => { picked = i.dataset.f; drawStage(); });
   if (picked && S.stills.includes(picked)) $('stage').innerHTML = `<img src="${base}stills/${picked}?t=${Date.now()}" alt="preview frame">`;
-  else if (S.video) $('stage').innerHTML = `<video controls src="${base}${cur}.mp4?t=${S.video_mtime}"></video>`;
+  else if (S.video || S.draft) {
+    const final = S.video && S.video_mtime >= S.draft_mtime, src = `${base}${cur}${final ? '' : '_draft'}.mp4?t=${final ? S.video_mtime : S.draft_mtime}`;
+    const v = $('stage').querySelector('video');
+    if (!v || v.dataset.src !== src) $('stage').innerHTML = `<video controls data-src="${src}" src="${src}" title="${final ? 'Final video' : 'Draft preview (low resolution)'}"></video>`;
+  }
   else if (S.stills.length) { picked = S.stills[0]; drawStage(); }
   else $('stage').innerHTML = '<div class="empty">No preview yet. Press <b>Preview</b> to build the scene and render a frame for each line.</div>';
 }
@@ -158,6 +215,8 @@ function drawTimeline() {
   $('tl').innerHTML = h || '<div class="tick" style="left:50%;bottom:32px">Press Preview to generate the timeline</div>';
   document.querySelectorAll('#tl .bar').forEach(b => b.onclick = () => {
     const l = S.timeline.find(x => x.id === b.dataset.id), fr = Math.round((l.start + l.seconds / 2) * S.fps) + 1;
+    const v = $('stage').querySelector('video');
+    if (v) { v.currentTime = Math.max(0, l.start - 0.3); v.play(); return; }
     const best = S.stills.map(f => [Math.abs(parseInt(f.slice(6)) - fr), f]).sort((a, b) => a[0] - b[0])[0];
     if (best) { picked = best[1]; drawStage(); }
   });
@@ -171,15 +230,38 @@ $('bSaveScript').onclick = () => { readLines(); const ids = S.cfg.lines.map(l =>
   if (ids.some(i => !/^[A-Za-z_]\w*$/.test(i)) || new Set(ids).size !== ids.length) { $('toast').textContent = 'Line ids must be unique words (letters, numbers, _).'; return; }
   save('config', {cfg:S.cfg}, 'Script saved. Press Preview to hear and see the change.'); };
 $('bSaveSound').onclick = () => { try {
-    S.cfg.voices = JSON.parse($('voices').value); S.cfg.sfx = JSON.parse($('sfx').value);
+    const names = VO.map(v => v.name);
+    if (names.some(n => !/^[A-Za-z_]\w*$/.test(n)) || new Set(names).size !== names.length) throw new Error('voice names must be unique single words');
+    const renamed = Object.fromEntries(VO.filter(v => v.orig && v.orig !== v.name).map(v => [v.orig, v.name]));
+    S.cfg.voices = Object.fromEntries(VO.map(v => [v.name, voiceCfg(v)])); S.cfg.sfx = JSON.parse($('sfx').value);
+    (S.cfg.lines || []).forEach(l => { if (renamed[l.voice]) l.voice = renamed[l.voice]; });
+    const missing = (S.cfg.lines || []).filter(l => !S.cfg.voices[l.voice]).map(l => l.id);
+    if (missing.length) throw new Error('these lines use a voice that no longer exists: ' + missing.join(', ') + '. Change them in the Script tab first.');
     if ($('mStyle').value) S.cfg.music = {engine:'synth', ...(S.cfg.music?.engine === 'synth' ? S.cfg.music : {}), style:$('mStyle').value, key:$('mKey').value, volume:parseFloat($('mVol').value) || 0.22};
     else delete S.cfg.music;
     save('config', {cfg:S.cfg}, 'Sound settings saved.');
-  } catch (e) { $('log').textContent = 'Not saved, the JSON is not valid: ' + e.message; } };
+  } catch (e) { $('log').textContent = 'Not saved: ' + e.message; } };
 $('bSaveCode').onclick = () => save('scene', {scene:$('code').value}, 'Scene code saved.');
 const run = async cmd => { const r = await api(`/api/story/${cur}/run`, {cmd}); if (!r.ok) $('log').textContent = r.error || 'Another job is still running.'; poll(); };
+$('bPlay').onclick = () => { picked = null; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
 $('bPreview').onclick = () => run('preview'); $('bRender').onclick = () => run('render');
-$('bAsk').onclick = async () => { const r = await api(`/api/story/${cur}/ask`, {prompt:$('prompt').value}); if (!r.ok) $('log').textContent = r.error || 'Another job is still running.'; poll(); };
+$('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text || !cur) return;
+  const r = await api(`/api/story/${cur}/ask`, {prompt:text});
+  if (!r.ok) { $('claudeNote').textContent = r.error || 'Still working on the previous request.'; return; }
+  $('claudeNote').textContent = ''; $('prompt').value = ''; await open(cur, true); poll(); };
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
+$('bNewChat').onclick = async () => { await api(`/api/story/${cur}/newchat`, {}); open(cur, true); };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+if (!SR) { $('bMic').disabled = true; $('micNote').textContent = 'Dictation needs Chrome or Edge.'; }
+$('bMic').onclick = () => {
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+  const base = $('prompt').value ? $('prompt').value.trimEnd() + ' ' : '';
+  rec.onresult = e => { $('prompt').value = base + [...e.results].map(r => r[0].transcript).join(''); };
+  rec.onerror = e => { $('micNote').textContent = e.error === 'not-allowed' ? 'Microphone permission was denied.' : 'Dictation error: ' + e.error; };
+  rec.onend = () => { rec = null; $('bMic').classList.remove('live'); $('bMic').textContent = '🎤 Dictate'; };
+  rec.start(); $('bMic').classList.add('live'); $('bMic').textContent = '■ Stop'; $('micNote').textContent = 'Listening…';
+};
 $('bNew').onclick = async () => { const n = $('newName').value.trim(), r = await api('/api/new', {name:n}); $('newErr').textContent = r.error || ''; if (r.ok) { $('newName').value = ''; cur = n; loadStories(); } };
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
@@ -188,8 +270,10 @@ async function poll() {
   const j = await api('/api/job'), st = $('status');
   st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? j.title + ' running…' : j.code ? j.title + ' failed' : j.code === 0 ? j.title + ' done' : 'idle';
   ['bPreview','bRender'].forEach(b => $(b).disabled = j.running || !cur);
+  if (j.running && j.title === 'claude' && j.story === cur) drawChat(j.log.includes('storyforge voices') ? 'Rebuilding the preview…' : 'Working on it…');
   if (j.log) { const l = $('log'); l.textContent = j.log; l.scrollTop = l.scrollHeight; }
   if (wasRunning && !j.running && cur) { picked = null; open(cur, true); }
+  else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;
 }
 setInterval(poll, 1500); loadStories(); poll();

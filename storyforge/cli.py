@@ -5,6 +5,7 @@
     python3 -m storyforge voices <story>         synthesize voices, music and sound effects
     python3 -m storyforge build <story>          build the Blender scene (saved as a .blend)
     python3 -m storyforge stills <story> 1,240   render preview frames as PNGs
+    python3 -m storyforge draft <story>          quick low-resolution video with sound, to check motion
     python3 -m storyforge render <story>         render the final MP4 with sound
     python3 -m storyforge make <story>           voices + build + render
     python3 -m storyforge studio                 open the browser studio (script, timeline, previews)
@@ -97,6 +98,15 @@ def cmd_stills(a):
     run_blender([blend, "--python", RUN, "--", "stills", d, a.frames], out(d, "stills.log"))
 
 
+def cmd_draft(a):
+    d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
+    if not os.path.exists(blend): cmd_build(a)
+    video = out(d, name_of(d) + "_draft.mp4")
+    if os.path.exists(video): os.remove(video)
+    run_blender([blend, "--python", RUN, "--", "draft", d], out(d, "draft.log"))
+    print(f"draft video: {video}")
+
+
 def cmd_render(a):
     d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
     if not os.path.exists(blend): cmd_build(a)
@@ -121,7 +131,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
-    for name, fn in (("voices", cmd_voices), ("build", cmd_build), ("render", cmd_render), ("make", cmd_make)):
+    for name, fn in (("voices", cmd_voices), ("build", cmd_build), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
         p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
     p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers"); p.set_defaults(fn=cmd_stills)
     p = sub.add_parser("studio"); p.add_argument("--port", type=int, default=8765); p.set_defaults(fn=cmd_studio)

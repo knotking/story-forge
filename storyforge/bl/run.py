@@ -24,7 +24,7 @@ def paths(story_dir):
     return dict(dir=story_dir, name=name, build=build, cfg=os.path.join(story_dir, "story.json"),
                 manifest=os.path.join(build, "audio", "manifest.json"), scene=os.path.join(story_dir, "scene.py"),
                 blend=os.path.join(build, name + ".blend"), video=os.path.join(build, name + ".mp4"),
-                stills=os.path.join(build, "stills"))
+                stills=os.path.join(build, "stills"), draft=os.path.join(build, name + "_draft.mp4"))
 
 
 def build_story(story_dir, fresh_file=False):
@@ -73,11 +73,25 @@ def render_stills(story_dir, frames):
         print("[storyforge] still", scene.render.filepath)
 
 
+def render_draft(story_dir, percent=25, samples=4):
+    """A quick low-resolution video with the full sound mix, for checking motion and timing."""
+    from storyforge.bl import kit
+    p = paths(story_dir); scene = bpy.data.scenes[p["name"]]
+    scene.render.resolution_percentage = percent
+    try: scene.eevee.taa_render_samples = samples
+    except Exception: pass
+    kit.video_output(scene, p["draft"])
+    bpy.ops.render.render(animation=True, scene=scene.name)
+    print("[storyforge] draft", p["draft"])
+
+
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if argv and argv[0] == "build":
         os.makedirs(paths(argv[1])["build"], exist_ok=True)
         build_story(argv[1], fresh_file=True)
         bpy.ops.wm.save_as_mainfile(filepath=paths(argv[1])["blend"])
+    elif argv and argv[0] == "draft":
+        render_draft(argv[1])
     elif argv and argv[0] == "stills":
         render_stills(argv[1], [int(x) for x in argv[2].split(",")])

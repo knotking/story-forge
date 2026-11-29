@@ -29,11 +29,28 @@ for the default voices, the Flite speech library (`libflite1` on Debian/Ubuntu).
 | `voices <story>` | Synthesize voice lines, music and sound effects; write subtitles (`.srt`) |
 | `build <story>` | Build the Blender scene and save it as `build/<story>.blend` |
 | `stills <story> 1,240,600` | Render preview frames as PNGs (half resolution, fast) |
+| `draft <story>` | Quick low-resolution video with the full sound mix (about 40 s for a 50 s film) |
 | `render <story>` | Render the final MP4 with the full sound mix |
 | `make <story>` | `voices` + `build` + `render` |
-| `studio` | Browser workspace: script editor, timeline, previews, render, ask Claude |
+| `studio` | Browser workspace: chat or dictate changes, playable preview, timeline, voice editor |
 
 Everything a story produces goes in `stories/<story>/build/` (not committed).
+
+## The studio
+
+`python3 -m storyforge studio`, then open http://127.0.0.1:8765 (it only listens on this computer).
+
+- **Chat** is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
+  Rosie a deeper voice"). Claude Code edits the story, checks its own work on preview frames, and replies in
+  plain words; the preview then rebuilds by itself. Each story keeps its own conversation.
+- **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
+  voice lines, music and effects. Click a line on the timeline to jump there.
+- **Voices & music** lets you add voices, start from presets (narrator, woman, child, giant, robot...),
+  adjust speed and pitch, and listen before saving.
+- **Script** and **Scene code** are there for hands-on edits.
+
+Chat runs the `claude` command installed on this computer and uses your Claude plan. Dictation uses the
+browser's speech recognition (Chrome or Edge), which sends microphone audio to the browser vendor's speech service.
 
 ## Engines
 
@@ -79,7 +96,7 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 
 - **Claude Code in this folder.** `CLAUDE.md` tells Claude how the toolkit works; ask for a story or a
   change in plain words, or run the `/make-story` skill.
-- **The studio's Ask Claude tab.** Runs Claude Code on this machine against the open story. Experimental.
+- **The studio's Chat tab.** Runs Claude Code on this machine against the open story; see above.
 - **Live in Blender.** With the Blender MCP add-on connected, Claude can build a story straight into the
   running Blender session: `from storyforge.bl import run; run.build_story("<story folder>")`.
 
@@ -99,6 +116,7 @@ stories/pip_and_the_cookie_shop/   the example: a robot, a baker and a cookie (4
 ## Status
 
 Version 0.1. Tested on Linux with Blender 5.3: the example story builds, previews and renders with
-voices; the `synth` music, sound effects and subtitles are generated and mixed in. Character motion is
+voices; the `synth` music, sound effects and subtitles are generated and mixed in; studio chat was tested
+with one real request end to end. Dictation and the Piper and imported-model engines are untested. Character motion is
 object-level (slide, turn, hop, wave), not skeletal animation. The hero figures are fan-made
 likenesses of Marvel characters and are here for private experimentation only.
