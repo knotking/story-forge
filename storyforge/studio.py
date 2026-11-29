@@ -54,6 +54,24 @@ def playable(path):
     return False
 
 
+def all_chat():
+    """Every story's messages as one conversation, oldest first: the studio has a single chat window."""
+    out = []
+    for n in sorted(os.listdir(STORIES)):
+        p = os.path.join(STORIES, n, "build", "chat.json")
+        if os.path.exists(p):
+            try: out += [{**m, "story": n} for m in json.load(open(p))["messages"]]
+            except (ValueError, KeyError): pass
+    return sorted(out, key=lambda m: m.get("time", 0))
+
+
+JOB_NOTES = {"undo": ("Undone. The preview shows the story as it was before.", "The change was undone, but the preview could not be rebuilt; open Details."),
+             "preview": ("The preview is rebuilt.", "The preview could not be rebuilt; open Details below the film to see why."),
+             "render": ("The full-quality video is ready. Press Play to watch it.", "The render failed; open Details below the film to see why."),
+             "cast": ("The character pictures are updated.", "The character pictures could not be made; open Details to see why."),
+             "voices": ("Voices, music and sound effects are regenerated.", "The voices could not be generated; open Details to see why.")}
+
+
 def snapshot(name):
     """Keep a copy of the story's files and preview frames so a chat change can be undone and compared."""
     d = sdir(name); h = os.path.join(d, "build", "history"); os.makedirs(h, exist_ok=True)
@@ -159,6 +177,10 @@ def start_job(title, story, steps, on_done=None, step_list=None):
         if on_done:
             try: on_done(outputs, code, times)
             except Exception as e: JOB["log"] += f"{e}\n"
+        else:                                           # every job reports back in the one chat window
+            ok_text, bad_text = JOB_NOTES.get(title, (f"Done: {title.replace('export:', 'video for ')}.", f"That did not work ({title}); open Details to see why."))
+            try: chat_add(story, "note", bad_text if code else ok_text)
+            except Exception: pass
         JOB.update(running=False, code=code)
     threading.Thread(target=work, daemon=True).start()
     return True
@@ -250,6 +272,8 @@ class Handler(BaseHTTPRequestHandler):
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
                 return self.send({"stories": names, "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS, "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
+            if path == "/api/chat":
+                return self.send({"messages": all_chat()})
             if path == "/api/job":
                 return self.send(JOB)
             m = re.fullmatch(r"/api/story/([^/]+)", path)
@@ -293,15 +317,17 @@ class Handler(BaseHTTPRequestHandler):
             if what == "undo":
                 if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
                 if not undo(name): return self.send({"error": "nothing to undo"}, 400)
-                start_job("preview", name, [sf("voices", name), sf("cast", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)])
+                start_job("undo", name, [sf("voices", name), sf("cast", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)])
                 return self.send({"ok": True})
             if what == "sample":
                 out = os.path.join(d, "build", "audio"); os.makedirs(out, exist_ok=True)
                 with LOCK:
                     tts.say((data.get("text") or "Hello! This is how I sound in your story.")[:300], os.path.join(out, "_sample.wav"), data["voice"])
                 return self.send({"ok": True, "url": f"/file/{name}/audio/_sample.wav?t={time.time()}"})
-            if what == "newchat":
-                if os.path.exists(chat_path(name)): os.remove(chat_path(name))
+            if what == "newchat":                      # clears the whole conversation, for every story
+                for n in os.listdir(STORIES):
+                    p = os.path.join(STORIES, n, "build", "chat.json")
+                    if os.path.exists(p): os.remove(p)
                 return self.send({"ok": True})
             if what == "config":
                 json.dump(data["cfg"], open(os.path.join(d, "story.json"), "w"), indent=2); return self.send({"ok": True})

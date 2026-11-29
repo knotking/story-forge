@@ -105,7 +105,7 @@
     <div id="chips"></div>
     <div id="focus" hidden><span id="focusText"></span><button id="bUnfocus" aria-label="Stop pointing" title="Stop pointing">×</button></div>
     <textarea id="prompt" aria-label="Message" placeholder="Say what you want to change, in your own words."></textarea>
-    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Forget this conversation and start a new one">New chat</button><button id="bAsk" class="primary">Send</button></div>
+    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Clear the conversation">Clear</button><button id="bAsk" class="primary">Send</button></div>
     <p class="hint" id="claudeNote"></p>
   </div>
 </div>
@@ -121,11 +121,8 @@
   <div class="tabs"><button data-t="stories" class="on">Stories</button><button data-t="cast">Characters</button><button data-t="script">Script</button><button data-t="sound">Sound</button>
     <button data-t="share">Share</button><button data-t="usage">Usage</button><button data-t="look">Colours</button><button data-t="code">Code</button></div>
   <div class="pane on" id="p-stories">
-    <h2>New story</h2>
-    <textarea id="newIdea" aria-label="Story idea" placeholder="Describe an idea, e.g. a shy dragon who learns to bake bread" style="min-height:74px"></textarea>
-    <button id="bNew" class="primary">Create story from this idea</button>
-    <p class="hint" id="newErr">The chosen agent writes the script, cast, voices and scenes. It takes a few minutes.</p>
-    <h2 style="margin-top:8px">Your stories</h2>
+    <h2>Your stories</h2>
+    <p class="hint">Pick one to work on. To start a new one, press <b>＋ New story</b> and describe it in the chat.</p>
     <div id="stories" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
   <div class="pane" id="p-cast">
@@ -185,7 +182,7 @@ const $ = id => document.getElementById(id), api = async (u, body) => {
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return r.json(); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0, comparing = false, focus = '', lastWorking = '', view3d = false;
-let VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}, platforms:{}, shapes:{}, agents:[]};
+let ALLCHAT = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}, platforms:{}, shapes:{}, agents:[]};
 const COLORS = ['--v0','--v1','--v2','--v3','--v4'];
 const color = v => `var(${COLORS[Object.keys(S.cfg.voices||{}).indexOf(v) % COLORS.length] || '--v0'})`;
 const agentLabel = id => (META.agents.find(a => a.id === id) || {label:id || 'Assistant'}).label;
@@ -215,14 +212,15 @@ $('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
 async function open(n, keep) {
   cur = n; localStorage.setItem('sf-story', n); if (!keep) { picked = null; view3d = false; }
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
+  ALLCHAT = (await api('/api/chat')).messages || [];
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
   drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawUsage(); drawChips();
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
-$('bNew').onclick = async () => { const idea = $('newIdea').value.trim(); if (!idea) { $('newErr').textContent = 'Describe the story first.'; return; }
-  const r = await api('/api/new', {idea, agent:$('agent').value}); $('newErr').textContent = r.error || 'Writing your story… watch the chat on the right.';
-  if (r.ok) { $('newIdea').value = ''; cur = r.name; localStorage.setItem('sf-story', cur); await loadStories(); poll(); } };
+async function newStory(idea) {
+  const r = await api('/api/new', {idea, agent:$('agent').value}); if (r.error) { $('claudeNote').textContent = r.error; return false; }
+  cur = r.name; localStorage.setItem('sf-story', cur); await loadStories(); poll(); return true; }
 
 /* ---- chat */
 function setFocus(t) { focus = t || ''; $('focus').hidden = !focus; $('focusText').textContent = 'Pointing at ' + focus; }
@@ -234,16 +232,20 @@ function metaLine(m) { const x = m.metrics || {}, bits = [agentLabel(m.agent), d
   if (x.cost_usd) bits.push('$' + x.cost_usd.toFixed(2)); return bits.filter(Boolean).join(' · '); }
 function drawChat(working) {
   if (working === undefined) working = wasRunning ? lastWorking : '';
-  const c = $('chat'), msgs = (S && S.chat) || [];
-  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">Tell me what you want, typed or dictated. I change the script, characters, voices, music and scenes, then show you a new preview. Click a line on the timeline, a frame or a character to point at it.</div>')
-    + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1, canUndo = msgs.some(x => x.snapshot && !x.undone);
-        return `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude'}">${esc(m.text)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
+  const c = $('chat'), mine = (S && S.chat) || [], msgs = ALLCHAT.length ? ALLCHAT : mine; let lastStory = null;
+  const head = m => { if (!m.story || m.story === lastStory) return ''; lastStory = m.story; return `<div class="msg note">— ${esc(m.story.replace(/_/g, ' '))} —</div>`; };
+  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">This is the one place to talk to story-forge. Say what you want, typed or dictated: start a new story, change the script, characters, voices, music or scenes. Results and problems are reported back here. Click a line on the timeline, a frame or a character to point at it.</div>')
+    + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1 && (!m.story || m.story === cur), canUndo = mine.some(x => x.snapshot && !x.undone);
+        return head(m) + `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude'}">${esc(m.text)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
     + (working ? `<div class="msg claude working">${esc(working)}</div>` : '');
   lastWorking = working || ''; c.scrollTop = c.scrollHeight;
   const u = c.querySelector('.undo'); if (u) u.onclick = doUndo;
-  $('bUndoTop').disabled = !!working || !msgs.some(x => x.snapshot && !x.undone);
+  $('bUndoTop').disabled = !!working || !mine.some(x => x.snapshot && !x.undone);
 }
-$('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text || !cur) return;
+$('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text) return;
+  const idea = /^new story\s*[:\-–]?\s*/i.test(text) ? text.replace(/^new story\s*[:\-–]?\s*/i, '') : (!cur ? text : '');
+  if (idea || /^new story/i.test(text)) { if (!idea) { $('claudeNote').textContent = 'Describe the story after "New story:".'; return; }
+    if (await newStory(idea)) { $('prompt').value = ''; $('claudeNote').textContent = ''; } return; }
   const r = await api(`/api/story/${cur}/ask`, {prompt:text, focus, agent:$('agent').value}); setFocus('');
   if (!r.ok) { $('claudeNote').textContent = r.error || 'Still working on the previous request.'; return; }
   $('claudeNote').textContent = ''; $('prompt').value = ''; await open(cur, true); poll(); };
@@ -297,7 +299,7 @@ function drawTimeline() {
 }
 const showTab = t => document.querySelector(`.tabs button[data-t=${t}]`).click();
 const doUndo = async () => { const r = await api(`/api/story/${cur}/undo`, {}); if (r.error) $('claudeNote').textContent = r.error; await open(cur, true); poll(); };
-$('bNewTop').onclick = () => { showTab('stories'); $('newIdea').focus(); };
+$('bNewTop').onclick = () => { $('prompt').value = 'New story: '; $('prompt').focus(); $('claudeNote').textContent = 'Describe the story idea, then press Send.'; };
 $('bShareTop').onclick = () => showTab('share');
 $('bUndoTop').onclick = doUndo;
 $('bCompare').onclick = () => { comparing = !comparing; view3d = false; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };

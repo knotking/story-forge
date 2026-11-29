@@ -56,11 +56,12 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 
 `python3 -m storyforge studio`, then open http://127.0.0.1:8765 (it only listens on this computer).
 
-- **Chat** (right) is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
+- **One chat window** (right) is where everything happens: new stories, changes, results and problems all go
+  through it, across all your stories. It is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
   Rosie a deeper voice"). Pick which agent does the work: Claude Code, Codex or Gemini. It edits the story and
   replies in plain words while you watch its steps; the preview then rebuilds by itself. Every change can be
   undone, and Before / after shows frames side by side. Click a timeline line, a frame or a character to point at it.
-- **Stories** (left) lists your stories and creates a new one from a single sentence.
+- **Stories** (left) lists your stories. Start a new one with **＋ New story** and one sentence in the chat.
 - **Top-right buttons** do the common things in one click: New story, Undo, 3D view, Before / after, Play,
   Rebuild preview, Share, Render video. 3D view lets you orbit the set (it loads a viewer script from unpkg.com).
 - **Subtitles** can be burned into the picture (Sound tab); they re-flow for vertical and square versions.
