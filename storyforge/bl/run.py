@@ -55,6 +55,7 @@ def build_story(story_dir, fresh_file=False):
     if bpy.context.window: bpy.context.window.scene = scene
     spec = importlib.util.spec_from_file_location("story_scene", p["scene"]); mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod); mod.build(story)
+    for a in story.actors: a.root["sf_actor"] = a.root.name          # lets previs colour each character as a stand-in
     kit.finish(story, p["video"])
     print(f"[storyforge] built '{p['name']}': {scene.frame_end} frames, {story.END:.1f}s, {len(scene.collection.all_objects)} objects")
     return story
@@ -186,6 +187,88 @@ def build_avatar(avatar_id):
     print("[storyforge] avatar", avatar_id, "built:", out)
 
 
+def _describe_move(cam, scene, f0, f1):
+    """Say in film terms what the camera does between two frames."""
+    import math
+    scene.frame_set(f0); m0 = cam.matrix_world.copy(); scene.frame_set(f1); m1 = cam.matrix_world.copy()
+    d = m0.to_3x3().inverted() @ (m1.translation - m0.translation); parts = []
+    if abs(d.z) > 0.15: parts.append(f"dolly {'in' if d.z < 0 else 'out'} {abs(d.z):.1f} m")
+    if abs(d.x) > 0.15: parts.append(f"truck {'right' if d.x > 0 else 'left'} {abs(d.x):.1f} m")
+    if abs(d.y) > 0.15: parts.append(f"crane {'up' if d.y > 0 else 'down'} {abs(d.y):.1f} m")
+    f0v = -(m0.to_3x3().col[2]); f1v = -(m1.to_3x3().col[2])
+    yaw = math.degrees(math.atan2(f1v.x, f1v.y) - math.atan2(f0v.x, f0v.y)); yaw = (yaw + 180) % 360 - 180
+    pitch = math.degrees(math.asin(max(-1, min(1, f1v.z))) - math.asin(max(-1, min(1, f0v.z))))
+    if abs(yaw) > 4: parts.append(f"pan {'right' if yaw < 0 else 'left'} {abs(yaw):.0f} degrees")
+    if abs(pitch) > 4: parts.append(f"tilt {'up' if pitch > 0 else 'down'} {abs(pitch):.0f} degrees")
+    return ", ".join(parts) or "locked-off (static)"
+
+
+def render_previs(story_dir):
+    """Gray-box previs: the whole film and one clip per shot with a slate burned in, start frames, and a prompt sheet.
+
+    These are motion references for an AI video model: camera path, lens, blocking and timing are fixed here, for free,
+    so the model follows them instead of guessing. Output: build/previs/"""
+    from storyforge.bl import kit
+    from storyforge.timing import timeline
+    p = paths(story_dir); scene = bpy.data.scenes[p["name"]]; cfg = json.load(open(p["cfg"])); out = os.path.join(p["build"], "previs")
+    import shutil; shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+    manifest = json.load(open(p["manifest"])) if os.path.exists(p["manifest"]) else []; T, D, END = timeline(manifest, cfg); fps = scene.render.fps
+    try: scene.render.engine = 'BLENDER_WORKBENCH'
+    except TypeError as e: print("workbench not available:", e)
+    sh = scene.display.shading; sh.light = 'STUDIO'; sh.color_type = 'OBJECT'
+    for attr, val in (("show_shadows", True), ("show_cavity", True), ("shadow_intensity", 0.35)):
+        try: setattr(sh, attr, val)
+        except Exception: pass
+    w = bpy.data.worlds.new("Previs_World"); w.color = (0.72, 0.75, 0.80); scene.world = w
+    palette = [(0.95, 0.45, 0.25, 1), (0.25, 0.60, 0.95, 1), (0.35, 0.80, 0.45, 1), (0.90, 0.75, 0.20, 1), (0.75, 0.40, 0.90, 1), (0.95, 0.40, 0.60, 1)]
+    for o in scene.collection.all_objects:
+        o.color = (0.62, 0.62, 0.64, 1)
+        if o.name.startswith("Sub_"): o.animation_data_clear(); o.hide_render = True
+    actors = [o for o in scene.collection.all_objects if "sf_actor" in o]
+    for i, root in enumerate(actors):
+        for o in [root] + list(root.children_recursive): o.color = palette[i % len(palette)]
+    r = scene.render; r.resolution_x, r.resolution_y = cfg.get("resolution", [1920, 1080]); r.resolution_percentage = 100
+    r.use_stamp = True; r.use_stamp_note = True; r.stamp_note_text = f"{cfg.get('title', p['name'])}  |  PREVIS"
+    for attr, val in (("use_stamp_date", False), ("use_stamp_time", True), ("use_stamp_frame", True), ("use_stamp_camera", True), ("use_stamp_lens", True),
+                      ("use_stamp_scene", False), ("use_stamp_filename", False), ("use_stamp_render_time", False), ("use_stamp_marker", False), ("use_stamp_memory", False), ("use_stamp_hostname", False), ("use_stamp_frame_range", False),
+                      ("use_stamp_labels", True), ("stamp_font_size", 22)):
+        try: setattr(r, attr, val)
+        except Exception: pass
+    first, last = scene.frame_start, scene.frame_end
+    kit.video_output(scene, os.path.join(out, f"{p['name']}_previs.mp4")); bpy.ops.render.render(animation=True, scene=scene.name)
+    marks = sorted(((m.frame, m.camera) for m in scene.timeline_markers if m.camera), key=lambda x: x[0]) or [(first, scene.camera)]
+    shots = []
+    for i, (f0, cam) in enumerate(marks):
+        f0 = max(first, f0); f1 = (marks[i + 1][0] - 1) if i + 1 < len(marks) else last
+        if f1 <= f0: continue
+        n = len(shots) + 1; base = f"shot_{n:02d}_{cam.name}"; t0, t1 = (f0 - 1) / fps, f1 / fps
+        said = [m for m in manifest if T[m["id"]] < t1 and T[m["id"]] + m["seconds"] > t0]
+        move = _describe_move(cam, scene, f0, f1); scene.camera = cam; scene.frame_set(f0)
+        kit.still_output(scene, os.path.join(out, base + ".png")); bpy.ops.render.render(write_still=True, scene=scene.name)
+        scene.frame_start, scene.frame_end = f0, f1
+        kit.video_output(scene, os.path.join(out, base + ".mp4")); bpy.ops.render.render(animation=True, scene=scene.name)
+        shots.append({"shot": n, "name": cam.name, "clip": base + ".mp4", "start_frame_image": base + ".png", "start": round(t0, 2), "seconds": round(t1 - t0, 2),
+                      "frames": [f0, f1], "lens_mm": round(cam.data.lens), "camera_move": move, "lines": [{"voice": m["voice"], "text": m["text"]} for m in said]})
+    scene.frame_start, scene.frame_end = first, last
+    json.dump({"title": cfg.get("title", p["name"]), "fps": fps, "resolution": [r.resolution_x, r.resolution_y], "film": f"{p['name']}_previs.mp4",
+               "stand_ins": {root.name: "rgb" + str(tuple(round(c, 2) for c in palette[i % len(palette)][:3])) for i, root in enumerate(actors)}, "shots": shots},
+              open(os.path.join(out, "shots.json"), "w"), indent=1)
+    cast = cfg.get("cast", {}); who = "; ".join(f"{c.get('name', k)} (a {c.get('kind', 'character').split(':')[-1]})" for k, c in cast.items())
+    md = [f"# {cfg.get('title', p['name'])}: shot sheet for AI video generation", "",
+          "Each shot has a gray-box reference clip and a start frame. Give the video model the clip as its motion or camera reference "
+          "(and the start frame if it takes one), plus the prompt below. Camera path, lens, blocking and timing are already decided, "
+          "so the model should follow the reference, not invent them.", "", f"Characters: {who or 'see the story'}", ""]
+    for s in shots:
+        said = " ".join(f'{l["voice"]}: "{l["text"]}"' for l in s["lines"]) or "(no dialogue)"
+        md += [f"## Shot {s['shot']}: {s['name']}", f"- Reference clip: `{s['clip']}`  |  start frame: `{s['start_frame_image']}`",
+               f"- Length: {s['seconds']} s at {fps} fps  |  lens: {s['lens_mm']} mm  |  camera: {s['camera_move']}", f"- What is said: {said}", "",
+               "Prompt:", "", f"> {cfg.get('title', '')}. {said if s['lines'] else 'Establishing shot.'} Shot on a {s['lens_mm']} mm lens, camera {s['camera_move']}. "
+               f"Match the reference video exactly for camera movement, framing, character positions and timing. {s['seconds']} seconds. "
+               "Describe here the look you want: style, lighting, costumes, location details.", ""]
+    open(os.path.join(out, "prompts.md"), "w").write("\n".join(md))
+    print(f"[storyforge] previs: {len(shots)} shots ->", out)
+
+
 def render_draft(story_dir, percent=25, samples=4):
     """A quick low-resolution video with the full sound mix, for checking motion and timing."""
     from storyforge.bl import kit
@@ -210,6 +293,8 @@ if __name__ == "__main__":
         export_model(argv[1], int(argv[2]) if len(argv) > 2 else None)
     elif argv and argv[0] == "avatar":
         build_avatar(argv[1])
+    elif argv and argv[0] == "previs":
+        render_previs(argv[1])
     elif argv and argv[0] == "draft":
         render_draft(argv[1])
     elif argv and argv[0] == "stills":

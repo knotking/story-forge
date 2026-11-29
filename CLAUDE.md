@@ -27,6 +27,8 @@ Never commit `build/`, `.venv/` or anything from the person's home folder.
    line's length; `build/audio/manifest.json` has them too.
 3. `python3 -m storyforge build <name>` (2-3 s) then `python3 -m storyforge stills <name> <frames>` and **look at
    the PNGs** in `stories/<name>/build/stills/` with the Read tool before saying a shot works. Frame = second * fps + 1.
+   `python3 -m storyforge previs <name>` makes a gray-box version with one clip per shot and a prompt sheet in
+   `build/previs/`, for people who will hand the shots to an AI video model.
 4. `python3 -m storyforge render <name>` only when the stills are right; it takes minutes (about 2 frames per second).
    Run it in the background.
 

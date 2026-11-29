@@ -41,6 +41,7 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `cast <story>` | Render portraits of the story's characters |
 | `build <story>` | Build the Blender scene and save it as `build/<story>.blend` |
 | `stills <story> 1,240,600` | Render preview frames as PNGs (half resolution, fast) |
+| `previs <story>` | Gray-box previs for AI video models: the film and one clip per shot with the shot name, lens and timecode stamped on, a start frame per shot, `shots.json` and a prompt sheet (about 35 s for a 30 s film) |
 | `draft <story>` | Quick low-resolution video with the full sound mix (about 40 s for a 50 s film) |
 | `render <story>` | Render the final MP4 with the full sound mix |
 | `make <story>` | `voices` + `build` + `render` |
@@ -64,6 +65,9 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   replies in plain words while you watch its steps; the preview then rebuilds by itself. Every change can be
   undone, and Before / after shows frames side by side. Click a timeline line, a frame or a character to point at it.
 - **Stories** (left) lists your stories. Start a new one with **＋ New story** and one sentence in the chat.
+- **Motion reference for AI video models** (Share tab): makes the gray-box previs kit described under Commands, so a
+  video model follows your camera path, lens, blocking and timing instead of guessing. Sending the clips to a
+  video service (Higgsfield, Seedance and the like) is done by you; no such service is connected.
 - **Top-right buttons** do the common things in one click: New story, Undo, 3D view, Before / after, Play,
   Rebuild preview, Share, Render video. 3D view lets you orbit the set (it loads a viewer script from unpkg.com).
 - **Subtitles** can be burned into the picture (Sound tab); they re-flow for vertical and square versions.

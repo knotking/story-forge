@@ -163,6 +163,12 @@
   </div>
   <div class="pane" id="p-share">
     <p class="hint">Make the film in each platform's shape with a caption to paste. Posting is done by you on the platform's upload page.</p>
+    <div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <b>Motion reference for AI video models</b>
+      <p class="hint">Renders the film as a fast gray-box previs with the shot name, lens and timecode stamped on, cut into one clip per shot, with a start frame and a prompt for each. Give those to a video model so it follows your camera and timing.</p>
+      <button id="bPrevis">Make gray-box previs</button>
+      <div id="previsList" style="display:flex;flex-direction:column;gap:6px;font-size:13px"></div>
+    </div>
     <label class="label">Title<input id="pubTitle"></label>
     <label class="label">Description<textarea id="pubDesc" style="min-height:60px"></textarea></label>
     <label class="label">Hashtags (comma separated)<input id="pubTags"></label>
@@ -238,7 +244,7 @@ async function open(n, keep) {
   ALLCHAT = (await api('/api/chat')).messages || [];
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
-  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawUsage(); drawChips();
+  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
 async function newStory(idea) {
@@ -517,6 +523,12 @@ function drawShare() {
   });
 }
 $('bPack').onclick = () => run('pack');
+$('bPrevis').onclick = () => run('previs');
+function drawPrevis() { const pv = S.previs, base = `/file/${cur}/previs/`;
+  $('previsList').innerHTML = !pv ? '' : `<div class="row"><a href="#" data-clip="${pv.film}">▶ Whole film</a><a href="${base}prompts.md" target="_blank" rel="noopener">Prompt sheet</a><a href="${base}shots.json" target="_blank" rel="noopener">shots.json</a></div>`
+    + pv.shots.map(s => `<div class="card"><b>Shot ${s.shot}</b> · ${s.seconds}s · ${s.lens_mm} mm · ${esc(s.camera_move)}<br><span class="row"><a href="#" data-clip="${s.clip}">▶ Watch</a><a href="${base}${s.clip}" download>Clip</a><a href="${base}${s.start_frame_image}" download>Start frame</a></span></div>`).join('');
+  $('previsList').querySelectorAll('[data-clip]').forEach(a => a.onclick = e => { e.preventDefault(); picked = null; view3d = false;
+    $('stage').innerHTML = `<video controls autoplay src="${base}${a.dataset.clip}?t=${Date.now()}"></video>`; }); }
 $('bSavePub').onclick = () => { S.cfg.publish = {title:$('pubTitle').value.trim(), description:$('pubDesc').value.trim(), tags:$('pubTags').value.split(',').map(t => t.trim()).filter(Boolean)};
   save('config', {cfg:S.cfg}, 'Caption details saved.'); };
 

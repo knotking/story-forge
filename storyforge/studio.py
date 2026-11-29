@@ -118,7 +118,9 @@ def all_chat():
     return sorted(out, key=lambda m: m.get("time", 0))
 
 
-JOB_NOTES = {"avatar": ("Your avatar is built. Its pictures are in the Characters tab; choose it under \"face\" on any person to put it in a story.",
+JOB_NOTES = {"previs": ("The gray-box previs is ready: one reference clip and start frame per shot, plus a prompt sheet, in the Share tab.",
+                        "The previs could not be made; open Details below the film to see why."),
+             "avatar": ("Your avatar is built. Its pictures are in the Characters tab; choose it under \"face\" on any person to put it in a story.",
                         "The avatar could not be built; open Details below the film to see why."),
              "undo": ("Undone. The preview shows the story as it was before.", "The change was undone, but the preview could not be rebuilt; open Details."),
              "preview": ("The preview is rebuilt.", "The preview could not be rebuilt; open Details below the film to see why."),
@@ -192,6 +194,7 @@ def load(name):
                                  warnings=share.warnings(k, END) if END else []) for k, v in share.PLATFORMS.items()},
                 portraits=sorted(os.listdir(os.path.join(b, "cast"))) if os.path.isdir(os.path.join(b, "cast")) else [], stills=stills, stills_before=sorted(os.listdir(os.path.join(b, "stills_before"))) if os.path.isdir(os.path.join(b, "stills_before")) else [],
                 video=done(video), video_mtime=os.path.getmtime(video) if done(video) else 0,
+                previs=json.load(open(os.path.join(b, "previs", "shots.json"))) if os.path.exists(os.path.join(b, "previs", "shots.json")) else None,
                 model=(name + ".glb") if os.path.exists(os.path.join(b, name + ".glb")) else "",
                 model_mtime=os.path.getmtime(os.path.join(b, name + ".glb")) if os.path.exists(os.path.join(b, name + ".glb")) else 0,
                 draft=done(draft), draft_mtime=os.path.getmtime(draft) if done(draft) else 0,
@@ -409,7 +412,7 @@ class Handler(BaseHTTPRequestHandler):
                 compile(data["scene"], "scene.py", "exec")
                 open(os.path.join(d, "scene.py"), "w").write(data["scene"]); return self.send({"ok": True})
             if what == "run":
-                steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)],
+                steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)], "previs": [sf("voices", name), sf("build", name), sf("previs", name)],
                          "preview": [sf("voices", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)],
                          "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
                 if data.get("cmd") in ("post:youtube", "post:shorts"):

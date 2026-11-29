@@ -7,6 +7,7 @@
     python3 -m storyforge cast <story>           render portraits of the story's characters
     python3 -m storyforge build <story>          build the Blender scene (saved as a .blend)
     python3 -m storyforge stills <story> 1,240   render preview frames as PNGs
+    python3 -m storyforge previs <story>         gray-box previs: slate-stamped clips per shot + prompt sheet for AI video models
     python3 -m storyforge draft <story>          quick low-resolution video with sound, to check motion
     python3 -m storyforge render <story>         render the final MP4 with sound
     python3 -m storyforge make <story>           voices + build + render
@@ -198,6 +199,14 @@ def cmd_avatar(a):
     print("avatar pictures:", d)
 
 
+def cmd_previs(a):
+    """Gray-box previs and a shot sheet: motion references to hand to an AI video model."""
+    d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
+    if not os.path.exists(blend): cmd_build(a)
+    run_blender([blend, "--python", RUN, "--", "previs", d], out(d, "previs.log"))
+    print("previs kit:", out(d, "previs"), "(film, one clip and start frame per shot, shots.json, prompts.md)")
+
+
 def cmd_pack(a):
     """Bundle a story into one file you can send to someone else who has story-forge."""
     import zipfile
@@ -288,7 +297,7 @@ def main():
     p = sub.add_parser("post"); p.add_argument("story"); p.add_argument("platform"); p.add_argument("--public", action="store_true"); p.set_defaults(fn=cmd_post)
     p = sub.add_parser("setup"); p.add_argument("--check", action="store_true", help="only report, install nothing"); p.set_defaults(fn=cmd_setup)
     p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
-    for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("model", cmd_model), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
+    for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("previs", cmd_previs), ("model", cmd_model), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
         p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
     p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers")
     p.add_argument("--shape", choices=["wide", "vertical", "square"]); p.set_defaults(fn=cmd_stills)
