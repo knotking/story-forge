@@ -26,7 +26,9 @@ def brief(name):
             f"`python3 -m storyforge voices {name}` and `python3 -m storyforge stills {name} <frames>` and look at the stills; "
             f"if you cannot, say so. The studio re-renders the preview after you finish, so do not render the video. Reply in two "
             f"or three plain sentences: what changed, and anything that did not work. If the request is unclear, make the most "
-            f"sensible choice and say what you assumed.")
+            f"sensible choice and say what you assumed. Skills in .claude/skills are the person's own house styles and recipes: "
+            f"use any that fit the request. If they ask to add or change a skill, write .claude/skills/<short-name>/SKILL.md with "
+            f"`name` and `description` front matter followed by the instructions, and tell them it is saved.")
 
 
 def new_state():
@@ -67,7 +69,7 @@ class ClaudeCode(Agent):
     def command(self, prompt, repo, session=None, first=True):
         cmd = [shutil.which(self.exe), "-p", prompt] + (["--session-id", session] if first else ["--resume", session])
         return cmd + ["--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits",
-                      "--allowedTools", "Read,Edit,Write,Glob,Grep,Bash(python3 -m storyforge:*)"]
+                      "--allowedTools", "Read,Edit,Write,Glob,Grep,Skill,Bash(python3 -m storyforge:*)"]
 
     def reader(self, state):
         def on_line(line):

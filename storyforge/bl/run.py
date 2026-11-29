@@ -162,6 +162,30 @@ def export_model(story_dir, frame=None):
     print("[storyforge] model", path, f"{os.path.getsize(path) / 1e6:.1f} MB")
 
 
+def build_avatar(avatar_id):
+    """Build a captured avatar on a plain stage in the background and render two pictures of it:
+    avatars/<id>/preview_head.png and preview_body.png."""
+    _reload()
+    import math
+    from mathutils import Vector
+    from storyforge.bl import kit, cast, faces
+    from storyforge.bl.sets import stage
+    data, _ = faces.load(avatar_id); out = os.path.join(faces.AVATARS, avatar_id)
+    bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.data.scenes[0]
+    try: scene.render.engine = "BLENDER_EEVEE"
+    except TypeError: pass
+    kit.use(scene); stage.build(scene, floor=(0.62, 0.66, 0.74))
+    look = {"avatar": avatar_id, **{k: data[k] for k in ("skin", "hair") if data.get(k)}}
+    a = cast.make(data.get("kind") or "man", data.get("name") or "Avatar", look=look)
+    cam = kit.link(bpy.data.objects.new("Avatar_Cam", bpy.data.cameras.new("Avatar_Cam"))); scene.camera = cam
+    scene.render.resolution_x = 600; scene.render.resolution_y = 720; scene.render.resolution_percentage = 100
+    bpy.context.view_layer.update(); head = a.head.matrix_world.translation; top = head.z + 0.32
+    for tag, pos, aim, lens in (("head", (0.28, -1.15, head.z + 0.2), (0, 0, head.z + 0.15), 70), ("body", (1.5, -3.6, top * 0.62), (0, 0, top * 0.5), 50)):
+        cam.data.lens = lens; cam.location = pos; cam.rotation_euler = (Vector(aim) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
+        kit.still_output(scene, os.path.join(out, f"preview_{tag}.png")); bpy.ops.render.render(write_still=True, scene=scene.name)
+    print("[storyforge] avatar", avatar_id, "built:", out)
+
+
 def render_draft(story_dir, percent=25, samples=4):
     """A quick low-resolution video with the full sound mix, for checking motion and timing."""
     from storyforge.bl import kit
@@ -184,6 +208,8 @@ if __name__ == "__main__":
         render_cast(argv[1])
     elif argv and argv[0] == "model":
         export_model(argv[1], int(argv[2]) if len(argv) > 2 else None)
+    elif argv and argv[0] == "avatar":
+        build_avatar(argv[1])
     elif argv and argv[0] == "draft":
         render_draft(argv[1])
     elif argv and argv[0] == "stills":

@@ -12,6 +12,7 @@
     python3 -m storyforge make <story>           voices + build + render
     python3 -m storyforge export <story> reel    the film shaped for a platform (youtube, shorts, reel, instagram) + caption
     python3 -m storyforge model <story>          export the set as a 3D file for the studio's 3D view
+    python3 -m storyforge avatar <id>            build a webcam-captured avatar in the background and render pictures of it
     python3 -m storyforge pack <story>           bundle a story into one file to send to someone (unpack <file> adds it)
     python3 -m storyforge post <story> youtube   upload to YouTube, private by default (after youtube-login; untested)
     python3 -m storyforge launcher               add story-forge to the desktop's application menu
@@ -189,6 +190,14 @@ def cmd_model(a):
     run_blender([blend, "--python", RUN, "--", "model", d], out(d, "model.log"))
 
 
+def cmd_avatar(a):
+    """Build a webcam-captured avatar in Blender (in the background) and render pictures of it."""
+    d = os.path.join(REPO, "avatars", a.id)
+    if not os.path.exists(os.path.join(d, "avatar.json")): sys.exit(f"No avatar called {a.id}. Capture one in the studio's Characters tab first.")
+    run_blender(["--python", RUN, "--", "avatar", a.id], os.path.join(d, "build.log"))
+    print("avatar pictures:", d)
+
+
 def cmd_pack(a):
     """Bundle a story into one file you can send to someone else who has story-forge."""
     import zipfile
@@ -273,6 +282,7 @@ def main():
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     sub.add_parser("launcher").set_defaults(fn=cmd_launcher)
     sub.add_parser("youtube-login").set_defaults(fn=cmd_youtube_login)
+    p = sub.add_parser("avatar"); p.add_argument("id"); p.set_defaults(fn=cmd_avatar)
     p = sub.add_parser("pack"); p.add_argument("story"); p.add_argument("--video", action="store_true", help="include the finished video"); p.set_defaults(fn=cmd_pack)
     p = sub.add_parser("unpack"); p.add_argument("file"); p.set_defaults(fn=cmd_unpack)
     p = sub.add_parser("post"); p.add_argument("story"); p.add_argument("platform"); p.add_argument("--public", action="store_true"); p.set_defaults(fn=cmd_post)

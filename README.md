@@ -46,6 +46,7 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `make <story>` | `voices` + `build` + `render` |
 | `export <story> reel` | The film in a platform's shape (`youtube`, `shorts`, `reel`, `instagram`) plus a caption file |
 | `model <story>` | Export the set and characters as one 3D file for the studio's 3D view |
+| `avatar <id>` | Rebuild a webcam-captured avatar in the background and render pictures of it |
 | `pack <story>` / `unpack <file>` | Bundle a story into one file to send to another story-forge user, and add one you received |
 | `post <story> youtube` | Upload to YouTube, private by default. Needs the one-time Google setup in `storyforge/youtube.py`. **Never tried against a real account** |
 | `launcher` | Add story-forge to the desktop's application menu (Linux) |
@@ -70,7 +71,14 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 - **Colours** switches the app between dark, midnight, warm and light, with six highlight colours.
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
   voice lines, music and effects. Click a line on the timeline to jump there.
-- **Characters** shows a picture of each character and lets you change its type, colours and size.
+- **Characters** shows a picture of each character and lets you change its type, colours, size, hair, outfit,
+  build and extras. **Your face as an avatar**: look at the webcam and press Capture; the browser finds your face
+  in 3D, Blender builds it in the background as a mesh with your photo on it, and you can put it on any person
+  (choose it under "face"). Captures are stored in `avatars/`, which is never committed, and your picture is not
+  uploaded; the face-detection model itself is downloaded from Google and jsDelivr the first time.
+- **Skills** are reusable instructions the assistant follows when they fit (a house style, a kind of story). Add
+  them in the Skills tab or by saying "add a skill that…" in the chat. They are Claude Code project skills in
+  `.claude/skills/`.
 - **Voices & music** lets you add voices, start from presets (narrator, woman, child, giant, robot...),
   adjust speed and pitch, and listen before saving.
 - **Share** makes the film in each platform's shape (widescreen for YouTube, vertical for Shorts and Reels,

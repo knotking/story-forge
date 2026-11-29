@@ -59,7 +59,7 @@
   #log { background:var(--field); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:12px/1.4 ui-monospace,Menlo,monospace; white-space:pre-wrap; overflow:auto; max-height:200px; color:var(--dim); margin:6px 0 0; }
   /* left: menu and controls */
   section { order:1; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
-  .tabs { display:grid; grid-template-columns:repeat(4,1fr); border-bottom:1px solid var(--line); flex:none; }
+  .tabs { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line); flex:none; }
   .tabs button { border:0; border-radius:0; background:none; padding:9px 4px; color:var(--dim); font-size:13px; } .tabs button.on { color:var(--text); box-shadow:inset 0 -2px var(--accent); }
   .pane { display:none; padding:12px; overflow:auto; flex:1; min-height:0; } .pane.on { display:flex; flex-direction:column; gap:10px; }
   .card { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:9px; }
@@ -119,13 +119,22 @@
 
 <section>
   <div class="tabs"><button data-t="stories" class="on">Stories</button><button data-t="cast">Characters</button><button data-t="script">Script</button><button data-t="sound">Sound</button>
-    <button data-t="share">Share</button><button data-t="usage">Usage</button><button data-t="look">Colours</button><button data-t="code">Code</button></div>
+    <button data-t="share">Share</button><button data-t="usage">Usage</button><button data-t="skills">Skills</button><button data-t="look">Colours</button><button data-t="code">Code</button></div>
   <div class="pane on" id="p-stories">
     <h2>Your stories</h2>
     <p class="hint">Pick one to work on. To start a new one, press <b>＋ New story</b> and describe it in the chat.</p>
     <div id="stories" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
   <div class="pane" id="p-cast">
+    <div class="card" id="avatarCard">
+      <b>Your face as an avatar</b>
+      <p class="hint">Look at your webcam and capture your face as a 3D mesh with your photo on it, then put it on any person below. Your picture stays on this computer; the face-detection model is downloaded from Google the first time.</p>
+      <div id="camWrap" hidden style="position:relative;margin-top:6px"><video id="cam" autoplay playsinline muted style="width:100%;border-radius:8px;transform:scaleX(-1)"></video>
+        <canvas id="camDots" style="position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);pointer-events:none"></canvas></div>
+      <div class="row" style="margin-top:6px"><input id="avName" placeholder="Your name" aria-label="Avatar name"><select id="avKind" aria-label="Body type" style="width:auto"><option value="man">Man</option><option value="woman">Woman</option><option value="boy">Boy</option><option value="girl">Girl</option><option value="grandpa">Grandpa</option><option value="grandma">Grandma</option></select><button id="bCam">Start camera</button><button id="bSnap" class="primary" disabled>Capture</button></div>
+      <p class="hint" id="avNote"></p>
+      <div id="avList" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    </div>
     <p class="hint">Change a type, colour or size, then save to see new pictures. To bring a new character into the film, add it here and tell Chat what it should do.</p>
     <div id="castList" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="row"><button id="bAddCast">+ Add character</button><button id="bSaveCast" class="primary">Save &amp; update pictures</button></div>
@@ -167,6 +176,18 @@
     <h2 style="margin-top:6px">Requests</h2>
     <div id="usageList" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
+  <div class="pane" id="p-skills">
+    <p class="hint">A skill is a reusable instruction the assistant follows whenever it fits: a house style, a recurring character, a kind of story. Add one here, or just say "add a skill that…" in the chat.</p>
+    <div id="skillList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:6px">
+      <b id="skillFormTitle">New skill</b>
+      <label>Name<input id="skName" placeholder="e.g. funny-animal-stories"></label>
+      <label>When should it be used?<input id="skDesc" placeholder="e.g. Use when the person asks for a funny story about animals"></label>
+      <label>What should the assistant do?<textarea id="skBody" style="min-height:140px" placeholder="Write the instructions in plain words, one per line."></textarea></label>
+      <div class="row"><button id="bSkillNew">Clear</button><button id="bSkillSave" class="primary">Save skill</button></div>
+      <p class="hint" id="skNote"></p>
+    </div>
+  </div>
   <div class="pane" id="p-look">
     <h2>Background</h2><div class="swatchrow" id="themes"></div>
     <h2 style="margin-top:8px">Highlight colour</h2><div class="swatchrow" id="accents"></div>
@@ -183,7 +204,7 @@ const $ = id => document.getElementById(id), api = async (u, body) => {
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return r.json(); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0, comparing = false, focus = '', lastWorking = '', view3d = false;
-let ALLCHAT = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}, platforms:{}, shapes:{}, agents:[]};
+let AV = [], ALLCHAT = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}, platforms:{}, shapes:{}, agents:[]};
 const COLORS = ['--v0','--v1','--v2','--v3','--v4'];
 const color = v => `var(${COLORS[Object.keys(S.cfg.voices||{}).indexOf(v) % COLORS.length] || '--v0'})`;
 const agentLabel = id => (META.agents.find(a => a.id === id) || {label:id || 'Assistant'}).label;
@@ -391,6 +412,7 @@ function drawCast() {
       <label>&nbsp;<span class="row"><button class="cpoint" title="Point at this character in Chat">Ask about</button><button class="cdel">Remove</button></span></label>
       <div class="swatches">${Object.keys(kind.look).map(k => `<label><input type="color" data-k="${k}" value="${esc(look[k])}">${esc(k)}</label>`).join('') || '<span class="hint">This type has a fixed costume.</span>'}</div>
       <div class="swatches">${Object.entries(kind.shape || {}).map(([k, v]) => `<label>${esc(k.replace('_', ' '))}<select data-s="${k}" style="width:auto">${v[1].map(o => `<option ${((c.look || {})[k] || v[0]) === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`).join('')}</div>
+      ${kind.shape ? `<div class="swatches"><label>face<select data-av style="width:auto"><option value="">drawn</option>${AV.map(a => `<option value="${a.id}" ${(c.look || {}).avatar === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label></div>` : ''}
       <div class="swatches">${(kind.extras || []).map(e => `<label><input type="checkbox" data-e="${e}" style="width:auto" ${((c.look || {}).extras ?? kind.default_extras ?? []).includes(e) ? 'checked' : ''}>${e}</label>`).join('')}</div>
     </div></div>`; }).join('') || '<p class="hint">No characters are defined for this story yet.</p>';
   document.querySelectorAll('.castcard').forEach(card => { const i = +card.dataset.i, q = s => card.querySelector(s);
@@ -399,6 +421,8 @@ function drawCast() {
     q('.cscale').oninput = e => CA[i].scale = +e.target.value;
     q('.cdel').onclick = () => { CA.splice(i, 1); drawCast(); };
     q('.cpoint').onclick = () => { setFocus(`the character ${CA[i].name} (cast id ${CA[i].id})`); $('prompt').focus(); };
+    const avs = card.querySelector('select[data-av]'); if (avs) avs.onchange = e => { const a = AV.find(x => x.id === e.target.value), lk = {...(CA[i].look || {})};
+      if (a) { lk.avatar = a.id; if (a.skin) lk.skin = a.skin; if (a.hair) lk.hair = a.hair; } else delete lk.avatar; CA[i].look = lk; drawCast(); };
     card.querySelectorAll('select[data-s]').forEach(sel => sel.onchange = e => { CA[i].look = {...(CA[i].look || {}), [sel.dataset.s]: e.target.value}; });
     card.querySelectorAll('input[data-e]').forEach(cb => cb.onchange = () => { CA[i].look = {...(CA[i].look || {}), extras:[...card.querySelectorAll('input[data-e]:checked')].map(x => x.dataset.e)}; });
     card.querySelectorAll('input[type=color]').forEach(inp => inp.oninput = e => { CA[i].look = {...(CA[i].look || {}), [inp.dataset.k]: e.target.value}; });
@@ -408,6 +432,64 @@ $('bAddCast').onclick = () => { let n = 1; while (CA.some(c => c.id === 'charact
 $('bSaveCast').onclick = async () => {
   S.cfg.cast = Object.fromEntries(CA.map(c => [c.id, {kind:c.kind, name:c.name || c.id, scale:c.scale || 1, ...(Object.keys(c.look || {}).length ? {look:c.look} : {})}]));
   if (await save('config', {cfg:S.cfg}, 'Characters saved. Updating pictures…')) { await run('cast'); $('castNote').textContent = 'Press Rebuild preview to see the change in the film.'; } };
+
+/* ---- avatar from the webcam */
+let faceTool = null, camOn = false, lastFace = null;
+async function loadAvatars() { AV = (await api('/api/avatars')).avatars || [];
+  $('avList').innerHTML = AV.map(a => `<div style="text-align:center;font-size:12px"><img src="/avatar/${a.id}/${a.built ? 'preview_head' : 'face'}.png?t=${Date.now()}" alt="${esc(a.name)}" style="width:92px;height:110px;border-radius:8px;object-fit:cover;display:block">${a.built ? `<img src="/avatar/${a.id}/preview_body.png?t=${Date.now()}" alt="${esc(a.name)} full body" style="width:92px;height:110px;border-radius:8px;object-fit:cover;display:block;margin-top:4px">` : ''}<span>${esc(a.name)}</span> <a href="#" data-del="${a.id}" title="Delete this avatar">×</a></div>`).join('');
+  $('avList').querySelectorAll('[data-del]').forEach(x => x.onclick = async e => { e.preventDefault(); await api(`/api/avatar/${x.dataset.del}/delete`, {}); await loadAvatars(); drawCast(); }); }
+function stopCam() { const v = $('cam'); if (v.srcObject) v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; camOn = false; $('camWrap').hidden = true; $('bCam').textContent = 'Start camera'; $('bSnap').disabled = true; }
+$('bCam').onclick = async () => {
+  if (camOn) { stopCam(); return; }
+  try {
+    $('avNote').textContent = 'Starting the camera…';
+    const stream = await navigator.mediaDevices.getUserMedia({video:{width:1280, height:720, facingMode:'user'}, audio:false});
+    $('cam').srcObject = stream; $('camWrap').hidden = false; camOn = true; $('bCam').textContent = 'Stop camera';
+    if (!faceTool) { $('avNote').textContent = 'Loading the face detector (first time only)…';
+      const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', mp = await import(V + '/vision_bundle.mjs');
+      faceTool = await mp.FaceLandmarker.createFromOptions(await mp.FilesetResolver.forVisionTasks(V + '/wasm'),
+        {baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'}, runningMode:'VIDEO', numFaces:1}); }
+    $('avNote').textContent = 'Look straight at the camera with even light on your face, then press Capture.'; trackFace();
+  } catch (e) { $('avNote').textContent = e.name === 'NotAllowedError' ? 'Camera permission was denied. Allow it in the browser address bar and try again.' : 'Could not start: ' + e.message; stopCam(); }
+};
+function trackFace() { if (!camOn) return; const v = $('cam'), c = $('camDots');
+  if (v.videoWidth && faceTool) { const r = faceTool.detectForVideo(v, performance.now()); lastFace = (r.faceLandmarks || [])[0] || null;
+    c.width = v.videoWidth; c.height = v.videoHeight; const g = c.getContext('2d'); g.fillStyle = '#39ff9c';
+    if (lastFace) for (const p of lastFace) g.fillRect(p.x * c.width - 1, p.y * c.height - 1, 2.5, 2.5);
+    $('bSnap').disabled = !lastFace; }
+  requestAnimationFrame(trackFace); }
+const hex = (r, g, b) => '#' + [r, g, b].map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+$('bSnap').onclick = async () => { const v = $('cam'), lm = lastFace; if (!lm) return; const W = v.videoWidth, H = v.videoHeight;
+  const xs = lm.map(p => p.x * W), ys = lm.map(p => p.y * H), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const side = Math.max(x1 - x0, y1 - y0) * 1.3, sx = (x0 + x1) / 2 - side / 2, sy = (y0 + y1) / 2 - side / 2, N = 512;
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(v, sx, sy, side, side, 0, 0, N, N);
+  const pts = lm.slice(0, 468).map(p => [(p.x * W - sx) / side, (p.y * H - sy) / side, p.z * W / side]);
+  { // even out the exposure: a bright window behind you makes the camera darken your face
+    const im = g.getImageData(0, 0, N, N), d = im.data; let sum = 0, n = 0;
+    for (const i of [50, 280, 205, 425, 10, 152, 1]) { const k = (Math.round(pts[i][1] * N) * N + Math.round(pts[i][0] * N)) * 4; if (k >= 0 && k < d.length) { sum += 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]; n++; } }
+    const gain = Math.max(1, Math.min(3.2, 150 / Math.max(20, sum / Math.max(1, n))));
+    if (gain > 1.05) { for (let i = 0; i < d.length; i += 4) { d[i] = Math.min(255, d[i] * gain); d[i + 1] = Math.min(255, d[i + 1] * gain); d[i + 2] = Math.min(255, d[i + 2] * gain); } g.putImageData(im, 0, 0); } }
+  const sample = (u, w) => { const d = g.getImageData(Math.max(0, Math.min(N - 9, u * N - 4)), Math.max(0, Math.min(N - 9, w * N - 4)), 9, 9).data; let r = 0, gg = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, gg / n, b / n]; };
+  const avg = a => a.reduce((s, x) => s.map((v, i) => v + x[i] / a.length), [0, 0, 0]);
+  const skin = avg([50, 280, 205, 425].map(i => sample(pts[i][0], pts[i][1]))), fh = pts[152][1] - pts[10][1], hair = sample(pts[10][0], pts[10][1] - fh * 0.16);
+  const r = await api('/api/avatar', {name:$('avName').value.trim() || 'me', kind:$('avKind').value, story:cur, landmarks:pts, image:c.toDataURL('image/png'), skin:hex(...skin), hair:hex(...hair)});
+  if (r.error) { $('avNote').textContent = 'Not saved: ' + r.error; return; }
+  stopCam(); await loadAvatars(); drawCast(); poll();
+  $('avNote').textContent = r.building ? 'Captured. Blender is building your avatar in the background; its pictures will appear here in a few seconds.' : 'Captured. Choose it under "face" on a character below.'; };
+
+/* ---- skills */
+let SK = [];
+async function loadSkills() { SK = (await api('/api/skills')).skills || [];
+  $('skillList').innerHTML = SK.map((s, i) => `<div class="card" data-i="${i}"><b>${esc(s.name)}</b><p class="hint">${esc(s.description)}</p>
+    <div class="row"><button class="skEdit">Edit</button><button class="skUse" title="Ask the chat to use this skill">Use in chat</button><button class="skDel">Remove</button></div></div>`).join('') || '<p class="hint">No skills yet.</p>';
+  $('skillList').querySelectorAll('.card').forEach(c => { const s = SK[+c.dataset.i];
+    c.querySelector('.skEdit').onclick = () => { $('skName').value = s.name; $('skDesc').value = s.description; $('skBody').value = s.body; $('skillFormTitle').textContent = 'Edit skill'; $('skName').focus(); };
+    c.querySelector('.skUse').onclick = () => { $('prompt').value = `Using the ${s.name} skill: `; $('prompt').focus(); };
+    c.querySelector('.skDel').onclick = async () => { await api(`/api/skill/${s.name}/delete`, {}); loadSkills(); }; }); }
+$('bSkillNew').onclick = () => { $('skName').value = $('skDesc').value = $('skBody').value = ''; $('skillFormTitle').textContent = 'New skill'; $('skNote').textContent = ''; };
+$('bSkillSave').onclick = async () => { const r = await api('/api/skill', {name:$('skName').value, description:$('skDesc').value, body:$('skBody').value});
+  $('skNote').textContent = r.error ? 'Not saved: ' + r.error : `Saved "${r.name}". The assistant will use it whenever it fits.`; if (!r.error) { $('bSkillNew').click(); $('skNote').textContent = `Saved "${r.name}". The assistant will use it whenever it fits.`; loadSkills(); } };
 
 /* ---- share */
 function capFor(k) {
@@ -461,11 +543,11 @@ async function poll() {
   if (j.log) { const l = $('log'); l.textContent = j.log; l.scrollTop = l.scrollHeight; }
   if (j.running && isAgent && j.story === cur)
     drawChat(j.log.includes('storyforge voices') ? 'Rebuilding the preview…' : (j.steps.length ? j.steps.slice(-6).map(s => '• ' + s).join('\n') : 'Thinking…'));
-  if (wasRunning && !j.running && cur) { picked = null; wasRunning = false; open(cur, true); }
+  if (wasRunning && !j.running && cur) { picked = null; wasRunning = false; loadSkills(); loadAvatars().then(() => open(cur, true)); }
   else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;
 }
-applyLook(); setInterval(poll, 1500); loadStories(); poll();
+applyLook(); setInterval(poll, 1500); loadSkills(); loadAvatars().then(loadStories); poll();
 </script>
 </body>
 </html>

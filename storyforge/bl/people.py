@@ -1,9 +1,14 @@
 """Jointed characters: people (man, woman, boy, girl) and a cat. Every limb is its own part, so they can walk and gesture."""
+import os
 from .kit import *
 from ..castinfo import look_for, shape_for
 
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 BODIES = {
     "adult": dict(thigh=0.42, shin=0.41, torso=0.50, sh=0.215, upper=0.27, fore=0.25, head=0.150, limb=0.055, tw=0.165),
+    # natural adult proportions (a head about one seventh of the height), used when a real face is on the character
+    "real": dict(thigh=0.46, shin=0.45, torso=0.56, sh=0.205, upper=0.30, fore=0.27, head=0.115, limb=0.05, tw=0.16),
     "child": dict(thigh=0.24, shin=0.23, torso=0.33, sh=0.150, upper=0.18, fore=0.165, head=0.145, limb=0.044, tw=0.125),
 }
 HAIR = {"man": "short", "woman": "long", "boy": "short", "girl": "pigtails"}
@@ -22,13 +27,20 @@ def _limb(bm, length, r, mi, end_mi=None, end_r=None):
 def build_person(name, kind="man", look=None):
     c = look_for(kind, look); sh = shape_for(kind, look); B = dict(BODIES["child" if kind in ("boy", "girl") else "adult"])
     k = {"slim": 0.86, "average": 1.0, "broad": 1.2}[sh["build"]]; B["tw"] *= k; B["limb"] *= (1 + (k - 1) * 0.6); B["sh"] *= (1 + (k - 1) * 0.7)
+    avatar = (look or {}).get("avatar")
+    if avatar and not os.path.exists(os.path.join(REPO, "avatars", avatar, "avatar.json")): avatar = None
+    if avatar and kind not in ("boy", "girl"):
+        B = {key: v * (k if key == "tw" else (1 + (k - 1) * 0.6) if key == "limb" else (1 + (k - 1) * 0.7) if key == "sh" else 1) for key, v in BODIES["real"].items()}
     skirt = sh["outfit"] == "dress"; shorts = sh["outfit"] == "shorts"; style = sh["hair_style"]; extras = sh["extras"]; child = kind in ("boy", "girl")
     mats = [mat(name + "_Skin", c["skin"], 0, 0.55), mat(name + "_Top", c["top"], 0, 0.7), mat(name + "_Bottom", c["bottom"], 0, 0.7),
             mat(name + "_Shoes", c["shoes"], 0, 0.5), mat(name + "_Hair", c["hair"], 0, 0.6), mat("Face_Dark", (0.02, 0.015, 0.015), 0, 0.3),
             mat("Face_White", (0.95, 0.95, 0.95), 0, 0.3), mat("Face_Mouth", (0.35, 0.05, 0.06), 0, 0.4), mat(name + "_Accent", c["accent"], 0, 0.6),
             mat("Extra_Gold", (0.9, 0.62, 0.12), 1, 0.3)]
     SKIN, TOP, BOT, SHOE, HAIRM, DARK, WHITE, MOUTH, ACC, GOLD = range(10)
-    hip = B["thigh"] + B["shin"] + 0.035; tw = B["tw"]; h = B["head"]; neck = hip + B["torso"] + 0.05
+    hip = B["thigh"] + B["shin"] + 0.035; tw = B["tw"]; h = B["head"]; neck = hip + B["torso"] + 0.05; hx = h
+    if avatar:                                         # shape the head to the real face's width
+        from . import faces
+        hx = max(h * 0.78, min(h * 1.05, h * 0.95 * faces.aspect(avatar) * 1.1))
     root = empty(name)
 
     def torso(bm):
@@ -44,11 +56,11 @@ def build_person(name, kind="man", look=None):
     _part(name + "_Torso", mats, root, (0, 0, hip), torso)
 
     def head_(bm):
-        add_ball(bm, (0, 0, h), (h, h * 0.95, h * 1.02), mi=SKIN, seg=28)
-        add_ball(bm, (0, -h * 0.95, h - 0.02), (0.017, 0.02, 0.017), mi=SKIN, seg=8)
-        for sx in (-1, 1): add_ball(bm, (sx * h * 0.98, 0.005, h - 0.01), (0.02, 0.03, 0.04), mi=SKIN, seg=8)
-        if style not in ("bald", "balding"): add_ball(bm, (0, 0.032, h + 0.036), (h * 1.05, h * 1.0, h * 0.95), mi=HAIRM, seg=24)
-        if style == "balding": add_ball(bm, (0, 0.05, h - 0.005), (h * 1.045, h * 0.9, h * 0.62), mi=HAIRM, seg=20)
+        add_ball(bm, (0, 0, h), (hx, h * 0.97, h * 1.04), mi=SKIN, seg=28)
+        if not avatar: add_ball(bm, (0, -h * 0.95, h - 0.02), (0.017, 0.02, 0.017), mi=SKIN, seg=8)
+        for sx in (-1, 1): add_ball(bm, (sx * hx * 0.98, 0.012, h - 0.01), (0.018, 0.028, 0.036), mi=SKIN, seg=8)
+        if style not in ("bald", "balding"): add_ball(bm, (0, 0.032, h + 0.036), (hx * 1.05, h * 1.0, h * 0.95), mi=HAIRM, seg=24)
+        if style == "balding": add_ball(bm, (0, 0.05, h - 0.005), (hx * 1.045, h * 0.9, h * 0.62), mi=HAIRM, seg=20)
         if style == "long": add_ball(bm, (0, 0.085, h - 0.09), (h * 0.98, h * 0.5, h * 1.3), mi=HAIRM, seg=18)
         if style == "pigtails":
             for sx in (-1, 1): add_ball(bm, (sx * h * 1.12, 0.03, h - 0.03), (0.055, 0.055, 0.085), mi=HAIRM, seg=12)
@@ -81,6 +93,10 @@ def build_person(name, kind="man", look=None):
         brows.append(_part(f"{name}_Brow_{'L' if sx > 0 else 'R'}", mats, head, (sx * 0.055, -h * 0.9, h + 0.078),
                            lambda bm: add_ball(bm, (0, 0, 0), (0.032, 0.008, 0.007), mi=HAIRM, seg=8)))
     mouth = _part(name + "_Mouth", mats, head, (0, -h * 0.925, h - 0.068), lambda bm: add_ball(bm, (0, 0, 0), (0.028, 0.008, 0.008), mi=MOUTH, seg=12))
+    if avatar:                                         # a real face from the webcam replaces the drawn one
+        from .faces import face_mesh
+        face, _ = face_mesh(name + "_Face", avatar, h, c["skin"]); face.parent = head
+        for o in eyes + brows + [mouth]: o.hide_render = True; o.hide_viewport = True
     arms, forearms, legs, shins = {}, {}, {}, {}; bare = skirt or shorts
     for sx, n in ((1, "L"), (-1, "R")):
         arms[n] = _part(f"{name}_Arm_{n}", mats, root, (sx * B["sh"], 0, hip + B["torso"] - 0.03), lambda bm: _limb(bm, B["upper"], B["limb"], TOP))

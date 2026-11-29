@@ -12,6 +12,59 @@ from . import agents, castinfo, music, share, timing, tts, youtube
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+AVATARS = os.path.join(REPO, "avatars")          # webcam captures; kept on this computer and out of git
+
+
+SKILLS = os.path.join(REPO, ".claude", "skills")       # Claude Code project skills: the chat agent picks them up by itself
+SKILL_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
+
+
+def skills():
+    out = []
+    for n in sorted(os.listdir(SKILLS)) if os.path.isdir(SKILLS) else []:
+        p = os.path.join(SKILLS, n, "SKILL.md")
+        if not os.path.exists(p): continue
+        text = open(p).read(); desc = ""; body = text
+        m = re.match(r"---\n(.*?)\n---\n?(.*)", text, re.S)
+        if m:
+            body = m.group(2).strip(); d = re.search(r"^description:\s*(.*)$", m.group(1), re.M); desc = d.group(1).strip() if d else ""
+        out.append({"name": n, "description": desc, "body": body})
+    return out
+
+
+def save_skill(data):
+    name = re.sub(r"[^a-z0-9]+", "-", (data.get("name") or "").lower()).strip("-")[:40]
+    desc = " ".join((data.get("description") or "").split())[:400]; body = (data.get("body") or "").strip()
+    if not SKILL_NAME.match(name): raise ValueError("give the skill a short name (letters, numbers and dashes)")
+    if not desc or not body: raise ValueError("a skill needs both when to use it and what to do")
+    os.makedirs(os.path.join(SKILLS, name), exist_ok=True)
+    open(os.path.join(SKILLS, name, "SKILL.md"), "w").write(f"---\nname: {name}\ndescription: {desc}\n---\n\n{body}\n")
+    return name
+
+
+def avatars():
+    out = []
+    for n in sorted(os.listdir(AVATARS)) if os.path.isdir(AVATARS) else []:
+        p = os.path.join(AVATARS, n, "avatar.json")
+        if os.path.exists(p):
+            d = json.load(open(p)); out.append({"id": n, "name": d.get("name", n), "skin": d.get("skin"), "hair": d.get("hair"), "kind": d.get("kind"),
+                                                 "built": os.path.exists(os.path.join(AVATARS, n, "preview_head.png"))})
+    return out
+
+
+def save_avatar(data):
+    import base64
+    name = (data.get("name") or "me").strip()[:40]; aid = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "me"
+    lm = data.get("landmarks") or []; img = data.get("image") or ""
+    if not (400 <= len(lm) <= 500) or not all(isinstance(p, list) and len(p) == 3 for p in lm): raise ValueError("no face was detected")
+    if not img.startswith("data:image/png;base64,") or len(img) > 6_000_000: raise ValueError("the picture was not understood")
+    d = os.path.join(AVATARS, aid); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, "face.png"), "wb").write(base64.b64decode(img.split(",", 1)[1]))
+    col = lambda c: c if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) else None
+    kind = data.get("kind") if data.get("kind") in castinfo.PEOPLE else "man"
+    json.dump({"name": name, "kind": kind, "landmarks": [[float(v) for v in p] for p in lm], "skin": col(data.get("skin")), "hair": col(data.get("hair")),
+               "made": time.time()}, open(os.path.join(d, "avatar.json"), "w"))
+    return aid
 JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "steps": []}
 LOCK = threading.Lock()
 
@@ -65,7 +118,9 @@ def all_chat():
     return sorted(out, key=lambda m: m.get("time", 0))
 
 
-JOB_NOTES = {"undo": ("Undone. The preview shows the story as it was before.", "The change was undone, but the preview could not be rebuilt; open Details."),
+JOB_NOTES = {"avatar": ("Your avatar is built. Its pictures are in the Characters tab; choose it under \"face\" on any person to put it in a story.",
+                        "The avatar could not be built; open Details below the film to see why."),
+             "undo": ("Undone. The preview shows the story as it was before.", "The change was undone, but the preview could not be rebuilt; open Details."),
              "preview": ("The preview is rebuilt.", "The preview could not be rebuilt; open Details below the film to see why."),
              "render": ("The full-quality video is ready. Press Play to watch it.", "The render failed; open Details below the film to see why."),
              "cast": ("The character pictures are updated.", "The character pictures could not be made; open Details to see why."),
@@ -272,6 +327,13 @@ class Handler(BaseHTTPRequestHandler):
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
                 return self.send({"stories": names, "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS, "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
+            if path == "/api/skills":
+                return self.send({"skills": skills()})
+            if path == "/api/avatars":
+                return self.send({"avatars": avatars()})
+            m = re.fullmatch(r"/avatar/([A-Za-z0-9_-]{1,64})/(face|preview_head|preview_body)\.png", path)
+            if m:
+                return self.file(os.path.join(AVATARS, m.group(1), m.group(2) + ".png"))
             if path == "/api/chat":
                 return self.send({"messages": all_chat()})
             if path == "/api/job":
@@ -296,6 +358,18 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Origin") and not re.match(r"^http://(127\.0\.0\.1|localhost)(:\d+)?$", self.headers["Origin"]):
                 return self.send({"error": "forbidden"}, 403)
             path = self.path.split("?")[0]; data = self.body()
+            if path == "/api/skill":
+                return self.send({"ok": True, "name": save_skill(data)})
+            m = re.fullmatch(r"/api/skill/([a-z0-9][a-z0-9-]{0,40})/delete", path)
+            if m:
+                shutil.rmtree(os.path.join(SKILLS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
+            if path == "/api/avatar":
+                aid = save_avatar(data); story = data.get("story") if NAME.match(data.get("story") or "") and os.path.isdir(os.path.join(STORIES, data.get("story"))) else None
+                started = bool(story) and start_job("avatar", story, [sf("avatar", aid)])        # Blender builds it in the background
+                return self.send({"ok": True, "id": aid, "building": started})
+            m = re.fullmatch(r"/api/avatar/([A-Za-z0-9_-]{1,64})/delete", path)
+            if m:
+                shutil.rmtree(os.path.join(AVATARS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
             if path == "/api/new":
                 idea = (data.get("idea") or "").strip(); name = data.get("name") or (slug(idea) if idea else "")
                 if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
@@ -355,7 +429,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": ask(name, full, shown=prompt, agent_id=data.get("agent"))})
         except KeyError:
             self.send({"error": "unknown story"}, 404)
-        except FileNotFoundError as e:
+        except (FileNotFoundError, ValueError) as e:
             self.send({"error": str(e)}, 400)
         except SyntaxError as e:
             self.send({"error": f"scene.py line {e.lineno}: {e.msg}"}, 400)
