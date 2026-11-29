@@ -1,5 +1,6 @@
 """story-forge command line.
 
+    python3 -m storyforge setup                  check a new machine and install voices (add --check to only report)
     python3 -m storyforge doctor                 check Blender and voice engines
     python3 -m storyforge new <name>             scaffold stories/<name>/
     python3 -m storyforge voices <story>         synthesize voices, music and sound effects
@@ -67,6 +68,45 @@ def cmd_doctor(_):
     pv = _t.piper_voices()
     print("voice engine piper:", f"ok, {len(pv)} voices: {', '.join(pv)}" if pv else
           ("installed, but no voices downloaded" if shutil.which("piper") else "not installed (optional, natural voices)"))
+
+
+DEFAULT_VOICES = ["en_GB-alan-medium", "en_GB-jenny_dioco-medium", "en_US-amy-medium", "en_US-ryan-medium", "en_US-lessac-medium"]
+
+
+def cmd_setup(a):
+    """Check everything a new machine needs and install what can be installed without administrator rights."""
+    from . import agents, tts
+    ok = True
+    exe = os.environ.get("STORYFORGE_BLENDER") or shutil.which("blender")
+    if exe:
+        print("[ok] Blender:", subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.splitlines()[0])
+    else:
+        ok = False
+        print("[missing] Blender 4.2 or newer. Install it from https://www.blender.org/download/ (or `sudo snap install blender --classic`),\n"
+              "          then make sure `blender` is on the PATH or set STORYFORGE_BLENDER to the executable.")
+    try:
+        tts.Flite(); print("[ok] Flite voices (synthetic, offline)")
+    except Exception:
+        print("[optional] Flite voices not found. On Debian/Ubuntu: `sudo apt install libflite1`.")
+    if not shutil.which("piper"):
+        if shutil.which("uv") and not a.check:
+            print("[installing] Piper natural voices (uv tool install piper-tts)...")
+            subprocess.run(["uv", "tool", "install", "--python", "3.12", "piper-tts"], check=False)
+        else:
+            print("[missing] Piper natural voices. Install uv (https://docs.astral.sh/uv/) and run `storyforge setup` again.")
+    if shutil.which("piper"):
+        have = set(tts.piper_voices()); need = [v for v in DEFAULT_VOICES if v not in have]
+        if need and not a.check:
+            py = os.path.join(os.path.dirname(os.path.realpath(shutil.which("piper"))), "python"); os.makedirs(tts.PIPER_DIR, exist_ok=True)
+            for v in need:
+                print(f"[downloading] voice {v} (about 60 MB)...")
+                subprocess.run([py, "-m", "piper.download_voices", "--data-dir", tts.PIPER_DIR, v], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pv = tts.piper_voices(); print(f"[{'ok' if pv else 'missing'}] Piper voices: {', '.join(pv) or 'none downloaded'}")
+        ok = ok and bool(pv)
+    found = [x for x in agents.AGENTS.values() if x.available()]
+    print(f"[{'ok' if found else 'missing'}] AI agents for the studio chat: " + (", ".join(x.label for x in found) or
+          "none. Install Claude Code (https://claude.com/claude-code), Codex CLI or Gemini CLI and sign in."))
+    print("\nReady. Start the studio with:  uv run storyforge studio" if ok and found else "\nSome parts are missing; see above.")
 
 
 def cmd_new(a):
@@ -153,6 +193,9 @@ def cmd_make(a):
 
 def cmd_studio(a):
     from . import studio
+    if not a.no_browser:
+        import threading, webbrowser
+        threading.Timer(1.0, lambda: webbrowser.open(f"http://127.0.0.1:{a.port}")).start()
     studio.serve(a.port)
 
 
@@ -160,6 +203,7 @@ def main():
     ap = argparse.ArgumentParser(prog="storyforge", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
+    p = sub.add_parser("setup"); p.add_argument("--check", action="store_true", help="only report, install nothing"); p.set_defaults(fn=cmd_setup)
     p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
     for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
         p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
@@ -168,7 +212,8 @@ def main():
     p = sub.add_parser("export"); p.add_argument("story"); p.add_argument("platform", help="youtube, shorts, reel or instagram")
     p.add_argument("--draft", action="store_true", help="quick low-resolution version"); p.add_argument("--reuse", action="store_true")
     p.set_defaults(fn=cmd_export)
-    p = sub.add_parser("studio"); p.add_argument("--port", type=int, default=8765); p.set_defaults(fn=cmd_studio)
+    p = sub.add_parser("studio"); p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-browser", action="store_true"); p.set_defaults(fn=cmd_studio)
     a = ap.parse_args(); a.fn(a)
 
 

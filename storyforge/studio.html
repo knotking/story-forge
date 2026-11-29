@@ -1,180 +1,311 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-accent="coral">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>story-forge studio</title>
 <style>
-  :root { --bg:#14161b; --panel:#1c1f26; --line:#2b303b; --text:#e6e8ee; --dim:#8d94a5; --accent:#ff7a59; --ok:#58c98b; --warn:#f2c14e;
-          --v0:#6aa9ff; --v1:#ff8fb1; --v2:#58d6c9; --v3:#c9a2ff; --v4:#f2c14e; }
+  :root { --v0:#6aa9ff; --v1:#ff8fb1; --v2:#58d6c9; --v3:#c9a2ff; --v4:#f2c14e; --ok:#3fb97a; --warn:#e0a526; --bad:#e5484d; }
+  [data-theme=dark] { --bg:#14161b; --panel:#1c1f26; --raised:#2a2f3a; --field:#0e1014; --line:#2b303b; --text:#e8eaf0; --dim:#939aab; --you:#33405c; }
+  [data-theme=midnight] { --bg:#0c1022; --panel:#131a33; --raised:#1f2a4d; --field:#080b18; --line:#253056; --text:#e6ebff; --dim:#8f9cc9; --you:#2a3a78; }
+  [data-theme=warm] { --bg:#1d1714; --panel:#28201b; --raised:#3a2e26; --field:#150f0c; --line:#3d3028; --text:#f3e9e0; --dim:#b39f8f; --you:#5a4030; }
+  [data-theme=light] { --bg:#f3f4f7; --panel:#ffffff; --raised:#e9ecf2; --field:#ffffff; --line:#d5d9e2; --text:#1d2230; --dim:#646c7f; --you:#dbe6ff; --warn:#a36a00; }
+  [data-accent=coral] { --accent:#ff7a59; --on:#231008; } [data-accent=blue] { --accent:#4c8dff; --on:#051230; } [data-accent=green] { --accent:#35c282; --on:#04210f; }
+  [data-accent=pink] { --accent:#f0609e; --on:#2b0616; } [data-accent=purple] { --accent:#9d7bff; --on:#150a33; } [data-accent=gold] { --accent:#e9b12c; --on:#241a02; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; height:100vh; display:grid;
-         grid-template-columns:200px minmax(0,1fr) 420px; grid-template-rows:48px minmax(0,1fr); }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; height:100vh; display:grid;
+         grid-template-columns:minmax(300px,390px) minmax(0,1fr) minmax(320px,410px); grid-template-rows:52px minmax(0,1fr); }
   header { grid-column:1/-1; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--panel); }
-  header h1 { font-size:15px; margin:0 14px 0 0; letter-spacing:.02em; } header h1 span { color:var(--accent); }
+  header h1 { font-size:16px; margin:0 12px 0 0; } header h1 span { color:var(--accent); }
   #title { color:var(--dim); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  button { background:#2a2f3a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 12px; font:inherit; cursor:pointer; }
+  button { background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 13px; font:inherit; cursor:pointer; }
   button:hover:not(:disabled) { border-color:var(--dim); } button:disabled { opacity:.45; cursor:default; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#1b1210; font-weight:600; }
-  aside, main, section { min-height:0; overflow:auto; }
-  aside { border-right:1px solid var(--line); padding:12px; }
-  aside h2, .label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 8px; font-weight:600; }
-  .story { padding:7px 9px; border-radius:6px; cursor:pointer; overflow-wrap:anywhere; } .story:hover { background:#232732; }
-  .story.on { background:#2a2f3a; box-shadow:inset 3px 0 var(--accent); }
-  main { padding:14px; display:flex; flex-direction:column; gap:12px; }
-  #stage { background:#000; border-radius:8px; aspect-ratio:16/9; max-height:56vh; display:grid; place-items:center; overflow:hidden; flex:none; align-self:center; width:100%; max-width:calc(56vh*16/9); }
-  #stage img, #stage video { width:100%; height:100%; object-fit:contain; } #stage .empty { color:var(--dim); padding:24px; text-align:center; }
+  button.primary, button.on-toggle { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:600; }
+  input, select, textarea { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; width:100%; min-width:0; }
+  textarea { resize:vertical; min-height:54px; } input[type=range] { padding:0; accent-color:var(--accent); }
+  .label, h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 6px; font-weight:600; }
+  .hint { color:var(--dim); font-size:13px; margin:0; } .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:1; } .row > button { flex:none; }
+  .pill { font-size:12px; padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); flex:none; }
+  .pill.run { background:var(--warn); color:#fff; } .pill.err { background:var(--bad); color:#fff; } .pill.ok { background:var(--ok); color:#fff; }
+  /* left: chat */
+  #chatcol { border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
+  #chathead { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); flex:none; } #chathead b { flex:1; }
+  #agent { width:auto; max-width:190px; }
+  #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:12px; }
+  .msg { padding:9px 12px; border-radius:12px; max-width:94%; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg.you { align-self:flex-end; background:var(--you); } .msg.claude { align-self:flex-start; background:var(--bg); border:1px solid var(--line); }
+  .msg.working { color:var(--dim); font-size:13px; } .msg.intro { color:var(--dim); background:none; border:1px dashed var(--line); max-width:100%; }
+  .msg.note { align-self:center; color:var(--dim); font-size:12px; background:none; padding:0; } .msg .undo { display:block; margin-top:8px; font-size:12px; padding:3px 9px; }
+  .msg .meta { display:block; margin-top:6px; font-size:11px; color:var(--dim); }
+  #composer { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 12px 12px; border-top:1px solid var(--line); } #composer textarea { min-height:78px; }
+  #chips { display:flex; gap:6px; flex-wrap:wrap; } #chips button { font-size:12px; padding:3px 10px; border-radius:99px; }
+  #focus { display:flex; gap:6px; align-items:center; border:1px solid var(--accent); border-radius:8px; padding:4px 8px; font-size:12px; } #focus[hidden] { display:none; }
+  #focus span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #focus button { padding:0 6px; border:0; background:none; }
+  #bMic.live { background:var(--bad); border-color:var(--bad); color:#fff; }
+  /* centre: the film */
+  main { padding:14px; display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto; }
+  #stage { background:#000; border-radius:10px; aspect-ratio:16/9; max-height:58vh; display:grid; place-items:center; overflow:hidden; flex:none; align-self:center; width:100%; max-width:calc(58vh*16/9); }
+  #stage img, #stage video, #stage model-viewer { width:100%; height:100%; object-fit:contain; } #stage .empty { color:#aab; padding:24px; text-align:center; }
+  #stage .compare { display:grid; grid-template-columns:1fr 1fr; gap:2px; width:100%; height:100%; } #stage .compare figure { margin:0; position:relative; min-width:0; }
+  #stage .compare figcaption { position:absolute; left:8px; top:8px; background:#000a; color:#fff; padding:2px 8px; border-radius:4px; font-size:12px; }
   #strip { display:flex; gap:6px; overflow-x:auto; flex:none; padding-bottom:4px; }
-  #strip img { height:58px; border-radius:4px; cursor:pointer; opacity:.6; border:2px solid transparent; } #strip img.on, #strip img:hover { opacity:1; border-color:var(--accent); }
-  #tl { position:relative; height:84px; background:var(--panel); border:1px solid var(--line); border-radius:8px; flex:none; overflow:hidden; }
-  #tl .bar { position:absolute; top:10px; height:30px; border-radius:4px; padding:5px 6px; font-size:11px; color:#10131a; overflow:hidden; white-space:nowrap; cursor:pointer; font-weight:600; }
-  #tl .music { position:absolute; top:48px; height:10px; left:0; right:0; background:repeating-linear-gradient(90deg,#3a4152 0 6px,#2b303b 6px 12px); opacity:.9; }
+  #strip img { height:56px; border-radius:5px; cursor:pointer; opacity:.6; border:2px solid transparent; } #strip img.on, #strip img:hover { opacity:1; border-color:var(--accent); }
+  #tl { position:relative; height:84px; background:var(--panel); border:1px solid var(--line); border-radius:10px; flex:none; overflow:hidden; }
+  #tl .bar { position:absolute; top:10px; height:30px; border-radius:5px; padding:5px 6px; font-size:11px; color:#10131a; overflow:hidden; white-space:nowrap; cursor:pointer; font-weight:600; }
+  #tl .music { position:absolute; top:48px; height:10px; left:0; right:0; background:repeating-linear-gradient(90deg,var(--raised) 0 6px,var(--line) 6px 12px); }
   #tl .fx { position:absolute; top:62px; width:2px; height:14px; background:var(--warn); } #tl .fx span { position:absolute; left:5px; top:-2px; font-size:10px; color:var(--warn); white-space:nowrap; }
   #tl .tick { position:absolute; bottom:2px; font-size:10px; color:var(--dim); transform:translateX(-50%); }
-  #log { background:#0e1014; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:12px/1.4 ui-monospace,Menlo,monospace; white-space:pre-wrap; overflow:auto; flex:1; min-height:70px; color:#b9c0d0; margin:0; }
-  section { border-left:1px solid var(--line); display:flex; flex-direction:column; }
-  .tabs { display:flex; border-bottom:1px solid var(--line); flex:none; } .tabs button { border:0; border-radius:0; background:none; padding:11px 14px; color:var(--dim); }
-  .tabs button.on { color:var(--text); box-shadow:inset 0 -2px var(--accent); }
+  details#det { flex:none; } details#det summary { cursor:pointer; color:var(--dim); font-size:13px; }
+  #log { background:var(--field); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:12px/1.4 ui-monospace,Menlo,monospace; white-space:pre-wrap; overflow:auto; max-height:200px; color:var(--dim); margin:6px 0 0; }
+  /* right: menu and controls */
+  section { border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
+  .tabs { display:grid; grid-template-columns:repeat(4,1fr); border-bottom:1px solid var(--line); flex:none; }
+  .tabs button { border:0; border-radius:0; background:none; padding:9px 4px; color:var(--dim); font-size:13px; } .tabs button.on { color:var(--text); box-shadow:inset 0 -2px var(--accent); }
   .pane { display:none; padding:12px; overflow:auto; flex:1; min-height:0; } .pane.on { display:flex; flex-direction:column; gap:10px; }
-  .linecard { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; display:grid; grid-template-columns:70px 1fr 56px 28px; gap:6px; }
-  .linecard textarea { grid-column:1/-1; }
-  input, select, textarea { background:#0e1014; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; width:100%; min-width:0; }
-  textarea { resize:vertical; min-height:54px; } #code { flex:1; min-height:300px; font:12px/1.45 ui-monospace,Menlo,monospace; white-space:pre; tab-size:4; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:1; } .row > button { flex:none; }
-  .hint { color:var(--dim); font-size:12px; margin:0; } .pill { font-size:11px; padding:2px 8px; border-radius:99px; background:#2a2f3a; color:var(--dim); flex:none; }
-  .voicecard { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; display:grid; grid-template-columns:1fr 1fr 28px; gap:6px; align-items:center; }
-  .voicecard label { font-size:11px; color:var(--dim); display:flex; flex-direction:column; gap:2px; } .voicecard .wide { grid-column:1/-1; }
-  .voicecard input[type=range] { padding:0; accent-color:var(--accent); }
-  .castcard { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; display:grid; grid-template-columns:150px 1fr; gap:10px; }
-  .castcard .pics { display:flex; gap:4px; } .castcard .pics img, .castcard .pics div { width:73px; height:92px; object-fit:cover; border-radius:6px; background:#0e1014; }
+  .card { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:9px; }
+  .story { padding:9px 11px; border-radius:8px; cursor:pointer; overflow-wrap:anywhere; border:1px solid var(--line); background:var(--bg); } .story:hover { border-color:var(--dim); }
+  .story.on { border-color:var(--accent); box-shadow:inset 3px 0 var(--accent); }
+  .linecard { display:grid; grid-template-columns:70px 1fr 56px 30px; gap:6px; } .linecard textarea { grid-column:1/-1; }
+  .voicecard { display:grid; grid-template-columns:1fr 1fr 30px; gap:6px; align-items:center; } .voicecard .wide { grid-column:1/-1; }
+  .card label, #p-share label.label { font-size:11px; color:var(--dim); display:flex; flex-direction:column; gap:3px; margin:0; }
+  .castcard { display:grid; grid-template-columns:150px 1fr; gap:10px; } .castcard .pics { display:flex; gap:4px; }
+  .castcard .pics img, .castcard .pics div { width:73px; height:92px; object-fit:cover; border-radius:6px; background:var(--field); }
   .castcard .pics div { display:grid; place-items:center; color:var(--dim); font-size:10px; text-align:center; padding:4px; }
-  .castcard .fields { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-content:start; } .castcard label { font-size:11px; color:var(--dim); display:flex; flex-direction:column; gap:2px; }
+  .castcard .fields { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-content:start; }
   .castcard .swatches { grid-column:1/-1; display:flex; gap:8px; flex-wrap:wrap; } .castcard .swatches label { flex-direction:row; align-items:center; gap:4px; }
-  .castcard input[type=color] { width:30px; height:24px; padding:0; border:1px solid var(--line); background:none; } .castcard input[type=range] { padding:0; accent-color:var(--accent); }
-  .sharecard { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px; }
-  .sharecard h3 { margin:0; font-size:14px; display:flex; justify-content:space-between; gap:8px; } .sharecard h3 span { font-weight:400; color:var(--dim); font-size:12px; }
-  .sharecard textarea { min-height:70px; font-size:12px; } .sharecard a { color:var(--accent); } .sharecard .warn { color:var(--warn); font-size:12px; }
-  #p-share label.label { display:flex; flex-direction:column; gap:4px; margin:0; }
-  .pill.run { background:var(--warn); color:#221a05; } .pill.err { background:#e5484d; color:#fff; } .pill.ok { background:var(--ok); color:#06210f; }
-  #toast { color:var(--warn); font-size:12px; min-height:16px; }
-  #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; }
-  .msg { padding:9px 11px; border-radius:10px; max-width:92%; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .msg.you { align-self:flex-end; background:#33405c; } .msg.claude { align-self:flex-start; background:var(--panel); border:1px solid var(--line); }
-  .msg.working { color:var(--dim); font-style:italic; } .msg.intro { color:var(--dim); background:none; border:1px dashed var(--line); max-width:100%; }
-  #composer { flex:none; display:flex; flex-direction:column; gap:8px; } #composer textarea { min-height:84px; }
-  #bMic.live { background:#e5484d; border-color:#e5484d; color:#fff; }
+  input[type=color] { width:30px; height:24px; padding:0; }
+  .sharecard { display:flex; flex-direction:column; gap:8px; } .sharecard h3 { margin:0; font-size:14px; display:flex; justify-content:space-between; gap:8px; }
+  .sharecard h3 span { font-weight:400; color:var(--dim); font-size:12px; } .sharecard textarea { min-height:70px; font-size:12px; } a { color:var(--accent); } .warn { color:var(--warn); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-align:right; padding:5px 6px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  th:first-child, td:first-child { text-align:left; } th { color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+  .swatchrow { display:flex; gap:8px; flex-wrap:wrap; } .swatchrow button { display:flex; align-items:center; gap:6px; } .dot { width:14px; height:14px; border-radius:50%; display:inline-block; border:1px solid #0003; }
+  #code { flex:1; min-height:320px; font:12px/1.45 ui-monospace,Menlo,monospace; white-space:pre; tab-size:4; }
+  @media (max-width:1100px) { body { grid-template-columns:minmax(260px,320px) minmax(0,1fr); } section { grid-column:1/-1; border-left:0; border-top:1px solid var(--line); } }
 </style>
 </head>
 <body>
 <header>
-  <h1>story<span>-forge</span> studio</h1>
-  <div id="title">Pick a story</div>
+  <h1>story<span>-forge</span></h1>
+  <div id="title">Pick or create a story on the right</div>
   <span id="status" class="pill">idle</span>
-  <button id="bPlay" title="Show the playable preview video">▶ Play preview</button>
-  <button id="bPreview" title="Rebuild: voices and music, the scene, one frame per line, and a quick draft video with sound">Rebuild preview</button>
-  <button id="bRender" class="primary" title="Render the full video with sound">Render video</button>
+  <button id="b3d" hidden title="Look around the set in 3D">3D view</button>
+  <button id="bCompare" hidden title="Frames from before and after the last change, side by side">Before / after</button>
+  <button id="bPlay" title="Play the preview video">▶ Play</button>
+  <button id="bPreview" title="Rebuild voices, music, the scene, preview frames and the draft video">Rebuild preview</button>
+  <button id="bRender" class="primary" title="Render the full-quality video with sound">Render video</button>
 </header>
-<aside>
-  <h2>Stories</h2>
-  <div id="stories"></div>
-  <div class="row" style="margin-top:12px"><input id="newName" placeholder="new_story_name" aria-label="New story name"><button id="bNew">+</button></div>
-  <p class="hint" id="newErr"></p>
-</aside>
-<main>
-  <div id="stage"><div class="empty">No preview yet. Press <b>Preview</b> to build the scene and render a frame for each line.</div></div>
-  <div id="strip"></div>
-  <div><div class="label">Timeline</div><div id="tl"></div></div>
-  <pre id="log">Ready.</pre>
-</main>
-<section>
-  <div class="tabs"><button data-t="claude" class="on">Chat</button><button data-t="cast">Characters</button><button data-t="script">Script</button><button data-t="sound">Sound</button><button data-t="share">Share</button><button data-t="code">Code</button></div>
-  <div class="pane on" id="p-claude">
-    <div id="chat"></div>
-    <div id="composer">
-      <textarea id="prompt" aria-label="Message" placeholder="Tell me what to change. For example: make Pip arrive from the right, add a cat on the roof, and slow the ending down."></textarea>
-      <div class="row"><button id="bMic" title="Dictate" aria-label="Dictate">🎤 Dictate</button><span class="hint" id="micNote" style="flex:1"></span><button id="bNewChat" title="Forget this conversation and start a new one">New chat</button><button id="bAsk" class="primary">Send</button></div>
-    </div>
+
+<div id="chatcol">
+  <div id="chathead"><b>Chat</b><select id="agent" aria-label="Which AI agent does the work" title="Which AI agent does the work"></select></div>
+  <div id="chat"></div>
+  <div id="composer">
+    <div id="chips"></div>
+    <div id="focus" hidden><span id="focusText"></span><button id="bUnfocus" aria-label="Stop pointing" title="Stop pointing">×</button></div>
+    <textarea id="prompt" aria-label="Message" placeholder="Say what you want to change, in your own words."></textarea>
+    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Forget this conversation and start a new one">New chat</button><button id="bAsk" class="primary">Send</button></div>
     <p class="hint" id="claudeNote"></p>
   </div>
+</div>
+
+<main>
+  <div id="stage"><div class="empty">No preview yet.</div></div>
+  <div id="strip"></div>
+  <div><div class="label">Timeline (click a line to jump there and point at it)</div><div id="tl"></div></div>
+  <details id="det"><summary>Details</summary><pre id="log">Ready.</pre></details>
+</main>
+
+<section>
+  <div class="tabs"><button data-t="stories" class="on">Stories</button><button data-t="cast">Characters</button><button data-t="script">Script</button><button data-t="sound">Sound</button>
+    <button data-t="share">Share</button><button data-t="usage">Usage</button><button data-t="look">Colours</button><button data-t="code">Code</button></div>
+  <div class="pane on" id="p-stories">
+    <h2>New story</h2>
+    <textarea id="newIdea" aria-label="Story idea" placeholder="Describe an idea, e.g. a shy dragon who learns to bake bread" style="min-height:74px"></textarea>
+    <button id="bNew" class="primary">Create story from this idea</button>
+    <p class="hint" id="newErr">The chosen agent writes the script, cast, voices and scenes. It takes a few minutes.</p>
+    <h2 style="margin-top:8px">Your stories</h2>
+    <div id="stories" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
   <div class="pane" id="p-cast">
-    <p class="hint">The characters in this story. Change a type, colour or size, then save to see new pictures. To bring a new character into the film, add it here and tell Chat what it should do.</p>
+    <p class="hint">Change a type, colour or size, then save to see new pictures. To bring a new character into the film, add it here and tell Chat what it should do.</p>
     <div id="castList" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="row"><button id="bAddCast">+ Add character</button><button id="bSaveCast" class="primary">Save &amp; update pictures</button></div>
     <p class="hint" id="castNote"></p>
   </div>
   <div class="pane" id="p-script">
-    <p class="hint">Each line is spoken in order. Shots in the scene code are timed to these lines by their id.</p>
+    <p class="hint">Each line is spoken in order. Shots are timed to these lines by their id.</p>
     <div id="lines" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="row"><button id="bAdd">+ Add line</button><button id="bSaveScript" class="primary">Save script</button></div>
-    <div id="toast"></div>
+    <div id="toast" class="warn"></div>
   </div>
   <div class="pane" id="p-sound">
     <div class="label">Music</div>
     <div class="row"><select id="mStyle" aria-label="Music style"><option value="">No music</option><option>music_box</option><option>calm</option><option>adventure</option></select>
       <select id="mKey" aria-label="Key"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option></select>
       <input id="mVol" type="number" step="0.02" min="0" max="1" aria-label="Music volume" title="Music volume"></div>
-    <div class="label" style="margin-top:8px">Voices</div>
-    <p class="hint">Give each character a voice. Pick a starting point, then adjust speed and pitch and press Listen.</p>
+    <label class="row hint" style="gap:6px"><input type="checkbox" id="subs" style="width:auto;flex:none"> Burn subtitles into the picture</label>
+    <div class="label" style="margin-top:6px">Voices</div>
     <div id="voiceList" style="display:flex;flex-direction:column;gap:8px"></div>
     <button id="bAddVoice">+ Add voice</button>
     <audio id="player"></audio>
     <div class="label">Sound effects (JSON)</div>
-    <textarea id="sfx" style="min-height:110px;font:12px ui-monospace,monospace"></textarea>
-    <p class="hint">Effects: chime, sparkle, pop, blip, whoosh. Times like <code>n3+1.2</code> or <code>end-2</code>. Natural voices come from Piper and synthetic ones from Flite; both run on this computer.</p>
+    <textarea id="sfx" style="min-height:100px;font:12px ui-monospace,monospace"></textarea>
+    <p class="hint">Effects: chime, sparkle, pop, blip, whoosh. Times like <code>n3+1.2</code> or <code>end-2</code>.</p>
     <button id="bSaveSound" class="primary">Save sound settings</button>
   </div>
   <div class="pane" id="p-share">
-    <p class="hint">Make the film in each platform's shape, with a caption ready to paste. Posting is still done by you on the platform's own upload page; this app does not post to your accounts.</p>
+    <p class="hint">Make the film in each platform's shape with a caption to paste. Posting is done by you on the platform's upload page.</p>
     <label class="label">Title<input id="pubTitle"></label>
     <label class="label">Description<textarea id="pubDesc" style="min-height:60px"></textarea></label>
     <label class="label">Hashtags (comma separated)<input id="pubTags"></label>
     <button id="bSavePub">Save caption details</button>
     <div id="shareList" style="display:flex;flex-direction:column;gap:10px"></div>
   </div>
+  <div class="pane" id="p-usage">
+    <p class="hint">What each agent used on this story. Tokens and cost are as reported by the agent's own tool; a blank means it did not report one.</p>
+    <div id="usageTotals"></div>
+    <h2 style="margin-top:6px">Requests</h2>
+    <div id="usageList" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
+  <div class="pane" id="p-look">
+    <h2>Background</h2><div class="swatchrow" id="themes"></div>
+    <h2 style="margin-top:8px">Highlight colour</h2><div class="swatchrow" id="accents"></div>
+  </div>
   <div class="pane" id="p-code">
-    <p class="hint">Python that runs inside Blender and decides everything you see: set, characters, movement, cameras.</p>
+    <p class="hint">Python that runs inside Blender and decides everything you see.</p>
     <textarea id="code" spellcheck="false"></textarea>
     <button id="bSaveCode" class="primary">Save scene code</button>
   </div>
 </section>
+
 <script>
 const $ = id => document.getElementById(id), api = async (u, body) => {
-  const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined);
-  return r.json();
-};
-let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0;
+  const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return r.json(); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0, comparing = false, focus = '', lastWorking = '', view3d = false;
+let VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}, platforms:{}, shapes:{}, agents:[]};
 const COLORS = ['--v0','--v1','--v2','--v3','--v4'];
 const color = v => `var(${COLORS[Object.keys(S.cfg.voices||{}).indexOf(v) % COLORS.length] || '--v0'})`;
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const agentLabel = id => (META.agents.find(a => a.id === id) || {label:id || 'Assistant'}).label;
+const num = n => n == null ? '' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n));
+const dur = s => !s ? '' : s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.round(s)}s`;
 
+/* ---- colours */
+const THEMES = {dark:['Dark','#14161b'], midnight:['Midnight','#0c1022'], warm:['Warm','#1d1714'], light:['Light','#f3f4f7']};
+const ACCENTS = {coral:'#ff7a59', blue:'#4c8dff', green:'#35c282', pink:'#f0609e', purple:'#9d7bff', gold:'#e9b12c'};
+function applyLook() { const h = document.documentElement; h.dataset.theme = localStorage.getItem('sf-theme') || 'dark'; h.dataset.accent = localStorage.getItem('sf-accent') || 'coral';
+  $('themes').innerHTML = Object.entries(THEMES).map(([k, v]) => `<button data-k="${k}" class="${k===h.dataset.theme?'on-toggle':''}"><span class="dot" style="background:${v[1]}"></span>${v[0]}</button>`).join('');
+  $('accents').innerHTML = Object.entries(ACCENTS).map(([k, v]) => `<button data-k="${k}" class="${k===h.dataset.accent?'on-toggle':''}"><span class="dot" style="background:${v}"></span>${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
+  $('themes').querySelectorAll('button').forEach(b => b.onclick = () => { localStorage.setItem('sf-theme', b.dataset.k); applyLook(); });
+  $('accents').querySelectorAll('button').forEach(b => b.onclick = () => { localStorage.setItem('sf-accent', b.dataset.k); applyLook(); }); }
+
+/* ---- stories */
 async function loadStories() {
   const r = await api('/api/stories'); META = r;
-  $('stories').innerHTML = r.stories.map(n => `<div class="story ${n===cur?'on':''}" data-n="${esc(n)}">${esc(n.replace(/_/g,' '))}</div>`).join('');
+  $('stories').innerHTML = r.stories.map(n => `<div class="story ${n===cur?'on':''}" data-n="${esc(n)}">${esc(n.replace(/_/g,' '))}</div>`).join('') || '<p class="hint">No stories yet.</p>';
   document.querySelectorAll('.story').forEach(e => e.onclick = () => open(e.dataset.n));
-  $('claudeNote').textContent = r.claude ? '' : 'The claude command (Claude Code) was not found on this computer, so chat is unavailable.';
-  $('bAsk').disabled = !r.claude;
+  const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
+  $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available?'':'disabled'} ${a.id===pick?'selected':''}>${esc(a.label)} · ${esc(a.vendor)}${a.available?'':' (not installed)'}</option>`).join('');
+  const any = r.agents.some(a => a.available); $('bAsk').disabled = !any; $('claudeNote').textContent = any ? '' : 'No AI agent is installed on this computer, so chat is unavailable.';
   if (!cur && r.stories.length) open(r.stories[0]); else if (cur) open(cur, true);
 }
+$('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
 async function open(n, keep) {
-  cur = n; localStorage.setItem('sf-story', n); if (!keep) picked = null;
+  cur = n; localStorage.setItem('sf-story', n); if (!keep) { picked = null; view3d = false; }
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
-  $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(1) + ' s' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
-  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare();
+  $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
+  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawUsage(); drawChips();
+  if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
-let lastWorking = '';
+$('bNew').onclick = async () => { const idea = $('newIdea').value.trim(); if (!idea) { $('newErr').textContent = 'Describe the story first.'; return; }
+  const r = await api('/api/new', {idea, agent:$('agent').value}); $('newErr').textContent = r.error || 'Writing your story… watch the chat on the left.';
+  if (r.ok) { $('newIdea').value = ''; cur = r.name; localStorage.setItem('sf-story', cur); await loadStories(); poll(); } };
+
+/* ---- chat */
+function setFocus(t) { focus = t || ''; $('focus').hidden = !focus; $('focusText').textContent = 'Pointing at ' + focus; }
+$('bUnfocus').onclick = () => setFocus('');
+function drawChips() { const ideas = ['Make it funnier', 'Add another character', 'Change the ending', 'Make it night time', 'Slow the pace down'];
+  $('chips').innerHTML = ideas.map(t => `<button>${t}</button>`).join(''); $('chips').querySelectorAll('button').forEach(b => b.onclick = () => { $('prompt').value = b.textContent; $('prompt').focus(); }); }
+function metaLine(m) { const x = m.metrics || {}, bits = [agentLabel(m.agent), dur(x.agent_seconds)];
+  if (x.tokens_in != null || x.tokens_out != null) bits.push(`${num((x.tokens_in || 0) + (x.tokens_cached || 0))} in / ${num(x.tokens_out || 0)} out tokens`);
+  if (x.cost_usd) bits.push('$' + x.cost_usd.toFixed(2)); return bits.filter(Boolean).join(' · '); }
 function drawChat(working) {
   if (working === undefined) working = wasRunning ? lastWorking : '';
   const c = $('chat'), msgs = (S && S.chat) || [];
-  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">Describe what you want in plain words, typed or dictated. I change the script, the scene, the voices and the music, then show you new preview frames. Use Render video when you like what you see.</div>')
-    + msgs.map(m => `<div class="msg ${m.role === 'you' ? 'you' : 'claude'}">${esc(m.text)}</div>`).join('')
+  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">Tell me what you want, typed or dictated. I change the script, characters, voices, music and scenes, then show you a new preview. Click a line on the timeline, a frame or a character to point at it.</div>')
+    + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1, canUndo = msgs.some(x => x.snapshot && !x.undone);
+        return `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude'}">${esc(m.text)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
     + (working ? `<div class="msg claude working">${esc(working)}</div>` : '');
-  lastWorking = working || '';
-  c.scrollTop = c.scrollHeight;
+  lastWorking = working || ''; c.scrollTop = c.scrollHeight;
+  const u = c.querySelector('.undo'); if (u) u.onclick = async () => { const r = await api(`/api/story/${cur}/undo`, {}); if (r.error) $('claudeNote').textContent = r.error; await open(cur, true); poll(); };
 }
+$('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text || !cur) return;
+  const r = await api(`/api/story/${cur}/ask`, {prompt:text, focus, agent:$('agent').value}); setFocus('');
+  if (!r.ok) { $('claudeNote').textContent = r.error || 'Still working on the previous request.'; return; }
+  $('claudeNote').textContent = ''; $('prompt').value = ''; await open(cur, true); poll(); };
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
+$('bNewChat').onclick = async () => { await api(`/api/story/${cur}/newchat`, {}); open(cur, true); };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+if (!SR) { $('bMic').disabled = true; $('micNote').textContent = 'Dictation needs Chrome or Edge.'; }
+$('bMic').onclick = () => {
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+  const base = $('prompt').value ? $('prompt').value.trimEnd() + ' ' : '';
+  rec.onresult = e => { $('prompt').value = base + [...e.results].map(r => r[0].transcript).join(''); };
+  rec.onerror = e => { $('micNote').textContent = e.error === 'not-allowed' ? 'Microphone permission was denied.' : 'Dictation error: ' + e.error; };
+  rec.onend = () => { rec = null; $('bMic').classList.remove('live'); $('bMic').textContent = '🎤 Dictate'; $('micNote').textContent = ''; };
+  rec.start(); $('bMic').classList.add('live'); $('bMic').textContent = '■ Stop'; $('micNote').textContent = 'Listening…';
+};
+
+/* ---- the film */
+function drawStage() {
+  const base = `/file/${cur}/`;
+  $('strip').innerHTML = S.stills.map(f => `<img src="${base}stills/${f}?t=${Date.now()}" data-f="${f}" alt="frame ${parseInt(f.slice(6))}" class="${f===picked?'on':''}">`).join('');
+  document.querySelectorAll('#strip img').forEach(i => i.onclick = () => { picked = i.dataset.f; view3d = false; const fr = parseInt(picked.slice(6));
+    setFocus(`the frame at ${((fr - 1) / S.fps).toFixed(1)} seconds (frame ${fr})`); drawStage(); });
+  const before = picked && (S.stills_before || [])[S.stills.indexOf(picked)];
+  $('bCompare').hidden = !(S.stills_before || []).length; $('b3d').hidden = !S.model; $('b3d').classList.toggle('on-toggle', view3d);
+  if (view3d && S.model) { if (!$('stage').querySelector('model-viewer')) $('stage').innerHTML = `<model-viewer src="${base}${S.model}?t=${S.model_mtime}" camera-controls autoplay shadow-intensity="0.6" exposure="0.9" style="background:#8fb4e8"></model-viewer>`; }
+  else if (picked && S.stills.includes(picked) && comparing && before) $('stage').innerHTML = `<div class="compare">
+      <figure><img src="${base}stills_before/${before}?t=${Date.now()}" alt="before the last change"><figcaption>Before</figcaption></figure>
+      <figure><img src="${base}stills/${picked}?t=${Date.now()}" alt="after the last change"><figcaption>After</figcaption></figure></div>`;
+  else if (picked && S.stills.includes(picked)) $('stage').innerHTML = `<img src="${base}stills/${picked}?t=${Date.now()}" alt="preview frame">`;
+  else if (S.video || S.draft) {
+    const final = S.video && S.video_mtime >= S.draft_mtime, src = `${base}${cur}${final ? '' : '_draft'}.mp4?t=${final ? S.video_mtime : S.draft_mtime}`;
+    const v = $('stage').querySelector('video');
+    if (!v || v.dataset.src !== src) $('stage').innerHTML = `<video controls data-src="${src}" src="${src}" title="${final ? 'Final video' : 'Draft preview (low resolution)'}"></video>`;
+  }
+  else if (S.stills.length) { picked = S.stills[0]; drawStage(); }
+  else $('stage').innerHTML = '<div class="empty">No preview yet. Press <b>Rebuild preview</b>.</div>';
+}
+function drawTimeline() {
+  const end = S.end || 1, pct = t => (100 * t / end) + '%'; let h = S.music ? '<div class="music" title="music"></div>' : '';
+  for (const l of S.timeline) h += `<div class="bar" data-id="${esc(l.id)}" title="${esc(l.voice + ': ' + l.text)}" style="left:${pct(l.start)};width:${pct(l.seconds)};background:${color(l.voice)}">${esc(l.id)} · ${esc(l.text)}</div>`;
+  for (const f of S.sfx) h += `<div class="fx" style="left:${pct(f.at)}"><span>${esc(f.name)}</span></div>`;
+  for (let t = 0; t <= end; t += Math.max(5, Math.round(end / 10 / 5) * 5)) h += `<div class="tick" style="left:${pct(t)}">${t}s</div>`;
+  $('tl').innerHTML = h || '<div class="tick" style="left:50%;bottom:32px">Press Rebuild preview to generate the timeline</div>';
+  document.querySelectorAll('#tl .bar').forEach(b => b.onclick = () => {
+    const l = S.timeline.find(x => x.id === b.dataset.id), fr = Math.round((l.start + l.seconds / 2) * S.fps) + 1;
+    setFocus(`line ${l.id}, spoken by ${l.voice}: "${l.text}"`);
+    const v = $('stage').querySelector('video'); if (v) { v.currentTime = Math.max(0, l.start - 0.3); v.play(); return; }
+    const best = S.stills.map(f => [Math.abs(parseInt(f.slice(6)) - fr), f]).sort((a, b) => a[0] - b[0])[0]; if (best) { picked = best[1]; drawStage(); }
+  });
+}
+$('bCompare').onclick = () => { comparing = !comparing; view3d = false; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };
+$('b3d').onclick = () => { view3d = !view3d; if (view3d && !customElements.get('model-viewer')) { const sc = document.createElement('script'); sc.type = 'module'; sc.src = 'https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js'; document.head.appendChild(sc); } drawStage(); };
+$('bPlay').onclick = () => { picked = null; view3d = false; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
+const run = async cmd => { const r = await api(`/api/story/${cur}/run`, {cmd}); if (!r.ok) { $('log').textContent = r.error || 'Another job is still running.'; $('det').open = true; } poll(); };
+$('bPreview').onclick = () => run('preview'); $('bRender').onclick = () => run('render');
+async function save(what, body, okMsg) {
+  const r = await api(`/api/story/${cur}/${what}`, body); const msg = r.error ? 'Not saved: ' + r.error : okMsg;
+  $('toast').textContent = r.error ? msg : ''; $('log').textContent = msg; $('status').textContent = r.error ? 'not saved' : 'saved'; $('status').className = 'pill ' + (r.error ? 'err' : 'ok');
+  if (r.error) $('det').open = true; else open(cur, true); return !r.error;
+}
+
+/* ---- script */
 function drawLines() {
   const voices = Object.keys(S.cfg.voices || {});
-  $('lines').innerHTML = (S.cfg.lines || []).map((l, i) => `<div class="linecard" data-i="${i}">
+  $('lines').innerHTML = (S.cfg.lines || []).map((l, i) => `<div class="card linecard" data-i="${i}">
     <input class="lid" value="${esc(l.id)}" aria-label="Line id" title="id used by the scene code">
     <select class="lvoice" aria-label="Voice">${voices.map(v => `<option ${v===l.voice?'selected':''}>${esc(v)}</option>`).join('')}</select>
     <input class="lgap" type="number" step="0.1" min="0" value="${l.gap ?? 0.6}" aria-label="Pause before, seconds" title="pause before this line (s)">
@@ -182,67 +313,22 @@ function drawLines() {
     <textarea class="ltext" aria-label="Line text">${esc(l.text)}</textarea></div>`).join('');
   document.querySelectorAll('.ldel').forEach(b => b.onclick = () => { readLines(); S.cfg.lines.splice(+b.parentElement.dataset.i, 1); drawLines(); });
 }
-function readLines() {
-  S.cfg.lines = [...document.querySelectorAll('.linecard')].map(c => ({ id:c.querySelector('.lid').value.trim(), voice:c.querySelector('.lvoice').value,
-    gap:parseFloat(c.querySelector('.lgap').value) || 0, text:c.querySelector('.ltext').value.trim() }));
-}
+function readLines() { S.cfg.lines = [...document.querySelectorAll('.linecard')].map(c => ({ id:c.querySelector('.lid').value.trim(), voice:c.querySelector('.lvoice').value,
+    gap:parseFloat(c.querySelector('.lgap').value) || 0, text:c.querySelector('.ltext').value.trim() })); }
+$('bAdd').onclick = () => { readLines(); const v = Object.keys(S.cfg.voices || {})[0] || 'narrator'; S.cfg.lines.push({id:'line' + (S.cfg.lines.length + 1), voice:v, gap:0.6, text:''}); drawLines(); };
+$('bSaveScript').onclick = () => { readLines(); const ids = S.cfg.lines.map(l => l.id);
+  if (ids.some(i => !/^[A-Za-z_]\w*$/.test(i)) || new Set(ids).size !== ids.length) { $('toast').textContent = 'Line ids must be unique words (letters, numbers, _).'; return; }
+  save('config', {cfg:S.cfg}, 'Script saved. Press Rebuild preview to hear and see the change.'); };
+$('bSaveCode').onclick = () => save('scene', {scene:$('code').value}, 'Scene code saved.');
+
+/* ---- sound */
 function drawSound() {
   const m = S.cfg.music || {}; $('mStyle').value = S.cfg.music ? (m.style || 'music_box') : ''; $('mKey').value = m.key || 'C'; $('mVol').value = m.volume ?? 0.22;
-  $('sfx').value = JSON.stringify(S.cfg.sfx || [], null, 1);
+  $('sfx').value = JSON.stringify(S.cfg.sfx || [], null, 1); $('subs').checked = !!S.cfg.subtitles;
   VO = Object.entries(S.cfg.voices || {}).map(([name, v]) => ({name, orig:name, engine:'flite', stretch:1, pitch:1, ...v})); drawVoices();
-  if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
-let VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}, platforms:{}, shapes:{}};
-function drawCast() {
-  const base = `/file/${cur}/cast/`, has = f => (S.portraits || []).includes(f);
-  $('castList').innerHTML = CA.map((c, i) => { const kind = META.kinds[c.kind] || {look:{}}, look = {...kind.look, ...(c.look || {})};
-    const pic = tag => c.id && has(`${c.id}_${tag}.png`) ? `<img src="${base}${c.id}_${tag}.png?t=${Date.now()}" alt="${esc(c.name)} ${tag} view">` : `<div>no picture yet</div>`;
-    return `<div class="castcard" data-i="${i}"><div class="pics">${pic('front')}${pic('back')}</div><div class="fields">
-      <label>Name<input class="cname" value="${esc(c.name || '')}"></label>
-      <label>Type<select class="ckind">${Object.entries(META.kinds).map(([k, v]) => `<option value="${k}" ${k===c.kind?'selected':''}>${esc(v.label)}</option>`).join('')}</select></label>
-      <label>Size<input class="cscale" type="range" min="0.5" max="2" step="0.05" value="${c.scale || 1}"></label>
-      <label>&nbsp;<button class="cdel">Remove</button></label>
-      <div class="swatches">${Object.keys(kind.look).map(k => `<label><input type="color" data-k="${k}" value="${esc(look[k])}">${esc(k)}</label>`).join('') || '<span class="hint">This type has a fixed costume.</span>'}</div>
-    </div></div>`; }).join('') || '<p class="hint">No characters are defined for this story yet.</p>';
-  document.querySelectorAll('.castcard').forEach(card => { const i = +card.dataset.i, q = s => card.querySelector(s);
-    q('.cname').oninput = e => CA[i].name = e.target.value.trim();
-    q('.ckind').onchange = e => { CA[i].kind = e.target.value; CA[i].look = {}; drawCast(); };
-    q('.cscale').oninput = e => CA[i].scale = +e.target.value;
-    q('.cdel').onclick = () => { CA.splice(i, 1); drawCast(); };
-    card.querySelectorAll('input[type=color]').forEach(inp => inp.oninput = e => { CA[i].look = {...(CA[i].look || {}), [inp.dataset.k]: e.target.value}; });
-  });
-}
-function capFor(k) {
-  const pub = S.cfg.publish || {}, title = pub.title || S.cfg.title || 'Untitled story', lines = S.cfg.lines || [];
-  const desc = pub.description || (lines[0] ? lines[0].text : ''), tags = (pub.tags && pub.tags.length ? pub.tags : ['animation','3danimation','shortfilm','storytime','blender']);
-  const hash = tags.map(t => '#' + t.replace(/^#/, '').replace(/\s+/g, '')).join(' ');
-  return (k === 'youtube' || k === 'shorts') ? `${title.slice(0, 100)}\n\n${desc}\n\n${hash}${k === 'shorts' ? ' #Shorts' : ''}` : `${title}\n\n${desc}\n\n${hash}`;
-}
-function drawShare() {
-  const pub = S.cfg.publish || {};
-  if (!document.querySelector('#p-share :focus')) { $('pubTitle').value = pub.title || S.cfg.title || ''; $('pubDesc').value = pub.description || ''; $('pubTags').value = (pub.tags || []).join(', '); }
-  $('shareList').innerHTML = Object.entries(META.platforms || {}).map(([k, p]) => { const e = (S.exports || {})[k] || {}, sh = META.shapes[p.shape];
-    return `<div class="sharecard" data-k="${k}"><h3>${esc(p.label)}<span>${esc(sh.label)} · ${sh.resolution.join('×')}</span></h3>
-      ${(e.warnings || []).map(w => `<div class="warn">${esc(w)}</div>`).join('')}
-      <textarea readonly aria-label="${esc(p.label)} caption">${esc(capFor(k))}</textarea>
-      <div class="row"><button class="smake">${e.ready ? 'Remake video' : 'Make video'}</button><button class="scopy">Copy caption</button></div>
-      <div class="row" style="font-size:12px">${e.ready ? `<a href="/file/${cur}/${e.file}" download>Download video</a><a href="#" class="swatch">Watch here</a>` : '<span class="hint">No video in this shape yet (a full render takes several minutes).</span>'}
-        <a href="${p.upload}" target="_blank" rel="noopener">Open ${esc(p.label.split(' ')[0])} upload page ↗</a></div></div>`; }).join('');
-  document.querySelectorAll('.sharecard').forEach(c => { const k = c.dataset.k;
-    c.querySelector('.smake').onclick = () => run('export:' + k);
-    c.querySelector('.scopy').onclick = async e => { await navigator.clipboard.writeText(c.querySelector('textarea').value); e.target.textContent = 'Copied'; };
-    const w = c.querySelector('.swatch'); if (w) w.onclick = ev => { ev.preventDefault(); picked = null;
-      $('stage').innerHTML = `<video controls autoplay src="/file/${cur}/${S.exports[k].file}?t=${Date.now()}"></video>`; };
-  });
-}
-$('bSavePub').onclick = () => { S.cfg.publish = {title:$('pubTitle').value.trim(), description:$('pubDesc').value.trim(), tags:$('pubTags').value.split(',').map(t => t.trim()).filter(Boolean)};
-  save('config', {cfg:S.cfg}, 'Caption details saved.'); };
-$('bAddCast').onclick = () => { let n = 1; while (CA.some(c => c.id === 'character' + n)) n++; CA.push({id:'character' + n, name:'Character ' + n, kind:'robot', scale:1, look:{}}); drawCast(); };
-$('bSaveCast').onclick = async () => {
-  S.cfg.cast = Object.fromEntries(CA.map(c => [c.id, {kind:c.kind, name:c.name || c.id, scale:c.scale || 1, ...(Object.keys(c.look || {}).length ? {look:c.look} : {})}]));
-  if (await save('config', {cfg:S.cfg}, 'Characters saved. Updating pictures…')) { await run('cast'); $('castNote').textContent = 'Press Rebuild preview to see the change in the film.'; } };
 function drawVoices() {
-  $('voiceList').innerHTML = VO.map((v, i) => `<div class="voicecard" data-i="${i}">
+  $('voiceList').innerHTML = VO.map((v, i) => `<div class="card voicecard" data-i="${i}">
     <label>Name<input class="vname" value="${esc(v.name)}"></label>
     <label>Start from<select class="vpreset"><option value="">Choose…</option>${Object.keys(META.presets).map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
     <button class="vdel" title="Remove voice" aria-label="Remove voice">×</button>
@@ -261,95 +347,104 @@ function drawVoices() {
     q('.vdel').onclick = () => { VO.splice(i, 1); drawVoices(); };
     q('.vplay').onclick = async () => { const line = (S.cfg.lines || []).find(l => l.voice === VO[i].orig);
       const r = await api(`/api/story/${cur}/sample`, {voice:voiceCfg(VO[i]), text:line && line.text});
-      if (r.error) { $('log').textContent = 'Could not make a sample: ' + r.error; return; } $('player').src = r.url; $('player').play(); };
+      if (r.error) { $('log').textContent = 'Could not make a sample: ' + r.error; $('det').open = true; return; } $('player').src = r.url; $('player').play(); };
   });
 }
 const voiceCfg = v => ({engine:v.engine === 'piper' ? 'piper' : 'flite', voice:v.voice || 'rms', stretch:v.stretch || 1, pitch:v.pitch || 1});
-$('bAddVoice').onclick = () => { const p = META.piper_voices[0];
-  VO.push({name:'voice' + (VO.length + 1), orig:null, engine:p ? 'piper' : 'flite', voice:p || 'slt', stretch:1, pitch:1}); drawVoices(); };
-function drawStage() {
-  const base = `/file/${cur}/`;
-  $('strip').innerHTML = S.stills.map(f => `<img src="${base}stills/${f}?t=${Date.now()}" data-f="${f}" alt="frame ${parseInt(f.slice(6))}" class="${f===picked?'on':''}">`).join('') ;
-  document.querySelectorAll('#strip img').forEach(i => i.onclick = () => { picked = i.dataset.f; drawStage(); });
-  if (picked && S.stills.includes(picked)) $('stage').innerHTML = `<img src="${base}stills/${picked}?t=${Date.now()}" alt="preview frame">`;
-  else if (S.video || S.draft) {
-    const final = S.video && S.video_mtime >= S.draft_mtime, src = `${base}${cur}${final ? '' : '_draft'}.mp4?t=${final ? S.video_mtime : S.draft_mtime}`;
-    const v = $('stage').querySelector('video');
-    if (!v || v.dataset.src !== src) $('stage').innerHTML = `<video controls data-src="${src}" src="${src}" title="${final ? 'Final video' : 'Draft preview (low resolution)'}"></video>`;
-  }
-  else if (S.stills.length) { picked = S.stills[0]; drawStage(); }
-  else $('stage').innerHTML = '<div class="empty">No preview yet. Press <b>Preview</b> to build the scene and render a frame for each line.</div>';
-}
-function drawTimeline() {
-  const end = S.end || 1, pct = t => (100 * t / end) + '%'; let h = S.music ? '<div class="music" title="music"></div>' : '';
-  for (const l of S.timeline) h += `<div class="bar" data-id="${esc(l.id)}" title="${esc(l.voice + ': ' + l.text)}" style="left:${pct(l.start)};width:${pct(l.seconds)};background:${color(l.voice)}">${esc(l.id)} · ${esc(l.text)}</div>`;
-  for (const f of S.sfx) h += `<div class="fx" style="left:${pct(f.at)}"><span>${esc(f.name)}</span></div>`;
-  for (let t = 0; t <= end; t += Math.max(5, Math.round(end / 10 / 5) * 5)) h += `<div class="tick" style="left:${pct(t)}">${t}s</div>`;
-  $('tl').innerHTML = h || '<div class="tick" style="left:50%;bottom:32px">Press Preview to generate the timeline</div>';
-  document.querySelectorAll('#tl .bar').forEach(b => b.onclick = () => {
-    const l = S.timeline.find(x => x.id === b.dataset.id), fr = Math.round((l.start + l.seconds / 2) * S.fps) + 1;
-    const v = $('stage').querySelector('video');
-    if (v) { v.currentTime = Math.max(0, l.start - 0.3); v.play(); return; }
-    const best = S.stills.map(f => [Math.abs(parseInt(f.slice(6)) - fr), f]).sort((a, b) => a[0] - b[0])[0];
-    if (best) { picked = best[1]; drawStage(); }
-  });
-}
-async function save(what, body, okMsg) {
-  const r = await api(`/api/story/${cur}/${what}`, body); $('toast').textContent = r.error ? 'Not saved: ' + r.error : okMsg;
-  $('log').textContent = r.error ? 'Not saved: ' + r.error : okMsg; if (!r.error) open(cur, true); return !r.error;
-}
-$('bAdd').onclick = () => { readLines(); const v = Object.keys(S.cfg.voices || {})[0] || 'narrator'; S.cfg.lines.push({id:'line' + (S.cfg.lines.length + 1), voice:v, gap:0.6, text:''}); drawLines(); };
-$('bSaveScript').onclick = () => { readLines(); const ids = S.cfg.lines.map(l => l.id);
-  if (ids.some(i => !/^[A-Za-z_]\w*$/.test(i)) || new Set(ids).size !== ids.length) { $('toast').textContent = 'Line ids must be unique words (letters, numbers, _).'; return; }
-  save('config', {cfg:S.cfg}, 'Script saved. Press Preview to hear and see the change.'); };
+$('bAddVoice').onclick = () => { const p = META.piper_voices[0]; VO.push({name:'voice' + (VO.length + 1), orig:null, engine:p ? 'piper' : 'flite', voice:p || 'slt', stretch:1, pitch:1}); drawVoices(); };
 $('bSaveSound').onclick = () => { try {
     const names = VO.map(v => v.name);
     if (names.some(n => !/^[A-Za-z_]\w*$/.test(n)) || new Set(names).size !== names.length) throw new Error('voice names must be unique single words');
     const renamed = Object.fromEntries(VO.filter(v => v.orig && v.orig !== v.name).map(v => [v.orig, v.name]));
-    S.cfg.voices = Object.fromEntries(VO.map(v => [v.name, voiceCfg(v)])); S.cfg.sfx = JSON.parse($('sfx').value);
+    S.cfg.voices = Object.fromEntries(VO.map(v => [v.name, voiceCfg(v)])); S.cfg.sfx = JSON.parse($('sfx').value); S.cfg.subtitles = $('subs').checked;
     (S.cfg.lines || []).forEach(l => { if (renamed[l.voice]) l.voice = renamed[l.voice]; });
     const missing = (S.cfg.lines || []).filter(l => !S.cfg.voices[l.voice]).map(l => l.id);
     if (missing.length) throw new Error('these lines use a voice that no longer exists: ' + missing.join(', ') + '. Change them in the Script tab first.');
     if ($('mStyle').value) S.cfg.music = {engine:'synth', ...(S.cfg.music?.engine === 'synth' ? S.cfg.music : {}), style:$('mStyle').value, key:$('mKey').value, volume:parseFloat($('mVol').value) || 0.22};
     else delete S.cfg.music;
     save('config', {cfg:S.cfg}, 'Sound settings saved.');
-  } catch (e) { $('log').textContent = 'Not saved: ' + e.message; } };
-$('bSaveCode').onclick = () => save('scene', {scene:$('code').value}, 'Scene code saved.');
-const run = async cmd => { const r = await api(`/api/story/${cur}/run`, {cmd}); if (!r.ok) $('log').textContent = r.error || 'Another job is still running.'; poll(); };
-$('bPlay').onclick = () => { picked = null; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
-$('bPreview').onclick = () => run('preview'); $('bRender').onclick = () => run('render');
-$('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text || !cur) return;
-  const r = await api(`/api/story/${cur}/ask`, {prompt:text});
-  if (!r.ok) { $('claudeNote').textContent = r.error || 'Still working on the previous request.'; return; }
-  $('claudeNote').textContent = ''; $('prompt').value = ''; await open(cur, true); poll(); };
-$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
-$('bNewChat').onclick = async () => { await api(`/api/story/${cur}/newchat`, {}); open(cur, true); };
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
-if (!SR) { $('bMic').disabled = true; $('micNote').textContent = 'Dictation needs Chrome or Edge.'; }
-$('bMic').onclick = () => {
-  if (rec) { rec.stop(); return; }
-  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
-  const base = $('prompt').value ? $('prompt').value.trimEnd() + ' ' : '';
-  rec.onresult = e => { $('prompt').value = base + [...e.results].map(r => r[0].transcript).join(''); };
-  rec.onerror = e => { $('micNote').textContent = e.error === 'not-allowed' ? 'Microphone permission was denied.' : 'Dictation error: ' + e.error; };
-  rec.onend = () => { rec = null; $('bMic').classList.remove('live'); $('bMic').textContent = '🎤 Dictate'; };
-  rec.start(); $('bMic').classList.add('live'); $('bMic').textContent = '■ Stop'; $('micNote').textContent = 'Listening…';
-};
-$('bNew').onclick = async () => { const n = $('newName').value.trim(), r = await api('/api/new', {name:n}); $('newErr').textContent = r.error || ''; if (r.ok) { $('newName').value = ''; cur = n; loadStories(); } };
+  } catch (e) { $('log').textContent = 'Not saved: ' + e.message; $('det').open = true; } };
+
+/* ---- characters */
+function drawCast() {
+  const base = `/file/${cur}/cast/`, has = f => (S.portraits || []).includes(f);
+  $('castList').innerHTML = CA.map((c, i) => { const kind = META.kinds[c.kind] || {look:{}}, look = {...kind.look, ...(c.look || {})};
+    const pic = tag => c.id && has(`${c.id}_${tag}.png`) ? `<img src="${base}${c.id}_${tag}.png?t=${Date.now()}" alt="${esc(c.name)} ${tag} view">` : `<div>no picture yet</div>`;
+    return `<div class="card castcard" data-i="${i}"><div class="pics">${pic('front')}${pic('back')}</div><div class="fields">
+      <label>Name<input class="cname" value="${esc(c.name || '')}"></label>
+      <label>Type<select class="ckind">${Object.entries(META.kinds).map(([k, v]) => `<option value="${k}" ${k===c.kind?'selected':''}>${esc(v.label)}</option>`).join('')}</select></label>
+      <label>Size<input class="cscale" type="range" min="0.5" max="2" step="0.05" value="${c.scale || 1}"></label>
+      <label>&nbsp;<span class="row"><button class="cpoint" title="Point at this character in Chat">Ask about</button><button class="cdel">Remove</button></span></label>
+      <div class="swatches">${Object.keys(kind.look).map(k => `<label><input type="color" data-k="${k}" value="${esc(look[k])}">${esc(k)}</label>`).join('') || '<span class="hint">This type has a fixed costume.</span>'}</div>
+    </div></div>`; }).join('') || '<p class="hint">No characters are defined for this story yet.</p>';
+  document.querySelectorAll('.castcard').forEach(card => { const i = +card.dataset.i, q = s => card.querySelector(s);
+    q('.cname').oninput = e => CA[i].name = e.target.value.trim();
+    q('.ckind').onchange = e => { CA[i].kind = e.target.value; CA[i].look = {}; drawCast(); };
+    q('.cscale').oninput = e => CA[i].scale = +e.target.value;
+    q('.cdel').onclick = () => { CA.splice(i, 1); drawCast(); };
+    q('.cpoint').onclick = () => { setFocus(`the character ${CA[i].name} (cast id ${CA[i].id})`); $('prompt').focus(); };
+    card.querySelectorAll('input[type=color]').forEach(inp => inp.oninput = e => { CA[i].look = {...(CA[i].look || {}), [inp.dataset.k]: e.target.value}; });
+  });
+}
+$('bAddCast').onclick = () => { let n = 1; while (CA.some(c => c.id === 'character' + n)) n++; CA.push({id:'character' + n, name:'Character ' + n, kind:'girl', scale:1, look:{}}); drawCast(); };
+$('bSaveCast').onclick = async () => {
+  S.cfg.cast = Object.fromEntries(CA.map(c => [c.id, {kind:c.kind, name:c.name || c.id, scale:c.scale || 1, ...(Object.keys(c.look || {}).length ? {look:c.look} : {})}]));
+  if (await save('config', {cfg:S.cfg}, 'Characters saved. Updating pictures…')) { await run('cast'); $('castNote').textContent = 'Press Rebuild preview to see the change in the film.'; } };
+
+/* ---- share */
+function capFor(k) {
+  const pub = S.cfg.publish || {}, title = pub.title || S.cfg.title || 'Untitled story', lines = S.cfg.lines || [];
+  const desc = pub.description || (lines[0] ? lines[0].text : ''), tags = (pub.tags && pub.tags.length ? pub.tags : ['animation','3danimation','shortfilm','storytime','blender']);
+  const hash = tags.map(t => '#' + t.replace(/^#/, '').replace(/\s+/g, '')).join(' ');
+  return (k === 'youtube' || k === 'shorts') ? `${title.slice(0, 100)}\n\n${desc}\n\n${hash}${k === 'shorts' ? ' #Shorts' : ''}` : `${title}\n\n${desc}\n\n${hash}`;
+}
+function drawShare() {
+  const pub = S.cfg.publish || {};
+  if (!document.querySelector('#p-share :focus')) { $('pubTitle').value = pub.title || S.cfg.title || ''; $('pubDesc').value = pub.description || ''; $('pubTags').value = (pub.tags || []).join(', '); }
+  $('shareList').innerHTML = Object.entries(META.platforms || {}).map(([k, p]) => { const e = (S.exports || {})[k] || {}, sh = META.shapes[p.shape];
+    return `<div class="card sharecard" data-k="${k}"><h3>${esc(p.label)}<span>${esc(sh.label)} · ${sh.resolution.join('×')}</span></h3>
+      ${(e.warnings || []).map(w => `<div class="warn">${esc(w)}</div>`).join('')}
+      <textarea readonly aria-label="${esc(p.label)} caption">${esc(capFor(k))}</textarea>
+      <div class="row"><button class="smake">${e.ready ? 'Remake video' : 'Make video'}</button><button class="scopy">Copy caption</button></div>
+      <div class="row" style="font-size:12px">${e.ready ? `<a href="/file/${cur}/${e.file}" download>Download video</a><a href="#" class="swatch">Watch here</a>` : '<span class="hint">No video in this shape yet (a full render takes several minutes).</span>'}
+        <a href="${p.upload}" target="_blank" rel="noopener">Open ${esc(p.label.split(' ')[0])} upload page ↗</a></div></div>`; }).join('');
+  document.querySelectorAll('.sharecard').forEach(c => { const k = c.dataset.k;
+    c.querySelector('.smake').onclick = () => run('export:' + k);
+    c.querySelector('.scopy').onclick = async e => { await navigator.clipboard.writeText(c.querySelector('textarea').value); e.target.textContent = 'Copied'; };
+    const w = c.querySelector('.swatch'); if (w) w.onclick = ev => { ev.preventDefault(); picked = null; $('stage').innerHTML = `<video controls autoplay src="/file/${cur}/${S.exports[k].file}?t=${Date.now()}"></video>`; };
+  });
+}
+$('bSavePub').onclick = () => { S.cfg.publish = {title:$('pubTitle').value.trim(), description:$('pubDesc').value.trim(), tags:$('pubTags').value.split(',').map(t => t.trim()).filter(Boolean)};
+  save('config', {cfg:S.cfg}, 'Caption details saved.'); };
+
+/* ---- usage */
+function drawUsage() {
+  const u = S.usage || {}, rows = Object.entries(u);
+  $('usageTotals').innerHTML = rows.length ? `<table><tr><th>Agent</th><th>Asks</th><th>Agent time</th><th>Tokens in</th><th>Tokens out</th><th>Cost</th></tr>${
+    rows.map(([k, t]) => `<tr><td>${esc(agentLabel(k))}</td><td>${t.requests}</td><td>${dur(t.agent_seconds)}</td><td>${num(t.tokens_in + t.tokens_cached)}</td><td>${num(t.tokens_out)}</td><td>${t.cost_usd ? '$' + t.cost_usd.toFixed(2) : ''}</td></tr>`).join('')}</table>`
+    : '<p class="hint">No requests yet for this story.</p>';
+  const msgs = (S.chat || []); let h = '';
+  msgs.forEach((m, i) => { if (m.role === 'claude' && m.metrics) { const q = [...msgs.slice(0, i)].reverse().find(x => x.role === 'you'), x = m.metrics;
+    h += `<div class="card" style="font-size:13px"><b>${esc((q ? q.text : '').slice(0, 90))}</b><br><span class="hint">${esc(metaLine(m))}${x.preview_seconds ? ' · preview rebuilt in ' + dur(x.preview_seconds) : ''}${x.steps ? ' · ' + x.steps + ' steps' : ''}</span></div>`; } });
+  $('usageList').innerHTML = h;
+}
+
+/* ---- tabs, polling */
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
 async function poll() {
-  const j = await api('/api/job'), st = $('status');
-  st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? j.title + ' running…' : j.code ? j.title + ' failed' : j.code === 0 ? j.title + ' done' : 'idle';
+  const j = await api('/api/job'), st = $('status'), isAgent = META.agents.some(a => a.id === j.title), name = isAgent ? agentLabel(j.title) : j.title;
+  st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? name + ' working…' : j.code ? name + ' failed' : j.code === 0 ? name + ' done' : 'idle';
   ['bPreview','bRender'].forEach(b => $(b).disabled = j.running || !cur);
-  if (j.running && j.title === 'claude' && j.story === cur) drawChat(j.log.includes('storyforge voices') ? 'Rebuilding the preview…' : 'Working on it…');
   if (j.log) { const l = $('log'); l.textContent = j.log; l.scrollTop = l.scrollHeight; }
-  if (wasRunning && !j.running && cur) { picked = null; open(cur, true); }
+  if (j.running && isAgent && j.story === cur)
+    drawChat(j.log.includes('storyforge voices') ? 'Rebuilding the preview…' : (j.steps.length ? j.steps.slice(-6).map(s => '• ' + s).join('\n') : 'Thinking…'));
+  if (wasRunning && !j.running && cur) { picked = null; wasRunning = false; open(cur, true); }
   else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;
 }
-setInterval(poll, 1500); loadStories(); poll();
+applyLook(); setInterval(poll, 1500); loadStories(); poll();
 </script>
 </body>
 </html>

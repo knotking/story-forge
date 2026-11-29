@@ -1,0 +1,36 @@
+{
+  "title": "Counting Stars with Bolt",
+  "fps": 24,
+  "resolution": [1920, 1080],
+  "engine": "BLENDER_EEVEE",
+  "tail": 2.5,
+  "cast": {
+    "milo": {"kind": "boy", "name": "Milo", "scale": 1.0, "look": {"skin": "#e8b796", "hair": "#2b1a10", "top": "#7fb7e6", "bottom": "#35508a", "shoes": "#f2f2f2"}},
+    "bolt": {"kind": "robot", "name": "Bolt", "scale": 1.0, "look": {"body": "#f6f7f8", "accent": "#ff8a3d", "eyes": "#95f9ff", "antenna": "#ffda59"}}
+  },
+  "voices": {
+    "narrator": {"engine": "piper", "voice": "en_GB-jenny_dioco-medium", "stretch": 1.12, "pitch": 1.0},
+    "milo": {"engine": "piper", "voice": "en_US-amy-medium", "stretch": 1.0, "pitch": 1.26},
+    "bolt": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.05, "pitch": 1.32}
+  },
+  "volume": {"narrator": 1.3, "milo": 1.4, "bolt": 1.4},
+  "music": {"engine": "synth", "style": "music_box", "key": "C", "tempo": 76, "volume": 0.16},
+  "sfx": [
+    {"sound": "sparkle", "at": "m1-0.3", "volume": 0.4},
+    {"sound": "blip", "at": "b1-0.25", "volume": 0.4},
+    {"sound": "sparkle", "at": "n2+0.4", "volume": 0.3},
+    {"sound": "blip", "at": "n3.end-0.6", "volume": 0.3},
+    {"sound": "chime", "at": "n4.end+0.3", "volume": 0.35}
+  ],
+  "publish": {"description": "A sleepy boy and his robot count stars from the bedroom window until they both fall asleep.", "tags": ["animation", "bedtimestory", "robot", "stars", "shortfilm"]},
+  "lines": [
+    {"id": "n1", "voice": "narrator", "gap": 0.9, "text": "It was long past bedtime, but Milo and his robot, Bolt, were still at the bedroom window."},
+    {"id": "m1", "voice": "milo", "gap": 0.6, "text": "Look, Bolt! So many stars. Let's count them all."},
+    {"id": "b1", "voice": "bolt", "gap": 0.5, "text": "Counting mode, on. One. Two. Three."},
+    {"id": "n2", "voice": "narrator", "gap": 0.7, "text": "They counted, and counted, as the moon climbed higher."},
+    {"id": "m2", "voice": "milo", "gap": 0.7, "text": "Ninety nine. One hundred. Oh, I am so sleepy."},
+    {"id": "b2", "voice": "bolt", "gap": 0.5, "text": "My battery is sleepy too. Time for bed, Milo."},
+    {"id": "n3", "voice": "narrator", "gap": 0.8, "text": "So Milo snuggled under his blanket, and Bolt dimmed his little lights."},
+    {"id": "n4", "voice": "narrator", "gap": 0.9, "text": "Goodnight, stars. Goodnight, Milo. Goodnight, Bolt."}
+  ]
+}

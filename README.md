@@ -12,19 +12,31 @@ idea ─▶ story.json (words, voices, music, effects) ─▶ voices + music ─
 
 ## Quick start
 
+With [uv](https://docs.astral.sh/uv/) installed, from a fresh clone:
+
 ```bash
-python3 -m storyforge doctor                         # check Blender and voice engines
-python3 -m storyforge make pip_and_the_cookie_shop   # voices + build + render (about 9 minutes)
-python3 -m storyforge studio                         # open http://127.0.0.1:8765
+uv run storyforge setup      # checks Blender, installs natural voices, lists the AI agents it found
+uv run storyforge studio     # opens the studio in your browser at http://127.0.0.1:8765
 ```
 
-Needs Blender 4.2 or newer on the PATH (or `STORYFORGE_BLENDER=/path/to/blender`), Python 3.9+ and,
-for the default voices, the Flite speech library (`libflite1` on Debian/Ubuntu). No Python packages.
+Or hand it to Claude Code: open the folder, run `claude`, and say **"set this project up and start the studio"**.
+`CLAUDE.md` tells it what to do.
+
+What you need on the machine:
+
+- **Blender 4.2 or newer** on the PATH (or `STORYFORGE_BLENDER=/path/to/blender`). `setup` tells you how to get it; it does not install it.
+- **uv**, which also installs the Piper voice engine for you during `setup`.
+- **At least one AI coding agent, signed in**: Claude Code, OpenAI's Codex CLI or Google's Gemini CLI. The studio's chat
+  runs whichever you pick; no API keys are entered into this app.
+- Python 3.9+. There are no Python package dependencies.
+
+Without uv, every command also works as `python3 -m storyforge <command>`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
+| `setup` | Check a new machine; install the Piper voice engine and voices (`--check` only reports) |
 | `new <name>` | Start a story from the template in `stories/<name>/` |
 | `voices <story>` | Synthesize voice lines, music and sound effects; write subtitles (`.srt`) |
 | `cast <story>` | Render portraits of the story's characters |
@@ -42,9 +54,13 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 
 `python3 -m storyforge studio`, then open http://127.0.0.1:8765 (it only listens on this computer).
 
-- **Chat** is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
-  Rosie a deeper voice"). Claude Code edits the story, checks its own work on preview frames, and replies in
-  plain words; the preview then rebuilds by itself. Each story keeps its own conversation.
+- **Chat** (left) is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
+  Rosie a deeper voice"). Pick which agent does the work: Claude Code, Codex or Gemini. It edits the story and
+  replies in plain words while you watch its steps; the preview then rebuilds by itself. Every change can be
+  undone, and Before / after shows frames side by side. Click a timeline line, a frame or a character to point at it.
+- **Stories** (right) lists your stories and creates a new one from a single sentence.
+- **Usage** shows time, tokens and cost per agent and per request, as reported by each agent's tool.
+- **Colours** switches the app between dark, midnight, warm and light, with six highlight colours.
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
   voice lines, music and effects. Click a line on the timeline to jump there.
 - **Characters** shows a picture of each character and lets you change its type, colours and size.
@@ -55,7 +71,8 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   the app does not connect to your accounts.
 - **Script** and **Code** are there for hands-on edits.
 
-Chat runs the `claude` command installed on this computer and uses your Claude plan. Dictation uses the
+Chat runs the agent's own command-line tool on this computer, signed in as you, and uses your plan with that
+provider. Codex runs in its workspace-write sandbox; Gemini is allowed to edit files only. Dictation uses the
 browser's speech recognition (Chrome or Edge), which sends microphone audio to the browser vendor's speech service.
 
 ## Engines
@@ -103,7 +120,8 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 
 - **Claude Code in this folder.** `CLAUDE.md` tells Claude how the toolkit works; ask for a story or a
   change in plain words, or run the `/make-story` skill.
-- **The studio's Chat tab.** Runs Claude Code on this machine against the open story; see above.
+- **The studio's chat.** Runs Claude Code, Codex or Gemini on this machine against the open story; see above.
+  The agent layer is `storyforge/agents.py`; add another agent by subclassing `Agent`.
 - **Live in Blender.** With the Blender MCP add-on connected, Claude can build a story straight into the
   running Blender session: `from storyforge.bl import run; run.build_story("<story folder>")`.
 
@@ -112,6 +130,7 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 ```
 storyforge/
   cli.py, studio.py, studio.html   command line and browser studio
+  agents.py                        the agent layer: Claude Code, Codex, Gemini, with progress and metrics
   tts.py, music.py, timing.py      voice, music/effects, timeline (no Blender needed)
   bl/kit.py                        Blender helpers: materials, shapes, keyframes, cameras, sound, output
   bl/cast.py, characters.py, heroes.py   character engines

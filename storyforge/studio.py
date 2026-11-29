@@ -7,12 +7,12 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import castinfo, share, timing, tts
+from . import agents, castinfo, share, timing, tts
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-JOB = {"running": False, "title": "", "log": "", "code": None, "story": ""}
+JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "steps": []}
 LOCK = threading.Lock()
 
 
@@ -31,8 +31,8 @@ def chat_load(name):
     return json.load(open(p)) if os.path.exists(p) else {"session": None, "messages": []}
 
 
-def chat_add(name, role, text, **extra):
-    c = chat_load(name); c["messages"].append({"role": role, "text": text, "time": time.time()}); c.update(extra)
+def chat_add(name, role, text, meta=None, **extra):
+    c = chat_load(name); c["messages"].append({"role": role, "text": text, "time": time.time(), **(meta or {})}); c.update(extra)
     os.makedirs(os.path.dirname(chat_path(name)), exist_ok=True); json.dump(c, open(chat_path(name), "w"), indent=1)
     return c
 
@@ -54,6 +54,55 @@ def playable(path):
     return False
 
 
+def snapshot(name):
+    """Keep a copy of the story's files and preview frames so a chat change can be undone and compared."""
+    d = sdir(name); h = os.path.join(d, "build", "history"); os.makedirs(h, exist_ok=True)
+    n = 1 + max([int(x) for x in os.listdir(h) if x.isdigit()] or [0]); dst = os.path.join(h, f"{n:03d}"); os.makedirs(dst)
+    for f in ("story.json", "scene.py"): shutil.copy(os.path.join(d, f), dst)
+    before = os.path.join(d, "build", "stills_before"); shutil.rmtree(before, ignore_errors=True)
+    if os.path.isdir(os.path.join(d, "build", "stills")): shutil.copytree(os.path.join(d, "build", "stills"), before)
+    return n
+
+
+def undo(name):
+    """Put the story back to how it was before the most recent chat change that has not been undone."""
+    d = sdir(name); c = chat_load(name)
+    for m in reversed(c["messages"]):
+        if m.get("snapshot") and not m.get("undone"):
+            src = os.path.join(d, "build", "history", f"{m['snapshot']:03d}")
+            for f in ("story.json", "scene.py"): shutil.copy(os.path.join(src, f), d)
+            m["undone"] = True; c["messages"].append({"role": "note", "text": f"Undid: {m['text'][:120]}", "time": time.time()})
+            json.dump(c, open(chat_path(name), "w"), indent=1)
+            return True
+    return False
+
+
+def slug(text):
+    words = re.findall(r"[a-z0-9]+", text.lower()); stop = {"a", "an", "the", "and", "who", "that", "of", "to", "in", "on", "with", "about", "story"}
+    base = "_".join([w for w in words if w not in stop][:4]) or "new_story"; name = base[:48]; k = 2
+    while os.path.exists(os.path.join(STORIES, name)): name = f"{base[:44]}_{k}"; k += 1
+    return name
+
+
+def claude_reader(state):
+    """Turn Claude Code's event stream into short progress lines and the final reply."""
+    def on_line(line):
+        try: ev = json.loads(line)
+        except ValueError: return line
+        if ev.get("type") == "assistant":
+            for blk in ev.get("message", {}).get("content", []):
+                if blk.get("type") == "tool_use":
+                    i = blk.get("input", {}); what = i.get("file_path") or i.get("command") or i.get("pattern") or ""
+                    if blk["name"] in ("Read", "Edit", "Write"): what = os.path.basename(what)
+                    state["steps"].append(f"{VERBS.get(blk['name'], blk['name'])} {what[:70]}".strip())
+                elif blk.get("type") == "text" and blk.get("text", "").strip():
+                    state["said"] = blk["text"].strip(); state["steps"].append(state["said"][:140])
+        elif ev.get("type") == "result":
+            state["reply"] = ev.get("result") or ""
+        return None
+    return on_line
+
+
 def load(name):
     d = sdir(name); b = os.path.join(d, "build"); cfg = json.load(open(os.path.join(d, "story.json")))
     mpath = os.path.join(b, "audio", "manifest.json"); manifest = json.load(open(mpath)) if os.path.exists(mpath) else []
@@ -65,42 +114,48 @@ def load(name):
     return dict(name=name, cfg=cfg, scene=open(os.path.join(d, "scene.py")).read(), fps=cfg.get("fps", 24),
                 timeline=[dict(id=m["id"], voice=m["voice"], text=m["text"], start=T[m["id"]], seconds=m["seconds"]) for m in manifest],
                 sfx=[dict(name=s["name"], at=s["at"]) for s in mix.get("sfx", [])], music=bool(mix.get("music")), end=END,
-                chat=chat_load(name)["messages"],
+                chat=chat_load(name)["messages"], usage=usage(chat_load(name)["messages"]),
                 exports={k: dict(ready=playable(os.path.join(b, "export", f"{name}_{v['shape']}.mp4")), file=f"export/{name}_{v['shape']}.mp4",
                                  warnings=share.warnings(k, END) if END else []) for k, v in share.PLATFORMS.items()},
-                portraits=sorted(os.listdir(os.path.join(b, "cast"))) if os.path.isdir(os.path.join(b, "cast")) else [], stills=stills, video=done(video), video_mtime=os.path.getmtime(video) if done(video) else 0,
+                portraits=sorted(os.listdir(os.path.join(b, "cast"))) if os.path.isdir(os.path.join(b, "cast")) else [], stills=stills, stills_before=sorted(os.listdir(os.path.join(b, "stills_before"))) if os.path.isdir(os.path.join(b, "stills_before")) else [],
+                video=done(video), video_mtime=os.path.getmtime(video) if done(video) else 0,
                 draft=done(draft), draft_mtime=os.path.getmtime(draft) if done(draft) else 0,
                 voices_stale=[l["text"] for l in cfg.get("lines", [])] != [m["text"] for m in manifest])
 
 
 def preview_frames(name):
+    shutil.rmtree(os.path.join(sdir(name), "build", "stills"), ignore_errors=True)       # start the filmstrip afresh
     s = load(name); fps = s["fps"]
     fr = sorted({int(round((l["start"] + l["seconds"] / 2) * fps)) + 1 for l in s["timeline"]} | {1})
     return ",".join(map(str, fr))
 
 
-def start_job(title, story, steps, on_done=None):
+def start_job(title, story, steps, on_done=None, step_list=None):
     with LOCK:
         if JOB["running"]:
             return False
-        JOB.update(running=True, title=title, log="", code=None, story=story)
+        JOB.update(running=True, title=title, log="", code=None, story=story, steps=step_list if step_list is not None else [], started=time.time())
 
     def work():
-        code = 0; outputs = []
+        code = 0; outputs = []; times = []
         for cmd in steps:
-            cmd = cmd() if callable(cmd) else cmd; text = ""
+            on_line = None
+            if isinstance(cmd, dict): on_line = cmd["on_line"]; cmd = cmd["cmd"]
+            cmd = cmd() if callable(cmd) else cmd; text = ""; t0 = time.time()
             JOB["log"] += f"$ {' '.join(c if len(c) < 60 else c[:57] + '...' for c in cmd[:5])}\n"
             try:
                 p = subprocess.Popen(cmd, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, stdin=subprocess.DEVNULL)
                 for line in p.stdout:
-                    text += line; JOB["log"] = (JOB["log"] + line)[-20000:]
+                    shown = on_line(line) if on_line else line
+                    text += line
+                    if shown: JOB["log"] = (JOB["log"] + shown)[-20000:]
                 code = p.wait()
             except FileNotFoundError as e:
                 JOB["log"] += f"{e}\n"; code = 127
-            outputs.append(text)
+            outputs.append(text); times.append(time.time() - t0)
             if code: break
         if on_done:
-            try: on_done(outputs, code)
+            try: on_done(outputs, code, times)
             except Exception as e: JOB["log"] += f"{e}\n"
         JOB.update(running=False, code=code)
     threading.Thread(target=work, daemon=True).start()
@@ -111,21 +166,41 @@ def sf(*args):
     return [sys.executable, "-m", "storyforge", *args]
 
 
-def claude_cmd(name, prompt, session, first):
-    """Claude Code, run non-interactively on this machine against one story. One conversation per story."""
-    exe = shutil.which("claude")
-    if not exe:
-        raise FileNotFoundError("the `claude` command (Claude Code) is not installed")
-    brief = (f"You are the assistant inside story-forge studio, a chat-driven editor for narrated 3D stories. Read CLAUDE.md first. "
-             f"The open story is stories/{name}: story.json holds the words, voices, music and sound effects; scene.py holds "
-             f"the pictures. The person talks to you in plain words, often dictated, and does not read code. Make the change "
-             f"they ask for by editing those two files, check it with `python3 -m storyforge voices {name}` and "
-             f"`python3 -m storyforge stills {name} <frames>` and look at the stills. The studio re-renders the preview after "
-             f"you finish, so do not render the video. Reply in two or three plain sentences: what changed, and anything that "
-             f"did not work. If the request is unclear, make the most sensible choice and say what you assumed.")
-    cmd = [exe, "-p", prompt if not first else f"{brief}\n\nRequest: {prompt}"]
-    cmd += ["--session-id", session] if first else ["--resume", session]
-    return cmd + ["--permission-mode", "acceptEdits", "--allowedTools", "Read,Edit,Write,Glob,Grep,Bash(python3 -m storyforge:*)"]
+def ask(name, prompt, shown=None, agent_id=None):
+    """Send a request to a coding agent for this story, then rebuild the preview. Returns False if busy."""
+    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
+    if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
+    c = chat_load(name); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
+    state = agents.new_state(); text = agents.request_text(agent, name, prompt, c["messages"], first)
+
+    def done(outputs, code, times, name=name):
+        reply = state["reply"] or state["said"] or (outputs[0].strip()[-600:] if outputs and outputs[0].strip() else "(no reply)")
+        known = agent.problem(outputs[0]) if code and outputs else None
+        if known: reply = known
+        elif code and len(outputs) <= 1: reply += f"\n\n{agent.label} stopped with an error; see Details."
+        elif code: reply += "\n\nThe preview could not be rebuilt after this change; see Details."
+        m = {**state["metrics"], "agent_seconds": round(times[0], 1) if times else 0, "preview_seconds": round(sum(times[1:]), 1), "steps": len(state["steps"])}
+        chat_add(name, "claude", reply[-4000:], meta={"agent": agent.id, "metrics": m})
+    steps = [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}, sf("voices", name), sf("cast", name),
+             sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name)]
+    snap = snapshot(name)
+    if not start_job(agent.id, name, steps, done, state["steps"]): return False
+    sessions[agent.id] = session
+    chat_add(name, "you", shown or prompt, meta={"snapshot": snap, "agent": agent.id}, sessions=sessions)
+    return True
+
+
+def usage(messages):
+    """Totals per agent from the metrics saved with each reply."""
+    out = {}
+    for m in messages:
+        if m.get("role") == "claude" and m.get("metrics"):
+            k = m.get("agent", "claude"); t = out.setdefault(k, {"requests": 0, "agent_seconds": 0, "preview_seconds": 0, "tokens_in": 0,
+                                                              "tokens_cached": 0, "tokens_out": 0, "cost_usd": 0, "steps": 0})
+            t["requests"] += 1
+            for f in ("agent_seconds", "preview_seconds", "tokens_in", "tokens_cached", "tokens_out", "cost_usd", "steps"):
+                t[f] += m["metrics"].get(f) or 0
+    return out
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -171,7 +246,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "claude": bool(shutil.which("claude")), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS, "platforms": share.PLATFORMS, "shapes": share.SHAPES,
+                return self.send({"stories": names, "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS, "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/job":
                 return self.send(JOB)
@@ -196,15 +271,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"error": "forbidden"}, 403)
             path = self.path.split("?")[0]; data = self.body()
             if path == "/api/new":
-                name = data.get("name", "")
+                idea = (data.get("idea") or "").strip(); name = data.get("name") or (slug(idea) if idea else "")
                 if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
                 if os.path.exists(os.path.join(STORIES, name)): return self.send({"error": "a story with that name exists"}, 400)
+                if idea and JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
                 shutil.copytree(os.path.join(os.path.dirname(__file__), "template"), os.path.join(STORIES, name))
-                return self.send({"ok": True})
-            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample)", path)
+                if idea:
+                    brief = (f"Create a complete new story from this idea: {idea}\n\nThe folder was just made from the template; replace all of it. "
+                             f"Write story.json (a title, a cast using the character kinds in storyforge/castinfo.py, natural Piper voices if "
+                             f"`python3 -m storyforge doctor` lists them, music, a few sound effects, and 5 to 8 short lines) and scene.py "
+                             f"(pick the best-fitting set from storyforge/bl/sets, direct the characters with the Actor methods, and give every "
+                             f"line a camera shot that shows faces). Use stories/luna_and_the_lost_kitten as the model.")
+                    ask(name, brief, shown=f"New story: {idea}", agent_id=data.get("agent"))
+                return self.send({"ok": True, "name": name})
+            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
             name, what = m.group(1), m.group(2); d = sdir(name)
+            if what == "undo":
+                if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
+                if not undo(name): return self.send({"error": "nothing to undo"}, 400)
+                start_job("preview", name, [sf("voices", name), sf("cast", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name)])
+                return self.send({"ok": True})
             if what == "sample":
                 out = os.path.join(d, "build", "audio"); os.makedirs(out, exist_ok=True)
                 with LOCK:
@@ -230,18 +318,13 @@ class Handler(BaseHTTPRequestHandler):
                 prompt = data.get("prompt", "").strip()
                 if not prompt: return self.send({"error": "empty request"}, 400)
                 if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
-                c = chat_load(name); first = not c.get("session"); session = c.get("session") or str(uuid.uuid4())
-
-                def done(outputs, code, name=name):
-                    reply = "\n".join(l for l in (outputs[0] if outputs else "").splitlines() if not l.startswith("Warning:")).strip() or "(no reply)"
-                    if code and len(outputs) > 1: reply += "\n\nThe preview could not be rebuilt after this change; see the log."
-                    chat_add(name, "claude", reply[-4000:])
-                steps = [claude_cmd(name, prompt, session, first), sf("voices", name), sf("build", name),
-                         lambda: sf("stills", name, preview_frames(name)), sf("draft", name)]
-                chat_add(name, "you", prompt, session=session)
-                return self.send({"ok": start_job("claude", name, steps, done)})
+                focus = (data.get("focus") or "").strip()[:300]
+                full = f"(The person is pointing at: {focus})\n{prompt}" if focus else prompt
+                return self.send({"ok": ask(name, full, shown=prompt, agent_id=data.get("agent"))})
         except KeyError:
             self.send({"error": "unknown story"}, 404)
+        except FileNotFoundError as e:
+            self.send({"error": str(e)}, 400)
         except SyntaxError as e:
             self.send({"error": f"scene.py line {e.lineno}: {e.msg}"}, 400)
         except Exception as e:

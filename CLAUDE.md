@@ -2,6 +2,25 @@
 
 This repo turns a story into a narrated 3D animated video with Blender. Read `README.md` for the overview.
 
+## Setting up from a fresh clone
+
+When asked to set up, deploy or start this project on a machine:
+
+1. Check for uv (`uv --version`). If it is missing, tell the person how to install it (https://docs.astral.sh/uv/) and
+   ask before running an installer.
+2. Run `uv run storyforge setup --check` to see what is missing, then `uv run storyforge setup`, which installs the
+   Piper voice engine and downloads five voices (about 300 MB) into the person's home folder. Say so before running it.
+3. Blender is not installed by setup. If it is missing, ask the person how they want it installed (their package
+   manager, snap, or a download from blender.org into their home folder) and do that with their agreement.
+4. Confirm with `uv run storyforge doctor`, then build something small to prove it works:
+   `uv run storyforge stills luna_and_the_lost_kitten 60` and look at the PNG.
+5. Start the studio with `uv run storyforge studio` (run it in the background) and give them the address
+   http://127.0.0.1:8765. It listens only on that machine.
+6. The studio's chat needs an agent that is signed in. Do not sign in for the person; tell them which command to run
+   (`claude`, `codex login`, or `gemini`).
+
+Never commit `build/`, `.venv/` or anything from the person's home folder.
+
 ## The loop
 
 1. Words and sound go in `stories/<name>/story.json`; pictures go in `stories/<name>/scene.py`.
@@ -67,7 +86,9 @@ The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model fo
 - Blender 5 API: read enum values before setting them; material colours go on shader node inputs.
 - New reusable pieces go in `storyforge/bl/` (a set in `sets/`, a character in `characters.py` and `cast.py`,
   a voice engine in `tts.py`, music in `music.py`). Story-specific action stays in the story's `scene.py`.
-- `storyforge/tts.py`, `music.py`, `timing.py`, `cli.py`, `studio.py` must not import `bpy`; they run on the
+- The studio's chat goes through `storyforge/agents.py`. Each agent builds a command, reads the tool's event
+  stream into progress lines and a reply, and reports metrics (tokens, cost, turns). Keep new agents sandboxed.
+- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py` must not import `bpy`; they run on the
   system Python with the standard library only.
 - Never commit `build/` folders.
 - Be honest about what was checked: say which stills you looked at, and that audio cannot be listened to from here.
