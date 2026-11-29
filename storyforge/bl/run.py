@@ -60,9 +60,35 @@ def build_story(story_dir, fresh_file=False):
     return story
 
 
-def render_stills(story_dir, frames):
+def apply_shape(scene, shape):
+    """Reframe the film for another aspect ratio: new pixel size, and wider lenses so the action still fits."""
+    from storyforge.share import SHAPES
+    sh = SHAPES[shape]; scene.render.resolution_x, scene.render.resolution_y = sh["resolution"]
+    for o in scene.collection.all_objects:
+        if o.type == 'CAMERA': o.data.lens *= sh["lens"]
+
+
+def render_export(story_dir, shape, percent=100):
+    """The film in a platform's shape: build/export/<story>_<shape>.mp4"""
     from storyforge.bl import kit
-    p = paths(story_dir); scene = bpy.data.scenes[p["name"]]; os.makedirs(p["stills"], exist_ok=True)
+    p = paths(story_dir); scene = bpy.data.scenes[p["name"]]; out = os.path.join(p["build"], "export"); os.makedirs(out, exist_ok=True)
+    apply_shape(scene, shape); scene.render.resolution_percentage = percent
+    if percent < 100:
+        try: scene.eevee.taa_render_samples = 4
+        except Exception: pass
+    path = os.path.join(out, f"{p['name']}_{shape}.mp4")
+    if os.path.exists(path): os.remove(path)
+    kit.video_output(scene, path)
+    bpy.ops.render.render(animation=True, scene=scene.name)
+    print("[storyforge] export", path)
+
+
+def render_stills(story_dir, frames, shape=None):
+    from storyforge.bl import kit
+    p = paths(story_dir); scene = bpy.data.scenes[p["name"]]
+    if shape:
+        apply_shape(scene, shape); p["stills"] = os.path.join(p["build"], "stills_" + shape)
+    os.makedirs(p["stills"], exist_ok=True)
     scene.render.resolution_percentage = 50
     for f in frames:
         scene.frame_set(f)
@@ -133,4 +159,6 @@ if __name__ == "__main__":
     elif argv and argv[0] == "draft":
         render_draft(argv[1])
     elif argv and argv[0] == "stills":
-        render_stills(argv[1], [int(x) for x in argv[2].split(",")])
+        render_stills(argv[1], [int(x) for x in argv[2].split(",")], argv[3] if len(argv) > 3 else None)
+    elif argv and argv[0] == "export":
+        render_export(argv[1], argv[2], int(argv[3]) if len(argv) > 3 else 100)

@@ -33,6 +33,7 @@ for the default voices, the Flite speech library (`libflite1` on Debian/Ubuntu).
 | `draft <story>` | Quick low-resolution video with the full sound mix (about 40 s for a 50 s film) |
 | `render <story>` | Render the final MP4 with the full sound mix |
 | `make <story>` | `voices` + `build` + `render` |
+| `export <story> reel` | The film in a platform's shape (`youtube`, `shorts`, `reel`, `instagram`) plus a caption file |
 | `studio` | Browser workspace: chat or dictate changes, playable preview, timeline, voice editor |
 
 Everything a story produces goes in `stories/<story>/build/` (not committed).
@@ -49,7 +50,10 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 - **Characters** shows a picture of each character and lets you change its type, colours and size.
 - **Voices & music** lets you add voices, start from presets (narrator, woman, child, giant, robot...),
   adjust speed and pitch, and listen before saving.
-- **Script** and **Scene code** are there for hands-on edits.
+- **Share** makes the film in each platform's shape (widescreen for YouTube, vertical for Shorts and Reels,
+  square for Instagram posts) with a caption to paste, and links to the upload pages. Posting itself is manual:
+  the app does not connect to your accounts.
+- **Script** and **Code** are there for hands-on edits.
 
 Chat runs the `claude` command installed on this computer and uses your Claude plan. Dictation uses the
 browser's speech recognition (Chrome or Edge), which sends microphone audio to the browser vendor's speech service.

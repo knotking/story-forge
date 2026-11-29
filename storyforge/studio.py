@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import castinfo, timing, tts
+from . import castinfo, share, timing, tts
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -66,6 +66,8 @@ def load(name):
                 timeline=[dict(id=m["id"], voice=m["voice"], text=m["text"], start=T[m["id"]], seconds=m["seconds"]) for m in manifest],
                 sfx=[dict(name=s["name"], at=s["at"]) for s in mix.get("sfx", [])], music=bool(mix.get("music")), end=END,
                 chat=chat_load(name)["messages"],
+                exports={k: dict(ready=playable(os.path.join(b, "export", f"{name}_{v['shape']}.mp4")), file=f"export/{name}_{v['shape']}.mp4",
+                                 warnings=share.warnings(k, END) if END else []) for k, v in share.PLATFORMS.items()},
                 portraits=sorted(os.listdir(os.path.join(b, "cast"))) if os.path.isdir(os.path.join(b, "cast")) else [], stills=stills, video=done(video), video_mtime=os.path.getmtime(video) if done(video) else 0,
                 draft=done(draft), draft_mtime=os.path.getmtime(draft) if done(draft) else 0,
                 voices_stale=[l["text"] for l in cfg.get("lines", [])] != [m["text"] for m in manifest])
@@ -169,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "claude": bool(shutil.which("claude")), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS,
+                return self.send({"stories": names, "claude": bool(shutil.which("claude")), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS, "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/job":
                 return self.send(JOB)
@@ -220,6 +222,8 @@ class Handler(BaseHTTPRequestHandler):
                 steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)],
                          "preview": [sf("voices", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name)],
                          "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
+                if data.get("cmd", "").startswith("export:") and data["cmd"][7:] in share.PLATFORMS:
+                    steps = [sf("voices", name), sf("build", name), sf("export", name, data["cmd"][7:], "--reuse")]
                 if not steps: return self.send({"error": "unknown command"}, 400)
                 return self.send({"ok": start_job(data["cmd"], name, steps)})
             if what == "ask":

@@ -11,7 +11,7 @@
     "pip": {
       "kind": "robot",
       "name": "Pip",
-      "scale": 1.0,
+      "scale": 1,
       "look": {
         "body": "#f6f7f8",
         "accent": "#3fcbe1",
@@ -22,7 +22,7 @@
     "rosie": {
       "kind": "baker",
       "name": "Rosie",
-      "scale": 1.0,
+      "scale": 1,
       "look": {
         "dress": "#f9a0bc",
         "apron": "#f6f6f3",
@@ -36,13 +36,13 @@
       "engine": "piper",
       "voice": "en_GB-alan-medium",
       "stretch": 1.08,
-      "pitch": 1.0
+      "pitch": 1
     },
     "rosie": {
       "engine": "piper",
       "voice": "en_GB-jenny_dioco-medium",
-      "stretch": 1.0,
-      "pitch": 1.0
+      "stretch": 1,
+      "pitch": 1
     },
     "pip": {
       "engine": "piper",

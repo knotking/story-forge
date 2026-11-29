@@ -9,6 +9,7 @@
     python3 -m storyforge draft <story>          quick low-resolution video with sound, to check motion
     python3 -m storyforge render <story>         render the final MP4 with sound
     python3 -m storyforge make <story>           voices + build + render
+    python3 -m storyforge export <story> reel    the film shaped for a platform (youtube, shorts, reel, instagram) + caption
     python3 -m storyforge studio                 open the browser studio (script, timeline, previews)
 
 <story> is a folder name under stories/ or a path to a story folder.
@@ -99,7 +100,25 @@ def cmd_build(a):
 def cmd_stills(a):
     d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
     if not os.path.exists(blend): cmd_build(a)
-    run_blender([blend, "--python", RUN, "--", "stills", d, a.frames], out(d, "stills.log"))
+    run_blender([blend, "--python", RUN, "--", "stills", d, a.frames] + ([a.shape] if a.shape else []), out(d, "stills.log"))
+
+
+def cmd_export(a):
+    """Render the film in a platform's shape and write the caption to post with it."""
+    from . import share, timing
+    d = story_dir(a.story); blend = out(d, name_of(d) + ".blend"); cfg = json.load(open(os.path.join(d, "story.json")))
+    if a.platform not in share.PLATFORMS: sys.exit(f"unknown platform {a.platform!r}; choose from {', '.join(share.PLATFORMS)}")
+    if not os.path.exists(blend): cmd_build(a)
+    shape = share.PLATFORMS[a.platform]["shape"]; video = out(d, "export", f"{name_of(d)}_{shape}.mp4")
+    if a.reuse and os.path.exists(video) and os.path.getmtime(video) > os.path.getmtime(blend):
+        print("video already up to date:", video)
+    else:
+        run_blender([blend, "--python", RUN, "--", "export", d, shape] + (["25"] if a.draft else []), out(d, "export.log"))
+    cap = share.caption(cfg, a.platform); txt = out(d, "export", f"{name_of(d)}_{a.platform}.txt")
+    open(txt, "w").write((cap["title"] + "\n\n" if cap["title"] else "") + cap["text"] + "\n")
+    m = json.load(open(out(d, "audio", "manifest.json"))) if os.path.exists(out(d, "audio", "manifest.json")) else []
+    for w in share.warnings(a.platform, timing.timeline(m, cfg)[2]): print("note:", w)
+    print(f"{share.PLATFORMS[a.platform]['label']}: {video}\ncaption: {txt}\nupload at: {share.PLATFORMS[a.platform]['upload']}")
 
 
 def cmd_cast(a):
@@ -143,7 +162,11 @@ def main():
     p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
     for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
         p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
-    p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers"); p.set_defaults(fn=cmd_stills)
+    p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers")
+    p.add_argument("--shape", choices=["wide", "vertical", "square"]); p.set_defaults(fn=cmd_stills)
+    p = sub.add_parser("export"); p.add_argument("story"); p.add_argument("platform", help="youtube, shorts, reel or instagram")
+    p.add_argument("--draft", action="store_true", help="quick low-resolution version"); p.add_argument("--reuse", action="store_true")
+    p.set_defaults(fn=cmd_export)
     p = sub.add_parser("studio"); p.add_argument("--port", type=int, default=8765); p.set_defaults(fn=cmd_studio)
     a = ap.parse_args(); a.fn(a)
 

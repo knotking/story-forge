@@ -51,6 +51,10 @@
   .castcard .fields { display:grid; grid-template-columns:1fr 1fr; gap:6px; align-content:start; } .castcard label { font-size:11px; color:var(--dim); display:flex; flex-direction:column; gap:2px; }
   .castcard .swatches { grid-column:1/-1; display:flex; gap:8px; flex-wrap:wrap; } .castcard .swatches label { flex-direction:row; align-items:center; gap:4px; }
   .castcard input[type=color] { width:30px; height:24px; padding:0; border:1px solid var(--line); background:none; } .castcard input[type=range] { padding:0; accent-color:var(--accent); }
+  .sharecard { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .sharecard h3 { margin:0; font-size:14px; display:flex; justify-content:space-between; gap:8px; } .sharecard h3 span { font-weight:400; color:var(--dim); font-size:12px; }
+  .sharecard textarea { min-height:70px; font-size:12px; } .sharecard a { color:var(--accent); } .sharecard .warn { color:var(--warn); font-size:12px; }
+  #p-share label.label { display:flex; flex-direction:column; gap:4px; margin:0; }
   .pill.run { background:var(--warn); color:#221a05; } .pill.err { background:#e5484d; color:#fff; } .pill.ok { background:var(--ok); color:#06210f; }
   #toast { color:var(--warn); font-size:12px; min-height:16px; }
   #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; }
@@ -83,7 +87,7 @@
   <pre id="log">Ready.</pre>
 </main>
 <section>
-  <div class="tabs"><button data-t="claude" class="on">Chat</button><button data-t="cast">Characters</button><button data-t="script">Script</button><button data-t="sound">Sound</button><button data-t="code">Code</button></div>
+  <div class="tabs"><button data-t="claude" class="on">Chat</button><button data-t="cast">Characters</button><button data-t="script">Script</button><button data-t="sound">Sound</button><button data-t="share">Share</button><button data-t="code">Code</button></div>
   <div class="pane on" id="p-claude">
     <div id="chat"></div>
     <div id="composer">
@@ -119,6 +123,14 @@
     <p class="hint">Effects: chime, sparkle, pop, blip, whoosh. Times like <code>n3+1.2</code> or <code>end-2</code>. Natural voices come from Piper and synthetic ones from Flite; both run on this computer.</p>
     <button id="bSaveSound" class="primary">Save sound settings</button>
   </div>
+  <div class="pane" id="p-share">
+    <p class="hint">Make the film in each platform's shape, with a caption ready to paste. Posting is still done by you on the platform's own upload page; this app does not post to your accounts.</p>
+    <label class="label">Title<input id="pubTitle"></label>
+    <label class="label">Description<textarea id="pubDesc" style="min-height:60px"></textarea></label>
+    <label class="label">Hashtags (comma separated)<input id="pubTags"></label>
+    <button id="bSavePub">Save caption details</button>
+    <div id="shareList" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
   <div class="pane" id="p-code">
     <p class="hint">Python that runs inside Blender and decides everything you see: set, characters, movement, cameras.</p>
     <textarea id="code" spellcheck="false"></textarea>
@@ -148,7 +160,7 @@ async function open(n, keep) {
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(1) + ' s' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
-  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat();
+  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare();
 }
 let lastWorking = '';
 function drawChat(working) {
@@ -180,7 +192,7 @@ function drawSound() {
   VO = Object.entries(S.cfg.voices || {}).map(([name, v]) => ({name, orig:name, engine:'flite', stretch:1, pitch:1, ...v})); drawVoices();
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
-let VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}};
+let VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}, platforms:{}, shapes:{}};
 function drawCast() {
   const base = `/file/${cur}/cast/`, has = f => (S.portraits || []).includes(f);
   $('castList').innerHTML = CA.map((c, i) => { const kind = META.kinds[c.kind] || {look:{}}, look = {...kind.look, ...(c.look || {})};
@@ -200,6 +212,31 @@ function drawCast() {
     card.querySelectorAll('input[type=color]').forEach(inp => inp.oninput = e => { CA[i].look = {...(CA[i].look || {}), [inp.dataset.k]: e.target.value}; });
   });
 }
+function capFor(k) {
+  const pub = S.cfg.publish || {}, title = pub.title || S.cfg.title || 'Untitled story', lines = S.cfg.lines || [];
+  const desc = pub.description || (lines[0] ? lines[0].text : ''), tags = (pub.tags && pub.tags.length ? pub.tags : ['animation','3danimation','shortfilm','storytime','blender']);
+  const hash = tags.map(t => '#' + t.replace(/^#/, '').replace(/\s+/g, '')).join(' ');
+  return (k === 'youtube' || k === 'shorts') ? `${title.slice(0, 100)}\n\n${desc}\n\n${hash}${k === 'shorts' ? ' #Shorts' : ''}` : `${title}\n\n${desc}\n\n${hash}`;
+}
+function drawShare() {
+  const pub = S.cfg.publish || {};
+  if (!document.querySelector('#p-share :focus')) { $('pubTitle').value = pub.title || S.cfg.title || ''; $('pubDesc').value = pub.description || ''; $('pubTags').value = (pub.tags || []).join(', '); }
+  $('shareList').innerHTML = Object.entries(META.platforms || {}).map(([k, p]) => { const e = (S.exports || {})[k] || {}, sh = META.shapes[p.shape];
+    return `<div class="sharecard" data-k="${k}"><h3>${esc(p.label)}<span>${esc(sh.label)} · ${sh.resolution.join('×')}</span></h3>
+      ${(e.warnings || []).map(w => `<div class="warn">${esc(w)}</div>`).join('')}
+      <textarea readonly aria-label="${esc(p.label)} caption">${esc(capFor(k))}</textarea>
+      <div class="row"><button class="smake">${e.ready ? 'Remake video' : 'Make video'}</button><button class="scopy">Copy caption</button></div>
+      <div class="row" style="font-size:12px">${e.ready ? `<a href="/file/${cur}/${e.file}" download>Download video</a><a href="#" class="swatch">Watch here</a>` : '<span class="hint">No video in this shape yet (a full render takes several minutes).</span>'}
+        <a href="${p.upload}" target="_blank" rel="noopener">Open ${esc(p.label.split(' ')[0])} upload page ↗</a></div></div>`; }).join('');
+  document.querySelectorAll('.sharecard').forEach(c => { const k = c.dataset.k;
+    c.querySelector('.smake').onclick = () => run('export:' + k);
+    c.querySelector('.scopy').onclick = async e => { await navigator.clipboard.writeText(c.querySelector('textarea').value); e.target.textContent = 'Copied'; };
+    const w = c.querySelector('.swatch'); if (w) w.onclick = ev => { ev.preventDefault(); picked = null;
+      $('stage').innerHTML = `<video controls autoplay src="/file/${cur}/${S.exports[k].file}?t=${Date.now()}"></video>`; };
+  });
+}
+$('bSavePub').onclick = () => { S.cfg.publish = {title:$('pubTitle').value.trim(), description:$('pubDesc').value.trim(), tags:$('pubTags').value.split(',').map(t => t.trim()).filter(Boolean)};
+  save('config', {cfg:S.cfg}, 'Caption details saved.'); };
 $('bAddCast').onclick = () => { let n = 1; while (CA.some(c => c.id === 'character' + n)) n++; CA.push({id:'character' + n, name:'Character ' + n, kind:'robot', scale:1, look:{}}); drawCast(); };
 $('bSaveCast').onclick = async () => {
   S.cfg.cast = Object.fromEntries(CA.map(c => [c.id, {kind:c.kind, name:c.name || c.id, scale:c.scale || 1, ...(Object.keys(c.look || {}).length ? {look:c.look} : {})}]));
