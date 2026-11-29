@@ -1,0 +1,78 @@
+"""Characters: Pip the little robot, Rosie the baker, and floating hearts."""
+from .kit import *
+
+WHITE = mat("White", (0.92, 0.92, 0.9), 0, 0.5)
+ROBO_W = mat("Robot_White", (0.92, 0.93, 0.95), 0.1, 0.3)
+ROBO_T = mat("Robot_Teal", (0.05, 0.6, 0.75), 0.2, 0.35)
+ROBO_D = mat("Robot_Dark", (0.03, 0.03, 0.04), 0.3, 0.3)
+EYE = mat("Robot_Eye", (0.3, 0.95, 1.0), 0, 0.2, 9)
+ANT = mat("Robot_Antenna", (1.0, 0.7, 0.1), 0, 0.3, 6)
+SKINM = mat("Rosie_Skin", (0.88, 0.60, 0.46), 0, 0.5)
+HAIR = mat("Rosie_Hair", (0.25, 0.10, 0.04), 0, 0.5)
+DRESS = mat("Rosie_Dress", (0.95, 0.35, 0.50), 0, 0.6)
+CHEEK = mat("Rosie_Cheek", (0.95, 0.40, 0.42), 0, 0.6)
+HEART = mat("Heart", (1.0, 0.15, 0.35), 0, 0.4, 3)
+
+
+def build_pip():
+    root = empty("Pip"); mats = [ROBO_W, ROBO_T, ROBO_D, EYE, ANT]
+    bm = bmesh.new()
+    rbox(bm, (-0.2, 0.2), (-0.17, 0.17), (0.16, 0.54), 0, 0.07)
+    rbox(bm, (-0.12, 0.12), (-0.185, -0.15), (0.26, 0.44), 1, 0.012)
+    for sx in (-1, 1):
+        add_cyl(bm, (sx * 0.235, 0, 0.13), 0.13, 0.08, seg=28, rot=Euler((0, math.radians(90), 0)), mi=2)
+        add_cyl(bm, (sx * 0.28, 0, 0.13), 0.06, 0.02, seg=16, rot=Euler((0, math.radians(90), 0)), mi=1)
+    add_cyl(bm, (0, 0, 0.56), 0.06, 0.06, seg=16, mi=2)
+    body = obj("Pip_Body", bm, mats, parent=root)
+    bm = bmesh.new()                                   # head, origin at the neck
+    rbox(bm, (-0.24, 0.24), (-0.19, 0.19), (0.03, 0.34), 0, 0.08)
+    rbox(bm, (-0.19, 0.19), (-0.205, -0.17), (0.08, 0.29), 2, 0.012)
+    for sx in (-1, 1):
+        add_ball(bm, (sx * 0.085, -0.208, 0.20), (0.045, 0.012, 0.058), mi=3, seg=16)
+        add_ball(bm, (sx * 0.255, 0, 0.18), (0.03, 0.06, 0.06), mi=1, seg=12)
+    add_ball(bm, (0, -0.208, 0.115), (0.04, 0.008, 0.012), mi=3, seg=12)
+    add_cyl(bm, (0, 0, 0.42), 0.012, 0.18, seg=8, mi=2)
+    add_ball(bm, (0, 0, 0.53), (0.04, 0.04, 0.04), mi=4, seg=12)
+    head = obj("Pip_Head", bm, mats, parent=root); head.location = (0, 0, 0.57)
+    arms = {}
+    for sx, n in ((1, "L"), (-1, "R")):
+        bm = bmesh.new()
+        add_cyl(bm, (0, 0, -0.11), 0.028, 0.22, seg=10, mi=2); add_ball(bm, (0, 0, -0.24), (0.05, 0.05, 0.05), mi=1, seg=12)
+        a = obj("Pip_Arm_" + n, bm, mats, parent=root); a.location = (sx * 0.24, 0, 0.44); a.rotation_euler = (math.radians(-25), 0, 0)
+        arms[n] = a
+    return root, head, arms
+
+
+def build_rosie():
+    root = empty("Rosie"); mats = [DRESS, WHITE, SKINM, HAIR, ROBO_D, CHEEK]
+    bm = bmesh.new()
+    add_cyl(bm, (0, 0, 0.50), 0.36, 0.96, r2=0.17, seg=32, mi=0)
+    add_ball(bm, (0, 0, 0.98), (0.19, 0.16, 0.12), mi=0, seg=20)
+    add_ball(bm, (0, -0.11, 0.62), (0.20, 0.16, 0.36), mi=1, seg=20)           # apron
+    add_cyl(bm, (0, 0, 1.08), 0.06, 0.1, seg=12, mi=2)
+    add_ball(bm, (0, 0, 1.27), (0.20, 0.20, 0.21), mi=2, seg=28)                # head
+    add_ball(bm, (0, 0.035, 1.30), (0.212, 0.205, 0.215), mi=3, seg=28)         # hair
+    add_ball(bm, (0, 0.2, 1.36), (0.09, 0.09, 0.09), mi=3, seg=14)              # bun
+    for sx in (-1, 1):
+        add_ball(bm, (sx * 0.075, -0.185, 1.29), (0.022, 0.014, 0.032), mi=4, seg=10)
+        add_ball(bm, (sx * 0.125, -0.165, 1.215), (0.035, 0.012, 0.022), mi=5, seg=10)
+    add_ball(bm, (0, -0.196, 1.20), (0.04, 0.01, 0.012), mi=4, seg=10)          # smile
+    add_ball(bm, (0, -0.205, 1.25), (0.018, 0.018, 0.016), mi=2, seg=8)         # nose
+    add_cyl(bm, (0, 0.0, 1.50), 0.16, 0.12, seg=24, mi=1)                       # chef hat band
+    add_ball(bm, (0, 0.0, 1.63), (0.23, 0.23, 0.13), mi=1, seg=20)
+    body = obj("Rosie_Body", bm, mats, True, root)
+    arms = {}
+    for sx, n in ((1, "L"), (-1, "R")):
+        bm = bmesh.new()
+        add_cyl(bm, (0, 0, -0.17), 0.045, 0.34, seg=12, mi=0); add_ball(bm, (0, 0, -0.37), (0.055, 0.055, 0.055), mi=2, seg=12)
+        a = obj("Rosie_Arm_" + n, bm, mats, True, root); a.location = (sx * 0.21, 0, 0.97); a.rotation_euler = (0, math.radians(sx * 12), 0)
+        arms[n] = a
+    return root, arms
+
+
+def heart(name):
+    bm = bmesh.new()
+    add_ball(bm, (-0.045, 0, 0.03), (0.06, 0.035, 0.06), seg=14); add_ball(bm, (0.045, 0, 0.03), (0.06, 0.035, 0.06), seg=14)
+    add_cyl(bm, (0, 0, -0.045), 0.0, 0.13, r2=0.098, seg=16)
+    for v in bm.verts: v.co.y *= 0.6 if abs(v.co.y) > 0.02 else 1
+    return obj(name, bm, HEART, True)

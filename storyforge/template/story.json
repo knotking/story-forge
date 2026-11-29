@@ -1,0 +1,16 @@
+{
+  "title": "My New Story",
+  "fps": 24,
+  "resolution": [1920, 1080],
+  "engine": "BLENDER_EEVEE",
+  "voices": {
+    "narrator": {"engine": "flite", "voice": "rms", "stretch": 1.1},
+    "robot": {"engine": "flite", "voice": "kal16", "pitch": 1.45}
+  },
+  "music": {"engine": "synth", "style": "calm", "volume": 0.22},
+  "sfx": [{"sound": "blip", "at": "hello", "volume": 0.5}],
+  "lines": [
+    {"id": "intro", "voice": "narrator", "gap": 0.8, "text": "Once upon a time, a little robot rolled onto an empty stage."},
+    {"id": "hello", "voice": "robot", "gap": 0.6, "text": "Hello, world!"}
+  ]
+}

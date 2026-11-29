@@ -1,0 +1,187 @@
+"""story-forge studio: a local browser workspace for a story - script, timeline, previews, render, ask Claude.
+
+    python3 -m storyforge studio        then open http://127.0.0.1:8765
+
+Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, render, Claude edits) run one at a time.
+"""
+import json, mimetypes, os, re, shutil, subprocess, sys, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from . import timing
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STORIES = os.path.join(REPO, "stories")
+NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+JOB = {"running": False, "title": "", "log": "", "code": None, "story": ""}
+LOCK = threading.Lock()
+
+
+def sdir(name):
+    if not NAME.match(name) or not os.path.isfile(os.path.join(STORIES, name, "story.json")):
+        raise KeyError(name)
+    return os.path.join(STORIES, name)
+
+
+def load(name):
+    d = sdir(name); b = os.path.join(d, "build"); cfg = json.load(open(os.path.join(d, "story.json")))
+    mpath = os.path.join(b, "audio", "manifest.json"); manifest = json.load(open(mpath)) if os.path.exists(mpath) else []
+    xpath = os.path.join(b, "audio", "mix.json"); mix = json.load(open(xpath)) if os.path.exists(xpath) else {}
+    T, D, END = timing.timeline(manifest, cfg) if manifest else ({}, {}, 0.0)
+    stills = sorted(os.listdir(os.path.join(b, "stills"))) if os.path.isdir(os.path.join(b, "stills")) else []
+    video = os.path.join(b, name + ".mp4")
+    return dict(name=name, cfg=cfg, scene=open(os.path.join(d, "scene.py")).read(), fps=cfg.get("fps", 24),
+                timeline=[dict(id=m["id"], voice=m["voice"], text=m["text"], start=T[m["id"]], seconds=m["seconds"]) for m in manifest],
+                sfx=[dict(name=s["name"], at=s["at"]) for s in mix.get("sfx", [])], music=bool(mix.get("music")), end=END,
+                stills=stills, video=os.path.exists(video), video_mtime=os.path.getmtime(video) if os.path.exists(video) else 0,
+                voices_stale=[l["text"] for l in cfg.get("lines", [])] != [m["text"] for m in manifest])
+
+
+def preview_frames(name):
+    s = load(name); fps = s["fps"]
+    fr = sorted({int(round((l["start"] + l["seconds"] / 2) * fps)) + 1 for l in s["timeline"]} | {1})
+    return ",".join(map(str, fr))
+
+
+def start_job(title, story, steps):
+    with LOCK:
+        if JOB["running"]:
+            return False
+        JOB.update(running=True, title=title, log="", code=None, story=story)
+
+    def work():
+        code = 0
+        for cmd in steps:
+            cmd = cmd() if callable(cmd) else cmd
+            JOB["log"] += f"$ {' '.join(cmd[:6])}{' ...' if len(cmd) > 6 else ''}\n"
+            try:
+                p = subprocess.Popen(cmd, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                for line in p.stdout: JOB["log"] = (JOB["log"] + line)[-20000:]
+                code = p.wait()
+            except FileNotFoundError as e:
+                JOB["log"] += f"{e}\n"; code = 127
+            if code: break
+        JOB.update(running=False, code=code)
+    threading.Thread(target=work, daemon=True).start()
+    return True
+
+
+def sf(*args):
+    return [sys.executable, "-m", "storyforge", *args]
+
+
+def claude_cmd(name, prompt):
+    exe = shutil.which("claude")
+    if not exe:
+        raise FileNotFoundError("the `claude` command (Claude Code) is not installed")
+    brief = (f"You are working in the story-forge repo; read CLAUDE.md first. The story to change is stories/{name} "
+             f"(story.json holds the words, voices, music and sound effects; scene.py holds the pictures). "
+             f"Make this change, then check it with `python3 -m storyforge voices {name}` and "
+             f"`python3 -m storyforge stills {name} <frames>` and look at the stills. Finish with a two-line summary.\n\n"
+             f"Request: {prompt}")
+    return [exe, "-p", brief, "--permission-mode", "acceptEdits",
+            "--allowedTools", "Read,Edit,Write,Glob,Grep,Bash(python3 -m storyforge:*)"]
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, obj, code=200):
+        body = json.dumps(obj).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body)))
+        self.end_headers(); self.wfile.write(body)
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(n) or b"{}")
+
+    def file(self, path):
+        if not os.path.isfile(path):
+            return self.send({"error": "not found"}, 404)
+        size = os.path.getsize(path); start, end = 0, size - 1; rng = self.headers.get("Range")
+        m = re.match(r"bytes=(\d*)-(\d*)", rng or "")
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1): start = int(m.group(1)); end = int(m.group(2)) if m.group(2) else end
+            else: start = max(0, size - int(m.group(2)))
+            end = min(end, size - 1); self.send_response(206); self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(path)[0] or "application/octet-stream")
+        self.send_header("Accept-Ranges", "bytes"); self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Cache-Control", "no-store"); self.end_headers()
+        with open(path, "rb") as f:
+            f.seek(start); left = end - start + 1
+            while left > 0:
+                chunk = f.read(min(1 << 16, left))
+                if not chunk: break
+                try: self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError): return
+                left -= len(chunk)
+
+    def do_GET(self):
+        try:
+            path = self.path.split("?")[0]
+            if path == "/":
+                return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
+            if path == "/api/stories":
+                names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
+                return self.send({"stories": names, "claude": bool(shutil.which("claude"))})
+            if path == "/api/job":
+                return self.send(JOB)
+            m = re.fullmatch(r"/api/story/([^/]+)", path)
+            if m:
+                return self.send(load(m.group(1)))
+            m = re.fullmatch(r"/file/([^/]+)/(.+)", path)
+            if m:
+                base = os.path.realpath(os.path.join(sdir(m.group(1)), "build")); target = os.path.realpath(os.path.join(base, m.group(2)))
+                if not target.startswith(base + os.sep):
+                    return self.send({"error": "forbidden"}, 403)
+                return self.file(target)
+            self.send({"error": "not found"}, 404)
+        except KeyError:
+            self.send({"error": "unknown story"}, 404)
+        except Exception as e:
+            self.send({"error": str(e)}, 500)
+
+    def do_POST(self):
+        try:
+            if self.headers.get("Origin") and not re.match(r"^http://(127\.0\.0\.1|localhost)(:\d+)?$", self.headers["Origin"]):
+                return self.send({"error": "forbidden"}, 403)
+            path = self.path.split("?")[0]; data = self.body()
+            if path == "/api/new":
+                name = data.get("name", "")
+                if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
+                if os.path.exists(os.path.join(STORIES, name)): return self.send({"error": "a story with that name exists"}, 400)
+                shutil.copytree(os.path.join(os.path.dirname(__file__), "template"), os.path.join(STORIES, name))
+                return self.send({"ok": True})
+            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask)", path)
+            if not m:
+                return self.send({"error": "not found"}, 404)
+            name, what = m.group(1), m.group(2); d = sdir(name)
+            if what == "config":
+                json.dump(data["cfg"], open(os.path.join(d, "story.json"), "w"), indent=2); return self.send({"ok": True})
+            if what == "scene":
+                compile(data["scene"], "scene.py", "exec")
+                open(os.path.join(d, "scene.py"), "w").write(data["scene"]); return self.send({"ok": True})
+            if what == "run":
+                steps = {"voices": [sf("voices", name)],
+                         "preview": [sf("voices", name), sf("build", name), lambda: sf("stills", name, preview_frames(name))],
+                         "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
+                if not steps: return self.send({"error": "unknown command"}, 400)
+                return self.send({"ok": start_job(data["cmd"], name, steps)})
+            if what == "ask":
+                if not data.get("prompt", "").strip(): return self.send({"error": "empty request"}, 400)
+                return self.send({"ok": start_job("claude", name, [claude_cmd(name, data["prompt"])])})
+        except KeyError:
+            self.send({"error": "unknown story"}, 404)
+        except SyntaxError as e:
+            self.send({"error": f"scene.py line {e.lineno}: {e.msg}"}, 400)
+        except Exception as e:
+            self.send({"error": str(e)}, 500)
+
+
+def serve(port=8765):
+    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print(f"story-forge studio: http://127.0.0.1:{port}  (Ctrl+C to stop)")
+    try: srv.serve_forever()
+    except KeyboardInterrupt: pass

@@ -1,0 +1,132 @@
+"""story-forge command line.
+
+    python3 -m storyforge doctor                 check Blender and voice engines
+    python3 -m storyforge new <name>             scaffold stories/<name>/
+    python3 -m storyforge voices <story>         synthesize voices, music and sound effects
+    python3 -m storyforge build <story>          build the Blender scene (saved as a .blend)
+    python3 -m storyforge stills <story> 1,240   render preview frames as PNGs
+    python3 -m storyforge render <story>         render the final MP4 with sound
+    python3 -m storyforge make <story>           voices + build + render
+    python3 -m storyforge studio                 open the browser studio (script, timeline, previews)
+
+<story> is a folder name under stories/ or a path to a story folder.
+"""
+import argparse, json, os, shutil, subprocess, sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RUN = os.path.join(REPO, "storyforge", "bl", "run.py")
+
+
+def blender():
+    exe = os.environ.get("STORYFORGE_BLENDER") or shutil.which("blender")
+    if not exe:
+        sys.exit("Blender not found. Install it or set STORYFORGE_BLENDER to the blender executable.")
+    return exe
+
+
+def story_dir(arg):
+    for cand in (arg, os.path.join(REPO, "stories", arg)):
+        if os.path.isfile(os.path.join(cand, "story.json")):
+            return os.path.abspath(cand)
+    sys.exit(f"No story.json found for '{arg}' (looked in ./{arg} and stories/{arg}).")
+
+
+def out(d, *parts):
+    return os.path.join(d, "build", *parts)
+
+
+def name_of(d):
+    return os.path.basename(d.rstrip("/"))
+
+
+def run_blender(args, log):
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    with open(log, "w") as f:
+        code = subprocess.run([blender(), "-b"] + args, stdout=f, stderr=subprocess.STDOUT).returncode
+    lines = open(log, errors="replace").read().splitlines()
+    for l in lines:
+        if "[storyforge]" in l: print(l.split("|")[-1].strip() if "|" in l else l)
+    errors = [l for l in lines if "Traceback" in l or l.startswith("Error") or "Error:" in l]
+    if code or errors:
+        print("\n".join(lines[-25:])); sys.exit(f"Blender failed (log: {log})")
+
+
+def cmd_doctor(_):
+    exe = os.environ.get("STORYFORGE_BLENDER") or shutil.which("blender")
+    v = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.splitlines()[0] if exe else "NOT FOUND"
+    print("blender:", v)
+    try:
+        from . import tts; tts.Flite(); print("voice engine flite: ok")
+    except Exception as e:
+        print("voice engine flite: unavailable -", e)
+    print("voice engine piper:", "ok" if shutil.which("piper") else "not installed (optional, more natural voices)")
+
+
+def cmd_new(a):
+    d = os.path.join(REPO, "stories", a.name)
+    if os.path.exists(d): sys.exit(f"{d} already exists")
+    shutil.copytree(os.path.join(REPO, "storyforge", "template"), d)
+    print("created", d, "- edit story.json (the words) and scene.py (the pictures)")
+
+
+def cmd_voices(a):
+    from . import tts
+    d = story_dir(a.story); cfg = json.load(open(os.path.join(d, "story.json")))
+    from . import music, timing
+    m = tts.make_voices(cfg, out(d, "audio")) if cfg.get("lines") else []
+    for l in m: print(f"  {l['id']:>6} {l['voice']:<10} {l['seconds']:5.1f}s  {l['text'][:60]}")
+    T, D, END = timing.timeline(m, cfg)
+    mix = {"music": music.make_music(cfg.get("music"), END, out(d, "audio")),
+           "sfx": music.make_sfx(cfg.get("sfx"), out(d, "audio"), lambda e: timing.at(e, T, D, END))}
+    json.dump(mix, open(out(d, "audio", "mix.json"), "w"), indent=1)
+    open(out(d, name_of(d) + ".srt"), "w").write(timing.srt(m, T))
+    print(f"{len(m)} voice lines ({sum(l['seconds'] for l in m):.1f}s), music: {'yes' if mix['music'] else 'no'}, "
+          f"sound effects: {len(mix['sfx'])}, film length {END:.1f}s -> {out(d, 'audio')}")
+
+
+def cmd_build(a):
+    d = story_dir(a.story)
+    if not os.path.exists(out(d, "audio", "manifest.json")): cmd_voices(a)
+    run_blender(["--python", RUN, "--", "build", d], out(d, "build.log"))
+    print("scene saved:", out(d, name_of(d) + ".blend"))
+
+
+def cmd_stills(a):
+    d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
+    if not os.path.exists(blend): cmd_build(a)
+    run_blender([blend, "--python", RUN, "--", "stills", d, a.frames], out(d, "stills.log"))
+
+
+def cmd_render(a):
+    d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
+    if not os.path.exists(blend): cmd_build(a)
+    video = out(d, name_of(d) + ".mp4")
+    if os.path.exists(video): os.remove(video)
+    run_blender([blend, "-S", name_of(d), "-a"], out(d, "render.log"))
+    if not os.path.exists(video): sys.exit("render finished but no video was written - see build/render.log")
+    print(f"video: {video} ({os.path.getsize(video) / 1e6:.1f} MB)")
+
+
+def cmd_make(a):
+    cmd_voices(a); cmd_build(a); cmd_render(a)
+
+
+def cmd_studio(a):
+    from . import studio
+    studio.serve(a.port)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="storyforge", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
+    p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
+    for name, fn in (("voices", cmd_voices), ("build", cmd_build), ("render", cmd_render), ("make", cmd_make)):
+        p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
+    p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers"); p.set_defaults(fn=cmd_stills)
+    p = sub.add_parser("studio"); p.add_argument("--port", type=int, default=8765); p.set_defaults(fn=cmd_studio)
+    a = ap.parse_args(); a.fn(a)
+
+
+if __name__ == "__main__":
+    main()
