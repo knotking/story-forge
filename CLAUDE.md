@@ -38,8 +38,8 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
 - Offline Flite voices: `rms` (man), `slt` (woman), `awb` (Scottish man), `kal16` (robotic). Shape a character with
   `stretch` (above 1 is slower) and `pitch` (above 1 is higher): a child is `slt` at pitch 1.3, a giant is `rms` at
   pitch 0.72 and stretch 1.2. Ready-made presets are in `storyforge/tts.py` (`PRESETS`).
-- Piper voices (`{"engine": "piper", "voice": "en_GB-alan-medium"}`) sound natural but only work once the `piper`
-  command is installed; check with `python3 -m storyforge doctor` before using one.
+- Piper voices (`{"engine": "piper", "voice": "en_GB-alan-medium"}`) sound natural and are the default choice when
+  installed; `python3 -m storyforge doctor` lists the ones available. `stretch` and `pitch` work on them too.
 - Nobody can hear the result from the command line: say so, and tell the person to press Listen or play the preview.
 
 ## Rules

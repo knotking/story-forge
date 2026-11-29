@@ -60,7 +60,10 @@ def cmd_doctor(_):
         from . import tts; tts.Flite(); print("voice engine flite: ok")
     except Exception as e:
         print("voice engine flite: unavailable -", e)
-    print("voice engine piper:", "ok" if shutil.which("piper") else "not installed (optional, more natural voices)")
+    from . import tts as _t
+    pv = _t.piper_voices()
+    print("voice engine piper:", f"ok, {len(pv)} voices: {', '.join(pv)}" if pv else
+          ("installed, but no voices downloaded" if shutil.which("piper") else "not installed (optional, natural voices)"))
 
 
 def cmd_new(a):

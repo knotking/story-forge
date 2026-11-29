@@ -20,6 +20,23 @@ PRESETS = {
     "Tiny creature": {"engine": "flite", "voice": "slt", "stretch": 0.9, "pitch": 1.65},
     "Deep robot": {"engine": "flite", "voice": "kal16", "stretch": 1.1, "pitch": 0.8},
 }
+# Natural voices (need the `piper` command and the named voice downloaded).
+PIPER_PRESETS = {
+    "Storyteller, British man (natural)": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.08, "pitch": 1.0},
+    "British woman (natural)": {"engine": "piper", "voice": "en_GB-jenny_dioco-medium", "stretch": 1.0, "pitch": 1.0},
+    "American woman (natural)": {"engine": "piper", "voice": "en_US-amy-medium", "stretch": 1.0, "pitch": 1.0},
+    "American man (natural)": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.0, "pitch": 1.0},
+    "Clear American voice (natural)": {"engine": "piper", "voice": "en_US-lessac-medium", "stretch": 1.0, "pitch": 1.0},
+    "Northern English man (natural)": {"engine": "piper", "voice": "en_GB-northern_english_male-medium", "stretch": 1.0, "pitch": 1.0},
+    "Child (natural)": {"engine": "piper", "voice": "en_US-amy-medium", "stretch": 0.95, "pitch": 1.28},
+    "Little robot (natural)": {"engine": "piper", "voice": "en_US-lessac-medium", "stretch": 0.95, "pitch": 1.4},
+    "Giant (natural)": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.15, "pitch": 0.74},
+}
+
+
+def presets():
+    have = set(piper_voices())
+    return {**{k: v for k, v in PIPER_PRESETS.items() if v["voice"] in have}, **PRESETS}
 _flite = None
 
 
@@ -67,12 +84,37 @@ class Flite:
                 w.setnchannels(p.nchannels); w.setsampwidth(p.sampwidth); w.setframerate(int(p.framerate * pitch)); w.writeframes(data)
 
 
-def piper_say(text, path, voice, data_dir=None, **_):
+PIPER_DIR = os.environ.get("STORYFORGE_PIPER_VOICES") or os.path.expanduser("~/.local/share/storyforge/piper-voices")
+
+
+def piper_voices():
+    """Names of the Piper voices downloaded on this machine."""
+    if not shutil.which("piper") or not os.path.isdir(PIPER_DIR):
+        return []
+    return sorted(f[:-5] for f in os.listdir(PIPER_DIR) if f.endswith(".onnx") and os.path.exists(os.path.join(PIPER_DIR, f + ".json")))
+
+
+def repitch(path, pitch):
+    """Raise or lower a recording's pitch by changing its playback rate."""
+    with wave.open(path, "rb") as w:
+        p = w.getparams(); data = w.readframes(p.nframes)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(p.nchannels); w.setsampwidth(p.sampwidth); w.setframerate(int(p.framerate * pitch)); w.writeframes(data)
+
+
+def piper_say(text, path, voice, stretch=1.0, pitch=1.0, data_dir=None, **_):
     exe = shutil.which("piper")
     if not exe:
         raise RuntimeError("voice engine 'piper' requested but the `piper` command is not installed")
-    cmd = [exe, "-m", voice, "-f", path] + (["--data-dir", data_dir] if data_dir else [])
-    subprocess.run(cmd, input=text.encode(), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    data_dir = data_dir or PIPER_DIR
+    if not os.path.exists(os.path.join(data_dir, voice + ".onnx")):
+        raise RuntimeError(f"Piper voice {voice!r} is not downloaded (looked in {data_dir}); installed: {', '.join(piper_voices()) or 'none'}")
+    cmd = [exe, "-m", voice, "--data-dir", data_dir, "-f", path, "--length-scale", f"{stretch * pitch:.3f}"]
+    r = subprocess.run(cmd, input=text.encode(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if r.returncode or not os.path.exists(path):
+        raise RuntimeError("piper failed: " + r.stdout.decode(errors="replace")[-300:])
+    if pitch != 1.0:
+        repitch(path, pitch)
 
 
 def seconds(path):

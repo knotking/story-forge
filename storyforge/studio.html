@@ -104,7 +104,7 @@
     <audio id="player"></audio>
     <div class="label">Sound effects (JSON)</div>
     <textarea id="sfx" style="min-height:110px;font:12px ui-monospace,monospace"></textarea>
-    <p class="hint">Effects: chime, sparkle, pop, blip, whoosh. Times like <code>n3+1.2</code> or <code>end-2</code>. The built-in voices are offline and sound synthetic; natural <b>piper</b> voices appear here once Piper is installed.</p>
+    <p class="hint">Effects: chime, sparkle, pop, blip, whoosh. Times like <code>n3+1.2</code> or <code>end-2</code>. Natural voices come from Piper and synthetic ones from Flite; both run on this computer.</p>
     <button id="bSaveSound" class="primary">Save sound settings</button>
   </div>
   <div class="pane" id="p-code">
@@ -167,22 +167,21 @@ function drawSound() {
   $('sfx').value = JSON.stringify(S.cfg.sfx || [], null, 1);
   VO = Object.entries(S.cfg.voices || {}).map(([name, v]) => ({name, orig:name, engine:'flite', stretch:1, pitch:1, ...v})); drawVoices();
 }
-let VO = [], META = {presets:{}, flite_voices:[], piper:false};
+let VO = [], META = {presets:{}, flite_voices:[], piper_voices:[]};
 function drawVoices() {
   $('voiceList').innerHTML = VO.map((v, i) => `<div class="voicecard" data-i="${i}">
     <label>Name<input class="vname" value="${esc(v.name)}"></label>
     <label>Start from<select class="vpreset"><option value="">Choose…</option>${Object.keys(META.presets).map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
     <button class="vdel" title="Remove voice" aria-label="Remove voice">×</button>
-    <label>Engine<select class="vengine"><option ${v.engine==='flite'?'selected':''}>flite</option><option ${v.engine==='piper'?'selected':''} ${META.piper?'':'disabled'}>piper</option></select></label>
-    <label>Base voice${v.engine === 'piper' ? `<input class="vvoice" value="${esc(v.voice || '')}" placeholder="en_GB-alan-medium">`
-      : `<select class="vvoice">${META.flite_voices.map(f => `<option ${f===v.voice?'selected':''}>${f}</option>`).join('')}</select>`}</label><span></span>
-    <label>Speed <input class="vstretch" type="range" min="0.7" max="1.5" step="0.01" value="${(2.2 - (v.stretch || 1)).toFixed(2)}" ${v.engine==='piper'?'disabled':''}></label>
-    <label>Pitch <input class="vpitch" type="range" min="0.6" max="1.8" step="0.01" value="${v.pitch || 1}" ${v.engine==='piper'?'disabled':''}></label><span></span>
+    <label>Engine<select class="vengine"><option value="piper" ${v.engine==='piper'?'selected':''} ${META.piper_voices.length?'':'disabled'}>Natural (Piper)</option><option value="flite" ${v.engine==='flite'?'selected':''}>Synthetic (Flite)</option></select></label>
+    <label>Base voice<select class="vvoice">${(v.engine === 'piper' ? META.piper_voices : META.flite_voices).map(f => `<option ${f===v.voice?'selected':''}>${esc(f)}</option>`).join('')}</select></label><span></span>
+    <label>Speed <input class="vstretch" type="range" min="0.7" max="1.5" step="0.01" value="${(2.2 - (v.stretch || 1)).toFixed(2)}"></label>
+    <label>Pitch <input class="vpitch" type="range" min="0.6" max="1.8" step="0.01" value="${v.pitch || 1}"></label><span></span>
     <button class="vplay wide">▶ Listen</button></div>`).join('');
   document.querySelectorAll('.voicecard').forEach(c => { const i = +c.dataset.i, q = s => c.querySelector(s);
     q('.vname').oninput = e => VO[i].name = e.target.value.trim();
     q('.vpreset').onchange = e => { if (e.target.value) { Object.assign(VO[i], {stretch:1, pitch:1}, META.presets[e.target.value]); drawVoices(); } };
-    q('.vengine').onchange = e => { VO[i].engine = e.target.value; VO[i].voice = e.target.value === 'flite' ? 'rms' : ''; drawVoices(); };
+    q('.vengine').onchange = e => { VO[i].engine = e.target.value; VO[i].voice = e.target.value === 'flite' ? 'rms' : (META.piper_voices[0] || ''); drawVoices(); };
     q('.vvoice').onchange = e => VO[i].voice = e.target.value.trim();
     q('.vstretch').oninput = e => VO[i].stretch = +(2.2 - e.target.value).toFixed(2);
     q('.vpitch').oninput = e => VO[i].pitch = +e.target.value;
@@ -192,8 +191,9 @@ function drawVoices() {
       if (r.error) { $('log').textContent = 'Could not make a sample: ' + r.error; return; } $('player').src = r.url; $('player').play(); };
   });
 }
-const voiceCfg = v => v.engine === 'piper' ? {engine:'piper', voice:v.voice} : {engine:'flite', voice:v.voice || 'rms', stretch:v.stretch || 1, pitch:v.pitch || 1};
-$('bAddVoice').onclick = () => { VO.push({name:'voice' + (VO.length + 1), orig:null, engine:'flite', voice:'slt', stretch:1.05, pitch:1}); drawVoices(); };
+const voiceCfg = v => ({engine:v.engine === 'piper' ? 'piper' : 'flite', voice:v.voice || 'rms', stretch:v.stretch || 1, pitch:v.pitch || 1});
+$('bAddVoice').onclick = () => { const p = META.piper_voices[0];
+  VO.push({name:'voice' + (VO.length + 1), orig:null, engine:p ? 'piper' : 'flite', voice:p || 'slt', stretch:1, pitch:1}); drawVoices(); };
 function drawStage() {
   const base = `/file/${cur}/`;
   $('strip').innerHTML = S.stills.map(f => `<img src="${base}stills/${f}?t=${Date.now()}" data-f="${f}" alt="frame ${parseInt(f.slice(6))}" class="${f===picked?'on':''}">`).join('') ;

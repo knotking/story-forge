@@ -150,7 +150,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "claude": bool(shutil.which("claude")), "presets": tts.PRESETS,
+                return self.send({"stories": names, "claude": bool(shutil.which("claude")), "presets": tts.presets(), "piper_voices": tts.piper_voices(),
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/job":
                 return self.send(JOB)

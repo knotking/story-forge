@@ -57,7 +57,7 @@ browser's speech recognition (Chrome or Edge), which sends microphone audio to t
 | Part | Engine | Notes |
 |---|---|---|
 | Voice | `flite` | Offline, already on most Linux desktops; sounds synthetic. Voices `rms`, `slt`, `awb`, `kal16` |
-| Voice | `piper` | Natural neural voices, offline. Used when the `piper` command is installed. **Not yet tested here.** |
+| Voice | `piper` | Natural neural voices, offline. Needs the `piper` command (`uv tool install piper-tts`) and voices downloaded to `~/.local/share/storyforge/piper-voices` |
 | Music | `synth` | Built-in synthesizer, styles `music_box`, `calm`, `adventure`; any key and tempo |
 | Music | `file` | Any audio file you have the rights to |
 | Sound effects | built-in | `chime`, `sparkle`, `pop`, `blip`, `whoosh`, or a file |
@@ -117,6 +117,6 @@ stories/pip_and_the_cookie_shop/   the example: a robot, a baker and a cookie (4
 
 Version 0.1. Tested on Linux with Blender 5.3: the example story builds, previews and renders with
 voices; the `synth` music, sound effects and subtitles are generated and mixed in; studio chat was tested
-with one real request end to end. Dictation and the Piper and imported-model engines are untested. Character motion is
+with one real request end to end. Dictation and the imported-model engine are untested. Character motion is
 object-level (slide, turn, hop, wave), not skeletal animation. The hero figures are fan-made
 likenesses of Marvel characters and are here for private experimentation only.

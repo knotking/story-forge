@@ -5,11 +5,11 @@
   "engine": "BLENDER_EEVEE",
   "tail": 1.6,
   "voices": {
-    "narrator": {"engine": "flite", "voice": "rms", "stretch": 1.12},
-    "rosie": {"engine": "flite", "voice": "slt", "stretch": 1.05},
-    "pip": {"engine": "flite", "voice": "kal16", "pitch": 1.45}
+    "narrator": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.08, "pitch": 1.0},
+    "rosie": {"engine": "piper", "voice": "en_GB-jenny_dioco-medium", "stretch": 1.0, "pitch": 1.0},
+    "pip": {"engine": "piper", "voice": "en_US-lessac-medium", "stretch": 0.95, "pitch": 1.4}
   },
-  "volume": {"narrator": 1.6, "rosie": 1.9, "pip": 1.9},
+  "volume": {"narrator": 1.3, "rosie": 1.4, "pip": 1.4},
   "music": {"engine": "synth", "style": "music_box", "key": "C", "volume": 0.22},
   "sfx": [
     {"sound": "chime", "at": "n4+2.4", "volume": 0.5},
