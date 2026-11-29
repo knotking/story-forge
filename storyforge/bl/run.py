@@ -68,11 +68,20 @@ def apply_shape(scene, shape):
         if o.type == 'CAMERA': o.data.lens *= sh["lens"]
 
 
+def relay_subtitles(p, scene):
+    """Lay the burned-in subtitles out again after the picture shape has changed."""
+    from storyforge.bl import kit
+    cfg = json.load(open(p["cfg"]))
+    if cfg.get("subtitles") and os.path.exists(p["manifest"]):
+        kit.use(scene, cfg.get("fps", 24)); kit.add_subtitles(kit.Story(scene, cfg, json.load(open(p["manifest"])), p["dir"]))
+
+
 def render_export(story_dir, shape, percent=100):
     """The film in a platform's shape: build/export/<story>_<shape>.mp4"""
     from storyforge.bl import kit
     p = paths(story_dir); scene = bpy.data.scenes[p["name"]]; out = os.path.join(p["build"], "export"); os.makedirs(out, exist_ok=True)
     apply_shape(scene, shape); scene.render.resolution_percentage = percent
+    relay_subtitles(p, scene)
     if percent < 100:
         try: scene.eevee.taa_render_samples = 4
         except Exception: pass
@@ -87,7 +96,7 @@ def render_stills(story_dir, frames, shape=None):
     from storyforge.bl import kit
     p = paths(story_dir); scene = bpy.data.scenes[p["name"]]
     if shape:
-        apply_shape(scene, shape); p["stills"] = os.path.join(p["build"], "stills_" + shape)
+        apply_shape(scene, shape); relay_subtitles(p, scene); p["stills"] = os.path.join(p["build"], "stills_" + shape)
     os.makedirs(p["stills"], exist_ok=True)
     scene.render.resolution_percentage = 50
     for f in frames:
@@ -136,6 +145,23 @@ def render_cast(story_dir):
         for o in new: bpy.data.objects.remove(o, do_unlink=True)
 
 
+def export_model(story_dir, frame=None):
+    """The set and characters as one 3D file (build/<story>.glb) for the studio's 3D view."""
+    p = paths(story_dir); scene = bpy.data.scenes[p["name"]]; scene.frame_set(frame or max(1, scene.frame_end // 2))
+    from storyforge.bl import kit
+    kit.use(scene); floor_mat = None
+    for o in list(scene.collection.all_objects):
+        if o.name.startswith("Sub_"): o.hide_viewport = True
+        elif o.type == 'MESH' and max(o.dimensions) > 25:      # endless ground, star domes: they would dwarf the set in the viewer
+            if abs(o.location.z) < 1 and o.dimensions.z < 1 and floor_mat is None and o.data.materials: floor_mat = o.data.materials[0]
+            o.hide_viewport = True
+    if floor_mat: kit.box("Viewer_Floor", (-11, 11), (-8, 9), (-0.12, -0.01), floor_mat)
+    path = os.path.join(p["build"], p["name"] + ".glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_animations=False, export_apply=True, export_cameras=False,
+                              export_lights=False, use_visible=True, export_yup=True)
+    print("[storyforge] model", path, f"{os.path.getsize(path) / 1e6:.1f} MB")
+
+
 def render_draft(story_dir, percent=25, samples=4):
     """A quick low-resolution video with the full sound mix, for checking motion and timing."""
     from storyforge.bl import kit
@@ -156,6 +182,8 @@ if __name__ == "__main__":
         bpy.ops.wm.save_as_mainfile(filepath=paths(argv[1])["blend"])
     elif argv and argv[0] == "cast":
         render_cast(argv[1])
+    elif argv and argv[0] == "model":
+        export_model(argv[1], int(argv[2]) if len(argv) > 2 else None)
     elif argv and argv[0] == "draft":
         render_draft(argv[1])
     elif argv and argv[0] == "stills":

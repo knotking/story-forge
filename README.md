@@ -46,6 +46,8 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `render <story>` | Render the final MP4 with the full sound mix |
 | `make <story>` | `voices` + `build` + `render` |
 | `export <story> reel` | The film in a platform's shape (`youtube`, `shorts`, `reel`, `instagram`) plus a caption file |
+| `model <story>` | Export the set and characters as one 3D file for the studio's 3D view |
+| `launcher` | Add story-forge to the desktop's application menu (Linux) |
 | `studio` | Browser workspace: chat or dictate changes, playable preview, timeline, voice editor |
 
 Everything a story produces goes in `stories/<story>/build/` (not committed).
@@ -54,11 +56,14 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 
 `python3 -m storyforge studio`, then open http://127.0.0.1:8765 (it only listens on this computer).
 
-- **Chat** (left) is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
+- **Chat** (right) is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
   Rosie a deeper voice"). Pick which agent does the work: Claude Code, Codex or Gemini. It edits the story and
   replies in plain words while you watch its steps; the preview then rebuilds by itself. Every change can be
   undone, and Before / after shows frames side by side. Click a timeline line, a frame or a character to point at it.
-- **Stories** (right) lists your stories and creates a new one from a single sentence.
+- **Stories** (left) lists your stories and creates a new one from a single sentence.
+- **Top-right buttons** do the common things in one click: New story, Undo, 3D view, Before / after, Play,
+  Rebuild preview, Share, Render video. 3D view lets you orbit the set (it loads a viewer script from unpkg.com).
+- **Subtitles** can be burned into the picture (Sound tab); they re-flow for vertical and square versions.
 - **Usage** shows time, tokens and cost per agent and per request, as reported by each agent's tool.
 - **Colours** switches the app between dark, midnight, warm and light, with six highlight colours.
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
@@ -143,8 +148,9 @@ stories/luna_and_the_lost_kitten/  example with acting: a girl and a kitten in t
 ## Status
 
 Version 0.1. Tested on Linux with Blender 5.3: the example story builds, previews and renders with
-voices; the `synth` music, sound effects and subtitles are generated and mixed in; studio chat was tested
-with one real request end to end. Dictation and the imported-model engine are untested. People and the cat are jointed
+voices; the `synth` music, sound effects and subtitles are generated and mixed in; studio chat was tested with
+real requests through Claude Code, including writing a whole new story from one sentence. Codex and Gemini are wired
+into the same agent layer but were not signed in on the development machine, so their output has not been seen. Dictation and the imported-model engine are untested. People and the cat are jointed
 puppets with walk cycles, gestures, lip movement driven by the voice, blinking and expressions; it is not
 motion-capture quality, and the bedroom and space sets have been checked with one test frame each, not used in a full story. The hero figures are fan-made
 likenesses of Marvel characters and are here for private experimentation only.

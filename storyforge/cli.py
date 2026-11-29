@@ -11,6 +11,8 @@
     python3 -m storyforge render <story>         render the final MP4 with sound
     python3 -m storyforge make <story>           voices + build + render
     python3 -m storyforge export <story> reel    the film shaped for a platform (youtube, shorts, reel, instagram) + caption
+    python3 -m storyforge model <story>          export the set as a 3D file for the studio's 3D view
+    python3 -m storyforge launcher               add story-forge to the desktop's application menu
     python3 -m storyforge studio                 open the browser studio (script, timeline, previews)
 
 <story> is a folder name under stories/ or a path to a story folder.
@@ -177,6 +179,22 @@ def cmd_draft(a):
     print(f"draft video: {video}")
 
 
+def cmd_model(a):
+    d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
+    if not os.path.exists(blend): cmd_build(a)
+    run_blender([blend, "--python", RUN, "--", "model", d], out(d, "model.log"))
+
+
+def cmd_launcher(a):
+    """Add story-forge to the desktop's application menu (Linux)."""
+    apps = os.path.expanduser("~/.local/share/applications"); os.makedirs(apps, exist_ok=True)
+    runner = f"uv run --project {REPO} storyforge studio" if shutil.which("uv") else f"{sys.executable} -m storyforge studio"
+    path = os.path.join(apps, "story-forge.desktop")
+    open(path, "w").write("[Desktop Entry]\nType=Application\nName=story-forge\nComment=Make narrated 3D animated stories by chatting\n"
+                          f"Exec=sh -c 'cd {REPO} && {runner}'\nPath={REPO}\nTerminal=false\nCategories=AudioVideo;Graphics;\nIcon=applications-multimedia\n")
+    print("added to the application menu:", path, "\nOpening it starts the studio and shows it in your browser. To remove it, delete that file.")
+
+
 def cmd_render(a):
     d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
     if not os.path.exists(blend): cmd_build(a)
@@ -203,9 +221,10 @@ def main():
     ap = argparse.ArgumentParser(prog="storyforge", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
+    sub.add_parser("launcher").set_defaults(fn=cmd_launcher)
     p = sub.add_parser("setup"); p.add_argument("--check", action="store_true", help="only report, install nothing"); p.set_defaults(fn=cmd_setup)
     p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
-    for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
+    for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("model", cmd_model), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
         p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
     p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers")
     p.add_argument("--shape", choices=["wide", "vertical", "square"]); p.set_defaults(fn=cmd_stills)

@@ -267,10 +267,48 @@ def finish(story, video_path):
     try: scene.eevee.shadow_pool_size = '1024'          # more shadow memory than the default, for busy sets
     except Exception: pass
     for a in story.actors: a.finalize(story.END)
+    if story.cfg.get("subtitles"): add_subtitles(story)
     video_output(scene, video_path)
     if scene.camera is None:
         scene.camera = next((o for o in scene.collection.all_objects if o.type == 'CAMERA'), None)
     scene.frame_set(1)
+
+
+def add_subtitles(story, max_chars=None):
+    """Burn the spoken lines into the picture: text fixed to the bottom of whichever camera is live.
+
+    Safe to call again after the picture shape changes; it removes and re-lays the subtitles."""
+    scene = story.scene; r = scene.render; portrait = r.resolution_y > r.resolution_x
+    for o in [o for o in scene.collection.all_objects if o.name.startswith("Sub_")]: bpy.data.objects.remove(o, do_unlink=True)
+    max_chars = max_chars or (22 if portrait else 44)
+    marks = sorted(((m.frame, m.camera) for m in scene.timeline_markers if m.camera), key=lambda x: x[0]) or [(1, scene.camera)]
+    white = mat("Subtitle_Text", (1, 1, 1), 0, 1, 1.6); dark = mat("Subtitle_Box", (0, 0, 0), 0, 1, 0, 0.6); k = 0
+    for line in story.lines:
+        chunks = []; cur = ""
+        for w in line["text"].split():
+            if cur and len(cur) + 1 + len(w) > max_chars: chunks.append(cur); cur = w
+            else: cur = (cur + " " + w).strip()
+        chunks.append(cur); total = sum(len(c) for c in chunks) or 1; t = story.T[line["id"]]
+        for c in chunks:
+            d = story.D[line["id"]] * len(c) / total; f0, f1 = F(t), F(t + d) + 1; t += d
+            for i, (mf, cam) in enumerate(marks):
+                a = max(f0, mf if i else 1); b = min(f1, marks[i + 1][0] if i + 1 < len(marks) else scene.frame_end + 1)
+                if a >= b or cam is None: continue
+                dist = 0.6; cd = cam.data
+                if portrait: h = cd.sensor_width / cd.lens * dist; w_ = h * r.resolution_x / r.resolution_y
+                else: w_ = cd.sensor_width / cd.lens * dist; h = w_ * r.resolution_y / r.resolution_x
+                size = w_ * (0.058 if portrait else 0.03)
+                cu = bpy.data.curves.new("Sub", 'FONT'); cu.body = c; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.size = size; cu.materials.append(white)
+                txt = link(bpy.data.objects.new(f"Sub_{k:03d}", cu)); txt.parent = cam; txt.location = (0, -h * 0.37, -dist)
+                bm = bmesh.new(); add_box(bm, (-len(c) * size * 0.29 - size * 0.5, len(c) * size * 0.29 + size * 0.5), (-size * 0.85, size * 0.85), (-0.0005, 0))
+                box_ = obj(f"Sub_{k:03d}_Box", bm, dark, parent=cam); box_.location = (0, -h * 0.37, -dist - 0.002); k += 1
+                for o in (txt, box_):
+                    try: o.visible_shadow = False
+                    except Exception: pass
+                    for frame, hidden in ((max(1, a - 1), a > 1), (a, False), (b, True)):
+                        o.hide_render = hidden; o.hide_viewport = hidden
+                        o.keyframe_insert("hide_render", frame=frame); o.keyframe_insert("hide_viewport", frame=frame)
+    return k
 
 
 def video_output(scene, path):

@@ -14,9 +14,9 @@
   [data-accent=pink] { --accent:#f0609e; --on:#2b0616; } [data-accent=purple] { --accent:#9d7bff; --on:#150a33; } [data-accent=gold] { --accent:#e9b12c; --on:#241a02; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; height:100vh; display:grid;
-         grid-template-columns:minmax(300px,390px) minmax(0,1fr) minmax(320px,410px); grid-template-rows:52px minmax(0,1fr); }
-  header { grid-column:1/-1; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--panel); }
-  header h1 { font-size:16px; margin:0 12px 0 0; } header h1 span { color:var(--accent); }
+         grid-template-columns:minmax(320px,410px) minmax(0,1fr) minmax(300px,390px); grid-template-rows:52px minmax(0,1fr); }
+  header { order:-1; grid-column:1/-1; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:16px; margin:0 12px 0 0; } header button { white-space:nowrap; } header h1 span { color:var(--accent); }
   #title { color:var(--dim); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   button { background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 13px; font:inherit; cursor:pointer; }
   button:hover:not(:disabled) { border-color:var(--dim); } button:disabled { opacity:.45; cursor:default; }
@@ -27,8 +27,8 @@
   .hint { color:var(--dim); font-size:13px; margin:0; } .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:1; } .row > button { flex:none; }
   .pill { font-size:12px; padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); flex:none; }
   .pill.run { background:var(--warn); color:#fff; } .pill.err { background:var(--bad); color:#fff; } .pill.ok { background:var(--ok); color:#fff; }
-  /* left: chat */
-  #chatcol { border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
+  /* right: chat */
+  #chatcol { order:3; border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
   #chathead { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); flex:none; } #chathead b { flex:1; }
   #agent { width:auto; max-width:190px; }
   #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:12px; }
@@ -43,7 +43,7 @@
   #focus span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #focus button { padding:0 6px; border:0; background:none; }
   #bMic.live { background:var(--bad); border-color:var(--bad); color:#fff; }
   /* centre: the film */
-  main { padding:14px; display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto; }
+  main { order:2; padding:14px; display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto; }
   #stage { background:#000; border-radius:10px; aspect-ratio:16/9; max-height:58vh; display:grid; place-items:center; overflow:hidden; flex:none; align-self:center; width:100%; max-width:calc(58vh*16/9); }
   #stage img, #stage video, #stage model-viewer { width:100%; height:100%; object-fit:contain; } #stage .empty { color:#aab; padding:24px; text-align:center; }
   #stage .compare { display:grid; grid-template-columns:1fr 1fr; gap:2px; width:100%; height:100%; } #stage .compare figure { margin:0; position:relative; min-width:0; }
@@ -57,8 +57,8 @@
   #tl .tick { position:absolute; bottom:2px; font-size:10px; color:var(--dim); transform:translateX(-50%); }
   details#det { flex:none; } details#det summary { cursor:pointer; color:var(--dim); font-size:13px; }
   #log { background:var(--field); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:12px/1.4 ui-monospace,Menlo,monospace; white-space:pre-wrap; overflow:auto; max-height:200px; color:var(--dim); margin:6px 0 0; }
-  /* right: menu and controls */
-  section { border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
+  /* left: menu and controls */
+  section { order:1; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
   .tabs { display:grid; grid-template-columns:repeat(4,1fr); border-bottom:1px solid var(--line); flex:none; }
   .tabs button { border:0; border-radius:0; background:none; padding:9px 4px; color:var(--dim); font-size:13px; } .tabs button.on { color:var(--text); box-shadow:inset 0 -2px var(--accent); }
   .pane { display:none; padding:12px; overflow:auto; flex:1; min-height:0; } .pane.on { display:flex; flex-direction:column; gap:10px; }
@@ -80,19 +80,22 @@
   th:first-child, td:first-child { text-align:left; } th { color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
   .swatchrow { display:flex; gap:8px; flex-wrap:wrap; } .swatchrow button { display:flex; align-items:center; gap:6px; } .dot { width:14px; height:14px; border-radius:50%; display:inline-block; border:1px solid #0003; }
   #code { flex:1; min-height:320px; font:12px/1.45 ui-monospace,Menlo,monospace; white-space:pre; tab-size:4; }
-  @media (max-width:1100px) { body { grid-template-columns:minmax(260px,320px) minmax(0,1fr); } section { grid-column:1/-1; border-left:0; border-top:1px solid var(--line); } }
+  @media (max-width:1100px) { body { grid-template-columns:minmax(0,1fr) minmax(260px,320px); } section { order:4; grid-column:1/-1; border-right:0; border-top:1px solid var(--line); } }
 </style>
 </head>
 <body>
 <header>
   <h1>story<span>-forge</span></h1>
-  <div id="title">Pick or create a story on the right</div>
+  <div id="title">Pick or create a story on the left</div>
   <span id="status" class="pill">idle</span>
+  <button id="bNewTop" title="Start a new story from an idea">＋ New story</button>
+  <button id="bUndoTop" disabled title="Undo the last change made in chat">↶ Undo</button>
   <button id="b3d" hidden title="Look around the set in 3D">3D view</button>
   <button id="bCompare" hidden title="Frames from before and after the last change, side by side">Before / after</button>
   <button id="bPlay" title="Play the preview video">▶ Play</button>
-  <button id="bPreview" title="Rebuild voices, music, the scene, preview frames and the draft video">Rebuild preview</button>
-  <button id="bRender" class="primary" title="Render the full-quality video with sound">Render video</button>
+  <button id="bPreview" title="Rebuild voices, music, the scene, preview frames and the draft video">⟳ Rebuild preview</button>
+  <button id="bShareTop" title="Make versions for YouTube and Instagram">Share</button>
+  <button id="bRender" class="primary" title="Render the full-quality video with sound">● Render video</button>
 </header>
 
 <div id="chatcol">
@@ -218,7 +221,7 @@ async function open(n, keep) {
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
 $('bNew').onclick = async () => { const idea = $('newIdea').value.trim(); if (!idea) { $('newErr').textContent = 'Describe the story first.'; return; }
-  const r = await api('/api/new', {idea, agent:$('agent').value}); $('newErr').textContent = r.error || 'Writing your story… watch the chat on the left.';
+  const r = await api('/api/new', {idea, agent:$('agent').value}); $('newErr').textContent = r.error || 'Writing your story… watch the chat on the right.';
   if (r.ok) { $('newIdea').value = ''; cur = r.name; localStorage.setItem('sf-story', cur); await loadStories(); poll(); } };
 
 /* ---- chat */
@@ -237,7 +240,8 @@ function drawChat(working) {
         return `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude'}">${esc(m.text)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
     + (working ? `<div class="msg claude working">${esc(working)}</div>` : '');
   lastWorking = working || ''; c.scrollTop = c.scrollHeight;
-  const u = c.querySelector('.undo'); if (u) u.onclick = async () => { const r = await api(`/api/story/${cur}/undo`, {}); if (r.error) $('claudeNote').textContent = r.error; await open(cur, true); poll(); };
+  const u = c.querySelector('.undo'); if (u) u.onclick = doUndo;
+  $('bUndoTop').disabled = !!working || !msgs.some(x => x.snapshot && !x.undone);
 }
 $('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text || !cur) return;
   const r = await api(`/api/story/${cur}/ask`, {prompt:text, focus, agent:$('agent').value}); setFocus('');
@@ -291,6 +295,11 @@ function drawTimeline() {
     const best = S.stills.map(f => [Math.abs(parseInt(f.slice(6)) - fr), f]).sort((a, b) => a[0] - b[0])[0]; if (best) { picked = best[1]; drawStage(); }
   });
 }
+const showTab = t => document.querySelector(`.tabs button[data-t=${t}]`).click();
+const doUndo = async () => { const r = await api(`/api/story/${cur}/undo`, {}); if (r.error) $('claudeNote').textContent = r.error; await open(cur, true); poll(); };
+$('bNewTop').onclick = () => { showTab('stories'); $('newIdea').focus(); };
+$('bShareTop').onclick = () => showTab('share');
+$('bUndoTop').onclick = doUndo;
 $('bCompare').onclick = () => { comparing = !comparing; view3d = false; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };
 $('b3d').onclick = () => { view3d = !view3d; if (view3d && !customElements.get('model-viewer')) { const sc = document.createElement('script'); sc.type = 'module'; sc.src = 'https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js'; document.head.appendChild(sc); } drawStage(); };
 $('bPlay').onclick = () => { picked = null; view3d = false; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };

@@ -119,6 +119,8 @@ def load(name):
                                  warnings=share.warnings(k, END) if END else []) for k, v in share.PLATFORMS.items()},
                 portraits=sorted(os.listdir(os.path.join(b, "cast"))) if os.path.isdir(os.path.join(b, "cast")) else [], stills=stills, stills_before=sorted(os.listdir(os.path.join(b, "stills_before"))) if os.path.isdir(os.path.join(b, "stills_before")) else [],
                 video=done(video), video_mtime=os.path.getmtime(video) if done(video) else 0,
+                model=(name + ".glb") if os.path.exists(os.path.join(b, name + ".glb")) else "",
+                model_mtime=os.path.getmtime(os.path.join(b, name + ".glb")) if os.path.exists(os.path.join(b, name + ".glb")) else 0,
                 draft=done(draft), draft_mtime=os.path.getmtime(draft) if done(draft) else 0,
                 voices_stale=[l["text"] for l in cfg.get("lines", [])] != [m["text"] for m in manifest])
 
@@ -182,7 +184,7 @@ def ask(name, prompt, shown=None, agent_id=None):
         m = {**state["metrics"], "agent_seconds": round(times[0], 1) if times else 0, "preview_seconds": round(sum(times[1:]), 1), "steps": len(state["steps"])}
         chat_add(name, "claude", reply[-4000:], meta={"agent": agent.id, "metrics": m})
     steps = [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}, sf("voices", name), sf("cast", name),
-             sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name)]
+             sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)]
     snap = snapshot(name)
     if not start_job(agent.id, name, steps, done, state["steps"]): return False
     sessions[agent.id] = session
@@ -291,7 +293,7 @@ class Handler(BaseHTTPRequestHandler):
             if what == "undo":
                 if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
                 if not undo(name): return self.send({"error": "nothing to undo"}, 400)
-                start_job("preview", name, [sf("voices", name), sf("cast", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name)])
+                start_job("preview", name, [sf("voices", name), sf("cast", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)])
                 return self.send({"ok": True})
             if what == "sample":
                 out = os.path.join(d, "build", "audio"); os.makedirs(out, exist_ok=True)
@@ -308,7 +310,7 @@ class Handler(BaseHTTPRequestHandler):
                 open(os.path.join(d, "scene.py"), "w").write(data["scene"]); return self.send({"ok": True})
             if what == "run":
                 steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)],
-                         "preview": [sf("voices", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name)],
+                         "preview": [sf("voices", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)],
                          "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
                 if data.get("cmd", "").startswith("export:") and data["cmd"][7:] in share.PLATFORMS:
                     steps = [sf("voices", name), sf("build", name), sf("export", name, data["cmd"][7:], "--reuse")]

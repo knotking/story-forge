@@ -4,6 +4,7 @@
   "resolution": [1920, 1080],
   "engine": "BLENDER_EEVEE",
   "tail": 1.8,
+  "subtitles": true,
   "cast": {
     "luna": {"kind": "girl", "name": "Luna", "scale": 1.0, "look": {"skin": "#e8b796", "hair": "#5a2d12", "top": "#f4c430", "bottom": "#f4c430", "shoes": "#ffffff"}},
     "miso": {"kind": "cat", "name": "Miso", "scale": 1.0, "look": {"fur": "#e8943a", "belly": "#fff3e0", "eyes": "#b7f06a"}}
