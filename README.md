@@ -46,6 +46,8 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `make <story>` | `voices` + `build` + `render` |
 | `export <story> reel` | The film in a platform's shape (`youtube`, `shorts`, `reel`, `instagram`) plus a caption file |
 | `model <story>` | Export the set and characters as one 3D file for the studio's 3D view |
+| `pack <story>` / `unpack <file>` | Bundle a story into one file to send to another story-forge user, and add one you received |
+| `post <story> youtube` | Upload to YouTube, private by default. Needs the one-time Google setup in `storyforge/youtube.py`. **Never tried against a real account** |
 | `launcher` | Add story-forge to the desktop's application menu (Linux) |
 | `studio` | Browser workspace: chat or dictate changes, playable preview, timeline, voice editor |
 
@@ -72,8 +74,9 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 - **Voices & music** lets you add voices, start from presets (narrator, woman, child, giant, robot...),
   adjust speed and pitch, and listen before saving.
 - **Share** makes the film in each platform's shape (widescreen for YouTube, vertical for Shorts and Reels,
-  square for Instagram posts) with a caption to paste, and links to the upload pages. Posting itself is manual:
-  the app does not connect to your accounts.
+  square for Instagram posts) with a caption to paste, and links to the upload pages. A "Post (private)" button
+  appears for YouTube once you have done the Google setup in `storyforge/youtube.py`; that path has never been
+  tried against a real account. Instagram is always uploaded by hand. "Pack this story" makes a file to send to someone.
 - **Script** and **Code** are there for hands-on edits.
 
 Chat runs the `claude` command on this computer, signed in as you, and uses your Claude plan. Dictation uses the
@@ -84,15 +87,17 @@ browser's speech recognition (Chrome or Edge), which sends microphone audio to t
 | Part | Engine | Notes |
 |---|---|---|
 | Voice | `flite` | Offline, already on most Linux desktops; sounds synthetic. Voices `rms`, `slt`, `awb`, `kal16` |
+| Voice | `elevenlabs` | Cloud voices; needs `ELEVENLABS_API_KEY`. **Written but never tried** (no key was available) |
 | Voice | `piper` | Natural neural voices, offline. Needs the `piper` command (`uv tool install piper-tts`) and voices downloaded to `~/.local/share/storyforge/piper-voices` |
-| Music | `synth` | Built-in synthesizer, styles `music_box`, `calm`, `adventure`; any key and tempo |
+| Music | `synth` | Built-in synthesizer with eight styles: `music_box`, `calm`, `adventure`, `playful`, `lullaby`, `suspense`, `epic`, `sad`; any key and tempo |
 | Music | `file` | Any audio file you have the rights to |
 | Sound effects | built-in | `chime`, `sparkle`, `pop`, `blip`, `whoosh`, or a file |
-| Characters | `man`, `woman`, `boy`, `girl`, `cat` | Jointed characters that walk, gesture, talk with moving mouths, blink and show expressions |
+| Characters | `man`, `woman`, `boy`, `girl`, `grandpa`, `grandma` | Jointed people who walk, sit, crouch, pick things up, carry and hand them over, point, clap, dance, talk with moving mouths, blink and show expressions. Shape them with hair style, outfit, build and extras (glasses, hat, cap, crown, beard, backpack, scarf) |
+| Characters | `cat`, `dog`, `rabbit` | Four-legged animals with walk cycles |
 | Characters | `robot`, `baker` | Small procedural characters with talking mouths and movable head and arms |
 | Characters | `hero:<id>` | Parametric humanoid figures with painted suits (`cap`, `iron`, `thor`, `hulk`, `widow`, `hawk`) |
 | Characters | `file` | Import a `.glb`, `.gltf`, `.fbx` or `.obj` model, e.g. a rigged character from Sketchfab or Mixamo. **Not yet tested here.** |
-| Sets | `cookie_shop`, `park`, `bedroom`, `space`, `stage` | A shop on a plaza, a sunny park, a child's bedroom at night, the surface of a moon, a blank lit stage |
+| Sets | `cookie_shop`, `park`, `kitchen`, `street`, `forest`, `bedroom`, `space`, `stage` | A shop on a plaza, a sunny park, a family kitchen, a small-town street, a forest clearing, a child's bedroom at night, the surface of a moon, a blank lit stage. `park`, `street` and `forest` take `time="evening"` |
 | Render | EEVEE (default) or Cycles | Set `"engine"` in `story.json` |
 
 ## How a story is written
@@ -152,5 +157,6 @@ voices; the `synth` music, sound effects and subtitles are generated and mixed i
 real requests through Claude Code, including writing a whole new story from one sentence. The Codex and Gemini
 adapters are switched off by default; they were not signed in on the development machine, so their output has not been seen. Dictation and the imported-model engine are untested. People and the cat are jointed
 puppets with walk cycles, gestures, lip movement driven by the voice, blinking and expressions; it is not
-motion-capture quality, and the bedroom and space sets have been checked with one test frame each, not used in a full story. The hero figures are fan-made
+motion-capture quality. The kitchen, street, forest and space sets have been checked with test frames, not used in a
+full story. A packed story contains a scene script, which is code: only unpack files from people you trust. The hero figures are fan-made
 likenesses of Marvel characters and are here for private experimentation only.

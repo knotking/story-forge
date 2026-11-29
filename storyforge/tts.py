@@ -1,4 +1,5 @@
-"""Voice lines for a story. Engines: `flite` (system library, offline, robotic) and `piper` (natural, if installed).
+"""Voice lines for a story. Engines: `flite` (system library, offline, robotic), `piper` (natural, offline, if installed) and
+`elevenlabs` (cloud; needs ELEVENLABS_API_KEY; untested).
 
 A voice is configured in story.json, e.g.
     "voices": {"narrator": {"engine": "flite", "voice": "rms", "stretch": 1.12},
@@ -48,6 +49,8 @@ def say(text, path, vc):
         _flite = _flite or Flite(); _flite.say(text, path, **vc)
     elif engine == "piper":
         piper_say(text, path, **vc)
+    elif engine == "elevenlabs":
+        elevenlabs_say(text, path, **vc)
     else:
         raise ValueError(f"unknown voice engine {engine!r}")
     return path
@@ -115,6 +118,20 @@ def piper_say(text, path, voice, stretch=1.0, pitch=1.0, data_dir=None, **_):
         raise RuntimeError("piper failed: " + r.stdout.decode(errors="replace")[-300:])
     if pitch != 1.0:
         repitch(path, pitch)
+
+
+def elevenlabs_say(text, path, voice, model="eleven_multilingual_v2", pitch=1.0, **_):
+    """Cloud voices from ElevenLabs. Needs ELEVENLABS_API_KEY in the environment; `voice` is a voice id from your
+    ElevenLabs account. NOT YET TRIED: no key was available when this was written. Text is sent to ElevenLabs."""
+    import urllib.request
+    key = os.environ.get("ELEVENLABS_API_KEY")
+    if not key: raise RuntimeError("voice engine 'elevenlabs' needs the ELEVENLABS_API_KEY environment variable")
+    req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=pcm_22050",
+                                 json.dumps({"text": text, "model_id": model}).encode(), {"xi-api-key": key, "Content-Type": "application/json"})
+    pcm = urllib.request.urlopen(req, timeout=120).read()
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(pcm)
+    if pitch != 1.0: repitch(path, pitch)
 
 
 def seconds(path):

@@ -9,7 +9,8 @@ Facing is in degrees: 0 looks at the camera side (-Y), 90 looks right (+X), 180 
 Call things in time order for each actor; it remembers where it stands and which way it faces.
 """
 import array, math, random, wave
-from .kit import loc, rot, scl, F, _st
+import bpy
+from .kit import loc, rot, scl, F, link, _st
 
 MOODS = {   # eye scale, mouth scale, brow tilt (degrees, outer end up is positive)
     "neutral": ((1, 1, 1), (1, 1, 1), 0),
@@ -35,7 +36,8 @@ def envelope(path, fps):
 
 class Actor:
     def __init__(self, kind, root, head=None, arms=None, forearms=None, legs=None, shins=None, eyes=(), brows=(), mouth=None,
-                 tail=None, arm_rest=0.0, arm_up=-165.0, arm_tilt=None):
+                 tail=None, arm_rest=0.0, arm_up=-165.0, arm_tilt=None, hip=None, thigh=None, hand=None):
+        self.hip = hip; self.thigh = thigh; self.hand = hand; self.sockets = {}; self.held = {}
         self.kind = kind; self.root = root; self.head = head; self.arms = arms or {}; self.forearms = forearms or {}
         self.legs = legs or {}; self.shins = shins or {}; self.eyes = list(eyes); self.brows = list(brows); self.mouth = mouth; self.tail = tail
         self.arm_rest = arm_rest; self.arm_up = arm_up; self.arm_tilt = arm_tilt or {"L": 0.0, "R": 0.0}
@@ -143,6 +145,100 @@ class Actor:
 
     def jump(self, t, height=0.25, dur=0.45):
         self._key_z(t, 0); self._key_z(t + dur / 2, height); self._key_z(t + dur, 0)
+        return self
+
+    # ---- sitting, crouching, carrying
+    def _bend(self, t, thigh_deg, shin_deg, dz, dur):
+        for n in ("L", "R"):
+            if n in self.legs and n in self.shins:
+                rot(self.legs[n], t, math.degrees(self.legs[n].rotation_euler.x), 0); rot(self.legs[n], t + dur, thigh_deg, 0)
+                rot(self.shins[n], t, math.degrees(self.shins[n].rotation_euler.x), 0); rot(self.shins[n], t + dur, shin_deg, 0)
+        self._key_z(t, self.root.location.z - self.z0); self._key_z(t + dur, dz)
+        return self
+
+    def crouch(self, t, dur=0.35):
+        """Bend the knees and drop down (people); others just dip."""
+        return self._bend(t, -62, 115, -(self.thigh or 0.06) * 0.93 if self.kind == "person" else -0.05, dur)
+
+    def sit(self, t, seat=0.45, dur=0.5):
+        """Sit on something `seat` metres high (a chair or bench is about 0.45, a bed 0.5). Face away from it first."""
+        return self._bend(t, -88, 88, -max(0.0, (self.hip or seat) - seat - 0.03) if self.kind == "person" else -0.04, dur)
+
+    def stand(self, t, dur=0.4):
+        return self._bend(t, 0, 0, 0, dur)
+
+    def _socket(self, arm):
+        if arm not in self.sockets:
+            part = self.forearms.get(arm) or self.arms[arm]
+            e = link(bpy.data.objects.new(f"{self.root.name}_Hand_{arm}", None)); e.parent = part; e.empty_display_size = 0.03
+            e.location = (0, -0.04, -(self.hand or 0.25)); self.sockets[arm] = e
+        return self.sockets[arm]
+
+    def hold(self, t, thing, arm="R", carry=True):
+        """Take `thing` (any object) into a hand at time t; it then follows that hand until release()."""
+        thing.keyframe_insert("location", frame=F(t))
+        con = thing.constraints.new('COPY_LOCATION'); con.target = self._socket(arm); con.name = "Held_by_" + self.root.name
+        con.influence = 0.0; con.keyframe_insert("influence", frame=F(t)); con.influence = 1.0; con.keyframe_insert("influence", frame=F(t + 0.15))
+        self.held[thing.name] = (con, arm)
+        if carry and arm in self.arms:
+            rot(self.arms[arm], t, math.degrees(self.arms[arm].rotation_euler.x), 0); rot(self.arms[arm], t + 0.35, -40 if arm in self.forearms else -70, 0)
+            if arm in self.forearms: rot(self.forearms[arm], t, 0, 0); rot(self.forearms[arm], t + 0.35, -55, 0)
+        return self
+
+    def release(self, t, thing, at=None):
+        """Let go of `thing` at time t; `at` = (x, y, z) is where it ends up (for example on a table)."""
+        con, arm = self.held.pop(thing.name)
+        con.influence = 1.0; con.keyframe_insert("influence", frame=F(t)); con.influence = 0.0; con.keyframe_insert("influence", frame=F(t + 0.15))
+        if at is not None:
+            thing.location = at; thing.keyframe_insert("location", frame=F(t + 0.15))
+        if arm in self.arms:
+            rot(self.arms[arm], t + 0.1, math.degrees(self.arms[arm].rotation_euler.x), 0); rot(self.arms[arm], t + 0.5, self.arm_rest, 0)
+            if arm in self.forearms: rot(self.forearms[arm], t + 0.1, math.degrees(self.forearms[arm].rotation_euler.x), 0); rot(self.forearms[arm], t + 0.5, 0, 0)
+        return self
+
+    def pick_up(self, t, thing, arm="R"):
+        """Turn to `thing`, bend down, take it at time t + 0.4, and stand up carrying it."""
+        self.face_to(t - 0.35, (thing.location.x, thing.location.y), 0.3); self.crouch(t, 0.35)
+        if arm in self.arms: rot(self.arms[arm], t, self.arm_rest, 0); rot(self.arms[arm], t + 0.35, -55, 0)
+        self.hold(t + 0.4, thing, arm, carry=False); self.stand(t + 0.55, 0.4)
+        if arm in self.arms:
+            rot(self.arms[arm], t + 0.95, -40 if arm in self.forearms else -70, 0)
+            if arm in self.forearms: rot(self.forearms[arm], t + 0.55, 0, 0); rot(self.forearms[arm], t + 0.95, -55, 0)
+        return self
+
+    def give(self, t, thing, other, arm="R"):
+        """Hand `thing` over to another actor at time t."""
+        self.release(t, thing); other.hold(t, thing, arm)
+        return self
+
+    def point_at(self, t0, t1, xy=None, arm="R"):
+        if xy is not None: self.face_to(t0 - 0.3, xy, 0.3)
+        a = self.arms.get(arm)
+        if a is not None:
+            rot(a, t0, self.arm_rest, 0); rot(a, t0 + 0.3, -88, 0); rot(a, t1 - 0.3, -88, 0); rot(a, t1, self.arm_rest, 0)
+        return self
+
+    def clap(self, t0, t1):
+        for n, sign in (("L", 1), ("R", -1)):
+            a = self.arms.get(n)
+            if a is None: continue
+            rot(a, t0, self.arm_rest, 0); rot(a, t0 + 0.25, -62, 0); t = t0 + 0.25; k = 0; tilt = self.arm_tilt.get(n, 0.0)
+            while t < t1 - 0.25:
+                rot(a, t, tilt + sign * (-22 if k % 2 else 2), 1); t += 0.16; k += 1
+            rot(a, t1 - 0.25, tilt, 1); rot(a, t1 - 0.25, -62, 0); rot(a, t1, self.arm_rest, 0)
+            if n in self.forearms:
+                rot(self.forearms[n], t0, 0, 0); rot(self.forearms[n], t0 + 0.25, -60, 0); rot(self.forearms[n], t1 - 0.25, -60, 0); rot(self.forearms[n], t1, 0, 0)
+        return self
+
+    def dance(self, t0, t1):
+        t = t0; k = 0
+        while t < t1 - 0.4:
+            self.jump(t, 0.12, 0.4); rot(self.root, t, self.facing + (14 if k % 2 else -14), 2)
+            for n, up in (("L", k % 2 == 0), ("R", k % 2 == 1)):
+                if n in self.arms: rot(self.arms[n], t, self.arm_up if up else self.arm_rest, 0)
+            t += 0.42; k += 1
+        rot(self.root, t1, self.facing, 2)
+        for n in self.arms: rot(self.arms[n], t1, self.arm_rest, 0)
         return self
 
     # ---- face and voice

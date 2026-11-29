@@ -40,7 +40,7 @@ def build_pip(name="Pip", look=None):
         add_cyl(bm, (0, 0, -0.11), 0.028, 0.22, seg=10, mi=2); add_ball(bm, (0, 0, -0.24), (0.05, 0.05, 0.05), mi=1, seg=12)
         a = obj(name + "_Arm_" + n, bm, mats, parent=root); a.location = (sx * 0.24, 0, 0.44); a.rotation_euler = (math.radians(-25), 0, 0)
         arms[n] = a
-    return dict(kind="robot", root=root, head=head, arms=arms, eyes=eyes, mouth=mouth, arm_rest=-25.0, arm_up=-170.0)
+    return dict(kind="robot", root=root, head=head, arms=arms, eyes=eyes, mouth=mouth, arm_rest=-25.0, arm_up=-170.0, hand=0.24)
 
 
 def build_rosie(name="Rosie", look=None):
@@ -74,7 +74,7 @@ def build_rosie(name="Rosie", look=None):
         add_cyl(bm, (0, 0, -0.17), 0.045, 0.34, seg=12, mi=0); add_ball(bm, (0, 0, -0.37), (0.055, 0.055, 0.055), mi=2, seg=12)
         a = obj(name + "_Arm_" + n, bm, mats, True, root); a.location = (sx * 0.21, 0, 0.97); a.rotation_euler = (0, math.radians(sx * 12), 0)
         arms[n] = a
-    return dict(kind="baker", root=root, arms=arms, eyes=eyes, mouth=mouth, arm_tilt={"L": 12.0, "R": -12.0})
+    return dict(kind="baker", root=root, arms=arms, eyes=eyes, mouth=mouth, arm_tilt={"L": 12.0, "R": -12.0}, hand=0.37)
 
 
 def heart(name):

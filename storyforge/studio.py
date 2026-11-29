@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import agents, castinfo, share, timing, tts
+from . import agents, castinfo, music, share, timing, tts, youtube
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -270,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS, "platforms": share.PLATFORMS, "shapes": share.SHAPES,
+                return self.send({"stories": names, "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "kinds": castinfo.KINDS, "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/chat":
                 return self.send({"messages": all_chat()})
@@ -338,6 +338,10 @@ class Handler(BaseHTTPRequestHandler):
                 steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)],
                          "preview": [sf("voices", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)],
                          "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
+                if data.get("cmd") in ("post:youtube", "post:shorts"):
+                    steps = [sf("post", name, data["cmd"][5:])]
+                if data.get("cmd") == "pack":
+                    steps = [sf("pack", name, "--video")]
                 if data.get("cmd", "").startswith("export:") and data["cmd"][7:] in share.PLATFORMS:
                     steps = [sf("voices", name), sf("build", name), sf("export", name, data["cmd"][7:], "--reuse")]
                 if not steps: return self.send({"error": "unknown command"}, 400)

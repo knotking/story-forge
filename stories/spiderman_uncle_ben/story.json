@@ -1,0 +1,144 @@
+{
+  "title": "Spider-Man and Uncle Ben",
+  "fps": 24,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "engine": "BLENDER_EEVEE",
+  "tail": 1.8,
+  "subtitles": true,
+  "cast": {
+    "peter": {
+      "kind": "boy",
+      "name": "Peter",
+      "scale": 1,
+      "look": {
+        "skin": "#e8b796",
+        "hair": "#4a2c17",
+        "top": "#d62828",
+        "bottom": "#1d4fb8",
+        "shoes": "#d62828"
+      }
+    },
+    "ben": {
+      "kind": "man",
+      "name": "Uncle Ben",
+      "scale": 1,
+      "look": {
+        "skin": "#e3b190",
+        "hair": "#c9c9c9",
+        "top": "#7a8c5a",
+        "bottom": "#4a3b2c",
+        "shoes": "#2e221a"
+      }
+    }
+  },
+  "voices": {
+    "narrator": {
+      "engine": "piper",
+      "voice": "en_GB-alan-medium",
+      "stretch": 1.08,
+      "pitch": 1
+    },
+    "peter": {
+      "engine": "piper",
+      "voice": "en_US-ryan-medium",
+      "stretch": 0.94,
+      "pitch": 1.25
+    },
+    "ben": {
+      "engine": "piper",
+      "voice": "en_US-ryan-medium",
+      "stretch": 1.14,
+      "pitch": 0.86
+    }
+  },
+  "volume": {
+    "narrator": 1.3,
+    "peter": 1.4,
+    "ben": 1.4
+  },
+  "music": {
+    "engine": "synth",
+    "style": "adventure",
+    "key": "D",
+    "tempo": 92,
+    "volume": 0.16
+  },
+  "sfx": [
+    {
+      "sound": "whoosh",
+      "at": "n1+1.0",
+      "volume": 0.4
+    },
+    {
+      "sound": "pop",
+      "at": "p1+0.1",
+      "volume": 0.4
+    },
+    {
+      "sound": "chime",
+      "at": "b2.end-0.2",
+      "volume": 0.4
+    },
+    {
+      "sound": "sparkle",
+      "at": "n2+0.3",
+      "volume": 0.4
+    }
+  ],
+  "publish": {
+    "description": "Uncle Ben teaches young Peter what to do with his amazing new powers.",
+    "tags": [
+      "animation",
+      "spiderman",
+      "uncleben",
+      "shortfilm"
+    ]
+  },
+  "lines": [
+    {
+      "id": "n1",
+      "voice": "narrator",
+      "gap": 0.9,
+      "text": "One golden evening, young Peter Parker ran to find his Uncle Ben in the park."
+    },
+    {
+      "id": "p1",
+      "voice": "peter",
+      "gap": 0.5,
+      "text": "Uncle Ben! You won't believe it. I can climb walls, just like a spider!"
+    },
+    {
+      "id": "b1",
+      "voice": "ben",
+      "gap": 0.6,
+      "text": "I believe you, Peter. But tell me, what will you do with a gift like that?"
+    },
+    {
+      "id": "p2",
+      "voice": "peter",
+      "gap": 0.6,
+      "text": "I don't know. Win every race at school, I guess?"
+    },
+    {
+      "id": "b2",
+      "voice": "ben",
+      "gap": 0.7,
+      "text": "Remember this, son. With great power, comes great responsibility."
+    },
+    {
+      "id": "p3",
+      "voice": "peter",
+      "gap": 0.7,
+      "text": "Then I will use it to help people. I promise."
+    },
+    {
+      "id": "n2",
+      "voice": "narrator",
+      "gap": 0.8,
+      "text": "And from that evening on, the city had a friendly neighbourhood Spider-Man."
+    }
+  ]
+}

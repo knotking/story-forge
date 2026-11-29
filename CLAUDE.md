@@ -50,12 +50,21 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
 
 - A story's characters live under `"cast"` in `story.json`: `{"luna": {"kind": "girl", "name": "Luna", "scale": 1.0,
   "look": {"top": "#f4c430", ...}}}`. Kinds and their colour slots are in `storyforge/castinfo.py`:
-  `man`, `woman`, `boy`, `girl` (jointed people), `cat`, `robot`, `baker`, and `hero:<id>` (static statues).
+  `man`, `woman`, `boy`, `girl`, `grandpa`, `grandma` (jointed people), `cat`, `dog`, `rabbit`, `robot`, `baker`,
+  and `hero:<id>` (static statues). People are also shaped through `look`: `"hair_style"` (short, long, pigtails,
+  bun, ponytail, curly, balding, bald), `"outfit"` (trousers, shorts, dress), `"build"` (slim, average, broad) and
+  `"extras"` (a list from glasses, hat, cap, crown, beard, backpack, scarf; the `accent` colour tints hat, cap,
+  backpack and scarf).
 - In `scene.py`, `a = story.cast("luna")` returns an Actor. Direct it in time order (seconds):
   `a.place(t, (x, y), facing=90)`, `a.walk_to(t0, t1, (x, y), face_after=0)`, `a.face(t, deg)`, `a.face_to(t, (x, y))`,
   `a.look_at(t, (x, y))` / `a.look_ahead(t)` (head only), `a.say("line_id")` (mouth follows the voice),
   `a.express(t, "happy" | "surprised" | "sad" | "angry" | "sleepy" | "neutral")`, `a.wave(t0, t1)`, `a.nod(t)`,
-  `a.shake(t)`, `a.jump(t)`, `a.raise_arm(t, "R")` / `a.lower_arm(t, "R")`. Blinking is automatic.
+  `a.shake(t)`, `a.jump(t)`, `a.raise_arm(t, "R")` / `a.lower_arm(t, "R")`, `a.point_at(t0, t1, (x, y))`,
+  `a.clap(t0, t1)`, `a.dance(t0, t1)`. Blinking is automatic.
+- Sitting and props: `a.sit(t, seat=0.45)` (stand in front of the seat facing away from it first), `a.crouch(t)`,
+  `a.stand(t)`; `a.pick_up(t, thing)` bends down and takes any object, `a.hold(t, thing)` takes it without bending,
+  `a.release(t, thing, at=(x, y, z))` puts it down, `a.give(t, thing, other_actor)` hands it over. Make props with
+  the kit helpers (`obj`, `add_ball`, `box`) and place them where the actor can reach.
 - Facing: 0 looks toward the camera side (-Y), 90 looks right (+X), 180 looks away, -90 looks left.
 - Put the camera where it sees faces: when two characters talk, shoot over one's shoulder at the other.
 - People walk about 1.2 m per second; give `walk_to` enough time or they will look like they are skating.
@@ -66,13 +75,16 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
 
 ## Sets
 
-`from storyforge.bl.sets import cookie_shop, park, bedroom, space, stage`, then `handles = park.build(scene)`.
-Each set's docstring says where the acting area is. `park.build(scene, time="evening")` gives dusk lighting.
+`from storyforge.bl.sets import cookie_shop, park, kitchen, street, forest, bedroom, space, stage`, then
+`handles = park.build(scene)`. Each set's docstring says where the acting area and the seats are; read it before
+blocking. `park`, `street` and `forest` take `time="evening"` for dusk or night lighting.
 The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model for a story with acting.
 
 ## Voices
 
 - Each entry under `"voices"` in `story.json` is a character voice; each line names the voice it uses.
+- Music styles for `"music": {"engine": "synth", "style": ...}`: music_box, calm, adventure, playful, lullaby,
+  suspense, epic, sad.
 - Offline Flite voices: `rms` (man), `slt` (woman), `awb` (Scottish man), `kal16` (robotic). Shape a character with
   `stretch` (above 1 is slower) and `pitch` (above 1 is higher): a child is `slt` at pitch 1.3, a giant is `rms` at
   pitch 0.72 and stretch 1.2. Ready-made presets are in `storyforge/tts.py` (`PRESETS`).

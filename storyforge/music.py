@@ -1,6 +1,7 @@
 """Music and sound effects. Engines:
 
-  music:  "synth" - a built-in offline synthesizer (styles: music_box, calm, adventure)
+  music:  "synth" - a built-in offline synthesizer (styles: music_box, calm, adventure, playful, lullaby,
+                    suspense, epic, sad)
           "file"  - use an existing audio file (any track you have the rights to)
   sfx:    built-in synthesized effects (chime, pop, whoosh, blip, sparkle) or "file"
 
@@ -17,15 +18,33 @@ STYLES = {
     "calm": dict(prog=[0, 5, 3, 4], scale="major", beats=4, lead="soft", tempo=72, arp=[0, 4, 2, 4]),
     "adventure": dict(prog=[5, 3, 0, 4], scale="major", beats=4, lead="pluck", tempo=120, arp=[0, 4, 7, 4, 2, 4, 7, 9]),
 }
+STYLES.update({
+    "playful": dict(prog=[0, 3, 4, 0], scale="major", beats=4, lead="pluck", tempo=132, arp=[0, 2, 4, 7, 4, 2, 4, 9], drums=True),
+    "lullaby": dict(prog=[0, 3, 0, 4], scale="major", beats=3, lead="bell", tempo=64, arp=[0, 4, 2, 4, 7, 4]),
+    "suspense": dict(prog=[0, 5, 3, 4], scale="minor", beats=4, lead="soft", tempo=66, arp=[0, 2, 4, 2]),
+    "epic": dict(prog=[0, 5, 2, 6], scale="minor", beats=4, lead="pluck", tempo=104, arp=[0, 4, 7, 4, 0, 4, 7, 9], drums=True),
+    "sad": dict(prog=[0, 3, 5, 4], scale="minor", beats=4, lead="soft", tempo=58, arp=[0, 2, 4, 7]),
+})
 MAJOR = [0, 2, 4, 5, 7, 9, 11]
+MINOR = [0, 2, 3, 5, 7, 8, 10]
+
+
+def add_drum(buf, start, kind, rnd):
+    n0 = int(start * SR); n = min(int((0.16 if kind == "kick" else 0.05) * SR), len(buf) - n0); ph = 0.0
+    for i in range(max(n, 0)):
+        t = i / SR
+        if kind == "kick":
+            ph += TAU * (110 * math.exp(-t * 28) + 48) / SR; buf[n0 + i] += 0.5 * math.sin(ph) * math.exp(-t * 20)
+        else:
+            buf[n0 + i] += 0.07 * rnd.uniform(-1, 1) * math.exp(-t * 90)
 
 
 def freq(note):
     return 440.0 * 2 ** ((note - 69) / 12)
 
 
-def degree(root, d):
-    return root + MAJOR[d % 7] + 12 * (d // 7)
+def degree(root, d, scale=MAJOR):
+    return root + scale[d % 7] + 12 * (d // 7)
 
 
 def add_note(buf, start, f, dur, vol, kind):
@@ -63,7 +82,12 @@ def synth_music(path, seconds, style="music_box", key="C", tempo=None, seed=1, *
     st = STYLES[style]; root = KEYS.get(key, 60); beat = 60.0 / (tempo or st["tempo"]); rnd = random.Random(seed)
     buf = array.array("f", bytes(4 * int(seconds * SR))); t = 0.0; bar = 0
     while t < seconds:
-        d = st["prog"][bar % len(st["prog"])]; chord = [degree(root, d), degree(root, d + 2), degree(root, d + 4)]
+        sc = MINOR if st.get("scale") == "minor" else MAJOR
+        d = st["prog"][bar % len(st["prog"])]; chord = [degree(root, d, sc), degree(root, d + 2, sc), degree(root, d + 4, sc)]
+        if st.get("drums"):
+            for b in range(st["beats"]):
+                if b % 2 == 0: add_drum(buf, t + b * beat, "kick", rnd)
+                add_drum(buf, t + (b + 0.5) * beat, "hat", rnd)
         length = beat * st["beats"]
         for n in chord:
             add_note(buf, t, freq(n - 12), length + 0.2, 0.10, "pad")
@@ -71,7 +95,7 @@ def synth_music(path, seconds, style="music_box", key="C", tempo=None, seed=1, *
         step = length / len(st["arp"])
         for k, a in enumerate(st["arp"]):
             if bar % 8 == 7 and k > len(st["arp"]) // 2 and rnd.random() < 0.5: continue      # breathe at phrase ends
-            n = degree(root, d + a) + (12 if st["lead"] != "soft" else 0)
+            n = degree(root, d + a, sc) + (12 if st["lead"] != "soft" else 0)
             add_note(buf, t + k * step, freq(n), step * 2.4, 0.20 + 0.05 * (k == 0), st["lead"])
         t += length; bar += 1
     return write(path, buf, fade=(0.6, 2.5))

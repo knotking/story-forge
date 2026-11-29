@@ -139,7 +139,7 @@
   </div>
   <div class="pane" id="p-sound">
     <div class="label">Music</div>
-    <div class="row"><select id="mStyle" aria-label="Music style"><option value="">No music</option><option>music_box</option><option>calm</option><option>adventure</option></select>
+    <div class="row"><select id="mStyle" aria-label="Music style"><option value="">No music</option></select>
       <select id="mKey" aria-label="Key"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option></select>
       <input id="mVol" type="number" step="0.02" min="0" max="1" aria-label="Music volume" title="Music volume"></div>
     <label class="row hint" style="gap:6px"><input type="checkbox" id="subs" style="width:auto;flex:none"> Burn subtitles into the picture</label>
@@ -159,6 +159,7 @@
     <label class="label">Hashtags (comma separated)<input id="pubTags"></label>
     <button id="bSavePub">Save caption details</button>
     <div id="shareList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button id="bPack" title="Bundle this story into one file another story-forge user can open">Pack this story to send to someone</button>
   </div>
   <div class="pane" id="p-usage">
     <p class="hint">What each agent used on this story. Tokens and cost are as reported by the agent's own tool; a blank means it did not report one.</p>
@@ -335,7 +336,8 @@ $('bSaveCode').onclick = () => save('scene', {scene:$('code').value}, 'Scene cod
 
 /* ---- sound */
 function drawSound() {
-  const m = S.cfg.music || {}; $('mStyle').value = S.cfg.music ? (m.style || 'music_box') : ''; $('mKey').value = m.key || 'C'; $('mVol').value = m.volume ?? 0.22;
+  const m = S.cfg.music || {}; $('mStyle').innerHTML = '<option value="">No music</option>' + (META.music_styles || []).map(x => `<option value="${x}">${x.replace('_', ' ')}</option>`).join('');
+  $('mStyle').value = S.cfg.music ? (m.style || 'music_box') : ''; $('mKey').value = m.key || 'C'; $('mVol').value = m.volume ?? 0.22;
   $('sfx').value = JSON.stringify(S.cfg.sfx || [], null, 1); $('subs').checked = !!S.cfg.subtitles;
   VO = Object.entries(S.cfg.voices || {}).map(([name, v]) => ({name, orig:name, engine:'flite', stretch:1, pitch:1, ...v})); drawVoices();
 }
@@ -388,6 +390,8 @@ function drawCast() {
       <label>Size<input class="cscale" type="range" min="0.5" max="2" step="0.05" value="${c.scale || 1}"></label>
       <label>&nbsp;<span class="row"><button class="cpoint" title="Point at this character in Chat">Ask about</button><button class="cdel">Remove</button></span></label>
       <div class="swatches">${Object.keys(kind.look).map(k => `<label><input type="color" data-k="${k}" value="${esc(look[k])}">${esc(k)}</label>`).join('') || '<span class="hint">This type has a fixed costume.</span>'}</div>
+      <div class="swatches">${Object.entries(kind.shape || {}).map(([k, v]) => `<label>${esc(k.replace('_', ' '))}<select data-s="${k}" style="width:auto">${v[1].map(o => `<option ${((c.look || {})[k] || v[0]) === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="swatches">${(kind.extras || []).map(e => `<label><input type="checkbox" data-e="${e}" style="width:auto" ${((c.look || {}).extras ?? kind.default_extras ?? []).includes(e) ? 'checked' : ''}>${e}</label>`).join('')}</div>
     </div></div>`; }).join('') || '<p class="hint">No characters are defined for this story yet.</p>';
   document.querySelectorAll('.castcard').forEach(card => { const i = +card.dataset.i, q = s => card.querySelector(s);
     q('.cname').oninput = e => CA[i].name = e.target.value.trim();
@@ -395,6 +399,8 @@ function drawCast() {
     q('.cscale').oninput = e => CA[i].scale = +e.target.value;
     q('.cdel').onclick = () => { CA.splice(i, 1); drawCast(); };
     q('.cpoint').onclick = () => { setFocus(`the character ${CA[i].name} (cast id ${CA[i].id})`); $('prompt').focus(); };
+    card.querySelectorAll('select[data-s]').forEach(sel => sel.onchange = e => { CA[i].look = {...(CA[i].look || {}), [sel.dataset.s]: e.target.value}; });
+    card.querySelectorAll('input[data-e]').forEach(cb => cb.onchange = () => { CA[i].look = {...(CA[i].look || {}), extras:[...card.querySelectorAll('input[data-e]:checked')].map(x => x.dataset.e)}; });
     card.querySelectorAll('input[type=color]').forEach(inp => inp.oninput = e => { CA[i].look = {...(CA[i].look || {}), [inp.dataset.k]: e.target.value}; });
   });
 }
@@ -417,15 +423,18 @@ function drawShare() {
     return `<div class="card sharecard" data-k="${k}"><h3>${esc(p.label)}<span>${esc(sh.label)} · ${sh.resolution.join('×')}</span></h3>
       ${(e.warnings || []).map(w => `<div class="warn">${esc(w)}</div>`).join('')}
       <textarea readonly aria-label="${esc(p.label)} caption">${esc(capFor(k))}</textarea>
-      <div class="row"><button class="smake">${e.ready ? 'Remake video' : 'Make video'}</button><button class="scopy">Copy caption</button></div>
+      <div class="row"><button class="smake">${e.ready ? 'Remake video' : 'Make video'}</button><button class="scopy">Copy caption</button>${
+        (k === 'youtube' || k === 'shorts') && META.youtube && e.ready ? '<button class="spost">Post (private)</button>' : ''}</div>
       <div class="row" style="font-size:12px">${e.ready ? `<a href="/file/${cur}/${e.file}" download>Download video</a><a href="#" class="swatch">Watch here</a>` : '<span class="hint">No video in this shape yet (a full render takes several minutes).</span>'}
         <a href="${p.upload}" target="_blank" rel="noopener">Open ${esc(p.label.split(' ')[0])} upload page ↗</a></div></div>`; }).join('');
   document.querySelectorAll('.sharecard').forEach(c => { const k = c.dataset.k;
     c.querySelector('.smake').onclick = () => run('export:' + k);
+    const sp = c.querySelector('.spost'); if (sp) sp.onclick = () => run('post:' + k);
     c.querySelector('.scopy').onclick = async e => { await navigator.clipboard.writeText(c.querySelector('textarea').value); e.target.textContent = 'Copied'; };
     const w = c.querySelector('.swatch'); if (w) w.onclick = ev => { ev.preventDefault(); picked = null; $('stage').innerHTML = `<video controls autoplay src="/file/${cur}/${S.exports[k].file}?t=${Date.now()}"></video>`; };
   });
 }
+$('bPack').onclick = () => run('pack');
 $('bSavePub').onclick = () => { S.cfg.publish = {title:$('pubTitle').value.trim(), description:$('pubDesc').value.trim(), tags:$('pubTags').value.split(',').map(t => t.trim()).filter(Boolean)};
   save('config', {cfg:S.cfg}, 'Caption details saved.'); };
 

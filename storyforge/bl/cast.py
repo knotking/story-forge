@@ -2,8 +2,9 @@
 
   kind "robot"                       a small wheeled robot
   kind "baker"                       a baker in a dress and chef's hat
-  kind "man" "woman" "boy" "girl"    jointed people who walk, gesture, talk and show expressions
-  kind "cat"                         a four-legged cat
+  kind "man" "woman" "boy" "girl" "grandpa" "grandma"   jointed people who walk, sit, carry things, talk and show
+                                     expressions; hair, outfit, build and extras are shaped through `look`
+  kind "cat" "dog" "rabbit"          four-legged animals
   kind "hero:<id>"                   procedural hero figure (cap, iron, thor, hulk, widow, hawk); a static statue
   kind "file"         import a model you supply (.glb/.gltf/.fbx/.obj), e.g. a rigged
                       character downloaded from Sketchfab or Mixamo
@@ -13,6 +14,7 @@ Characters face -Y at rotation 0; turn them with a Z rotation.
 import os
 import bpy
 from . import kit
+from ..castinfo import PEOPLE, ANIMALS
 
 
 def import_model(path, name, height=None):
@@ -43,12 +45,12 @@ def make(kind, name=None, look=None, scale=1.0, **opts):
     elif kind == "baker":
         from .characters import build_rosie
         parts = build_rosie(name or "Baker", look)
-    elif kind in ("man", "woman", "boy", "girl"):
+    elif kind in PEOPLE:
         from .people import build_person
         parts = build_person(name or kind.title(), kind, look)
-    elif kind == "cat":
-        from .people import build_cat
-        parts = build_cat(name or "Cat", look)
+    elif kind in ANIMALS:
+        from .people import build_animal
+        parts = build_animal(name or kind.title(), kind, look)
     elif kind.startswith("hero:"):
         from . import heroes
         prefix, _ = heroes.build(kind.split(":", 1)[1])

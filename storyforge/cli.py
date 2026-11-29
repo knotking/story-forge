@@ -12,12 +12,14 @@
     python3 -m storyforge make <story>           voices + build + render
     python3 -m storyforge export <story> reel    the film shaped for a platform (youtube, shorts, reel, instagram) + caption
     python3 -m storyforge model <story>          export the set as a 3D file for the studio's 3D view
+    python3 -m storyforge pack <story>           bundle a story into one file to send to someone (unpack <file> adds it)
+    python3 -m storyforge post <story> youtube   upload to YouTube, private by default (after youtube-login; untested)
     python3 -m storyforge launcher               add story-forge to the desktop's application menu
     python3 -m storyforge studio                 open the browser studio (script, timeline, previews)
 
 <story> is a folder name under stories/ or a path to a story folder.
 """
-import argparse, json, os, shutil, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN = os.path.join(REPO, "storyforge", "bl", "run.py")
@@ -122,7 +124,9 @@ def cmd_voices(a):
     from . import tts
     d = story_dir(a.story); cfg = json.load(open(os.path.join(d, "story.json")))
     from . import music, timing
+    os.makedirs(out(d, "audio"), exist_ok=True)
     m = tts.make_voices(cfg, out(d, "audio")) if cfg.get("lines") else []
+    if not m: json.dump([], open(out(d, "audio", "manifest.json"), "w"))          # a silent film is still a film
     for l in m: print(f"  {l['id']:>6} {l['voice']:<10} {l['seconds']:5.1f}s  {l['text'][:60]}")
     T, D, END = timing.timeline(m, cfg)
     mix = {"music": music.make_music(cfg.get("music"), END, out(d, "audio")),
@@ -185,6 +189,52 @@ def cmd_model(a):
     run_blender([blend, "--python", RUN, "--", "model", d], out(d, "model.log"))
 
 
+def cmd_pack(a):
+    """Bundle a story into one file you can send to someone else who has story-forge."""
+    import zipfile
+    d = story_dir(a.story); name = name_of(d); path = os.path.join(REPO, "stories", name + ".storyforge.zip")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in ("story.json", "scene.py"): z.write(os.path.join(d, f), f"{name}/{f}")
+        video = out(d, name + ".mp4")
+        if a.video and os.path.exists(video): z.write(video, f"{name}/{name}.mp4")
+    print(f"packed: {path} ({os.path.getsize(path) / 1e6:.1f} MB)\nThe other person runs: storyforge unpack <that file>")
+
+
+def cmd_unpack(a):
+    """Add a story someone sent you. A story contains a scene script (code), so only unpack files from people you trust."""
+    import zipfile
+    with zipfile.ZipFile(a.file) as z:
+        names = z.namelist(); roots = {n.split("/")[0] for n in names}
+        if len(roots) != 1 or any(n.startswith("/") or ".." in n.split("/") or n.count("/") != 1 for n in names):
+            sys.exit("This does not look like a story-forge pack.")
+        name = roots.pop(); dest = os.path.join(REPO, "stories", name)
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) or not {f"{name}/story.json", f"{name}/scene.py"} <= set(names): sys.exit("This does not look like a story-forge pack.")
+        if os.path.exists(dest): sys.exit(f"You already have a story called {name}. Rename or remove it first.")
+        os.makedirs(os.path.join(dest, "build"))
+        for n in names:
+            base = os.path.basename(n); target = os.path.join(dest, base) if base in ("story.json", "scene.py") else os.path.join(dest, "build", base)
+            if base in ("story.json", "scene.py") or base == name + ".mp4": open(target, "wb").write(z.read(n))
+    print(f"added story '{name}'. Its scene.py is code that runs inside Blender; read it if you are not sure about the sender.")
+
+
+def cmd_youtube_login(a):
+    from . import youtube
+    youtube.login()
+
+
+def cmd_post(a):
+    """Upload the film to YouTube (private unless --public). Needs the one-time setup described in storyforge/youtube.py."""
+    from . import share, youtube
+    if a.platform not in ("youtube", "shorts"): sys.exit("Only youtube and shorts can be posted directly. Instagram has to be uploaded by hand.")
+    d = story_dir(a.story); cfg = json.load(open(os.path.join(d, "story.json"))); shape = share.PLATFORMS[a.platform]["shape"]
+    video = out(d, "export", f"{name_of(d)}_{shape}.mp4")
+    if not os.path.exists(video) and shape == "wide" and os.path.exists(out(d, name_of(d) + ".mp4")): video = out(d, name_of(d) + ".mp4")
+    if not os.path.exists(video): sys.exit(f"No {shape} video yet. Run: storyforge export {name_of(d)} {a.platform}")
+    cap = share.caption(cfg, a.platform); tags = (cfg.get("publish", {}).get("tags") or [])
+    print("uploading", video, "as", "PUBLIC" if a.public else "private", "...")
+    print("posted:", youtube.upload(video, cap["title"], cap["text"], tags, public=a.public, shorts=a.platform == "shorts"))
+
+
 def cmd_launcher(a):
     """Add story-forge to the desktop's application menu (Linux)."""
     apps = os.path.expanduser("~/.local/share/applications"); os.makedirs(apps, exist_ok=True)
@@ -222,6 +272,10 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     sub.add_parser("launcher").set_defaults(fn=cmd_launcher)
+    sub.add_parser("youtube-login").set_defaults(fn=cmd_youtube_login)
+    p = sub.add_parser("pack"); p.add_argument("story"); p.add_argument("--video", action="store_true", help="include the finished video"); p.set_defaults(fn=cmd_pack)
+    p = sub.add_parser("unpack"); p.add_argument("file"); p.set_defaults(fn=cmd_unpack)
+    p = sub.add_parser("post"); p.add_argument("story"); p.add_argument("platform"); p.add_argument("--public", action="store_true"); p.set_defaults(fn=cmd_post)
     p = sub.add_parser("setup"); p.add_argument("--check", action="store_true", help="only report, install nothing"); p.set_defaults(fn=cmd_setup)
     p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
     for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("model", cmd_model), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
