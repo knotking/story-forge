@@ -67,10 +67,11 @@ browser's speech recognition (Chrome or Edge), which sends microphone audio to t
 | Music | `synth` | Built-in synthesizer, styles `music_box`, `calm`, `adventure`; any key and tempo |
 | Music | `file` | Any audio file you have the rights to |
 | Sound effects | built-in | `chime`, `sparkle`, `pop`, `blip`, `whoosh`, or a file |
-| Characters | `robot`, `baker` | Small procedural characters with movable head and arms |
+| Characters | `man`, `woman`, `boy`, `girl`, `cat` | Jointed characters that walk, gesture, talk with moving mouths, blink and show expressions |
+| Characters | `robot`, `baker` | Small procedural characters with talking mouths and movable head and arms |
 | Characters | `hero:<id>` | Parametric humanoid figures with painted suits (`cap`, `iron`, `thor`, `hulk`, `widow`, `hawk`) |
 | Characters | `file` | Import a `.glb`, `.gltf`, `.fbx` or `.obj` model, e.g. a rigged character from Sketchfab or Mixamo. **Not yet tested here.** |
-| Sets | `cookie_shop`, `stage` | A full shop on a plaza; a blank lit stage |
+| Sets | `cookie_shop`, `park`, `bedroom`, `space`, `stage` | A shop on a plaza, a sunny park, a child's bedroom at night, the surface of a moon, a blank lit stage |
 | Render | EEVEE (default) or Cycles | Set `"engine"` in `story.json` |
 
 ## How a story is written
@@ -116,13 +117,15 @@ storyforge/
   bl/cast.py, characters.py, heroes.py   character engines
   bl/sets/                         cookie_shop, stage
   template/                        what `new` copies
-stories/pip_and_the_cookie_shop/   the example: a robot, a baker and a cookie (49 s)
+stories/pip_and_the_cookie_shop/   example: a robot, a baker and a cookie (45 s)
+stories/luna_and_the_lost_kitten/  example with acting: a girl and a kitten in the park (31 s)
 ```
 
 ## Status
 
 Version 0.1. Tested on Linux with Blender 5.3: the example story builds, previews and renders with
 voices; the `synth` music, sound effects and subtitles are generated and mixed in; studio chat was tested
-with one real request end to end. Dictation and the imported-model engine are untested. Character motion is
-object-level (slide, turn, hop, wave), not skeletal animation. The hero figures are fan-made
+with one real request end to end. Dictation and the imported-model engine are untested. People and the cat are jointed
+puppets with walk cycles, gestures, lip movement driven by the voice, blinking and expressions; it is not
+motion-capture quality, and the bedroom and space sets have been checked with one test frame each, not used in a full story. The hero figures are fan-made
 likenesses of Marvel characters and are here for private experimentation only.

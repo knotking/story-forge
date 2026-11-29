@@ -1,0 +1,29 @@
+{
+  "title": "Luna and the Lost Kitten",
+  "fps": 24,
+  "resolution": [1920, 1080],
+  "engine": "BLENDER_EEVEE",
+  "tail": 1.8,
+  "cast": {
+    "luna": {"kind": "girl", "name": "Luna", "scale": 1.0, "look": {"skin": "#e8b796", "hair": "#5a2d12", "top": "#f4c430", "bottom": "#f4c430", "shoes": "#ffffff"}},
+    "miso": {"kind": "cat", "name": "Miso", "scale": 1.0, "look": {"fur": "#e8943a", "belly": "#fff3e0", "eyes": "#b7f06a"}}
+  },
+  "voices": {
+    "narrator": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.08, "pitch": 1.0},
+    "luna": {"engine": "piper", "voice": "en_US-amy-medium", "stretch": 0.95, "pitch": 1.28},
+    "miso": {"engine": "piper", "voice": "en_US-lessac-medium", "stretch": 1.1, "pitch": 1.7}
+  },
+  "volume": {"narrator": 1.3, "luna": 1.4, "miso": 1.4},
+  "music": {"engine": "synth", "style": "calm", "key": "G", "volume": 0.2},
+  "sfx": [{"sound": "blip", "at": "c1-0.3", "volume": 0.4}, {"sound": "sparkle", "at": "n4+0.3", "volume": 0.45}],
+  "publish": {"description": "A little girl finds a lost kitten in the park.", "tags": ["animation", "kidsstory", "kitten", "shortfilm"]},
+  "lines": [
+    {"id": "n1", "voice": "narrator", "gap": 0.9, "text": "One sunny afternoon, Luna was walking through the park."},
+    {"id": "n2", "voice": "narrator", "gap": 0.6, "text": "Suddenly, she heard a tiny sound, coming from behind the bench."},
+    {"id": "c1", "voice": "miso", "gap": 0.5, "text": "Meow!"},
+    {"id": "l1", "voice": "luna", "gap": 0.6, "text": "Oh! Hello, little kitten. Are you lost?"},
+    {"id": "n3", "voice": "narrator", "gap": 0.6, "text": "The kitten padded over, and rubbed against her leg."},
+    {"id": "l2", "voice": "luna", "gap": 0.5, "text": "Don't worry. I will help you find your way home."},
+    {"id": "n4", "voice": "narrator", "gap": 0.7, "text": "And off they went, side by side, the very best of friends."}
+  ]
+}

@@ -1,10 +1,12 @@
-"""Character engines. `make(kind, ...)` returns the character's root object (move/rotate that).
+"""Character engines. `make(kind, ...)` returns an Actor (see acting.py).
 
-  kind "robot"        Pip-style wheeled robot          -> (root, head, arms)
-  kind "baker"        Rosie-style baker                -> (root, arms)
-  kind "hero:<id>"    procedural hero figure (cap, iron, thor, hulk, widow, hawk) -> root
+  kind "robot"                       a small wheeled robot
+  kind "baker"                       a baker in a dress and chef's hat
+  kind "man" "woman" "boy" "girl"    jointed people who walk, gesture, talk and show expressions
+  kind "cat"                         a four-legged cat
+  kind "hero:<id>"                   procedural hero figure (cap, iron, thor, hulk, widow, hawk); a static statue
   kind "file"         import a model you supply (.glb/.gltf/.fbx/.obj), e.g. a rigged
-                      character downloaded from Sketchfab or Mixamo -> root
+                      character downloaded from Sketchfab or Mixamo
 
 Characters face -Y at rotation 0; turn them with a Z rotation.
 """
@@ -33,24 +35,30 @@ def import_model(path, name, height=None):
 
 
 def make(kind, name=None, look=None, scale=1.0, **opts):
-    """Build a character. `look` overrides colours (see castinfo.py); `scale` resizes the whole character."""
+    """Build a character and return it as an Actor. `look` overrides colours (see castinfo.py); `scale` resizes it."""
+    from .acting import Actor
     if kind == "robot":
         from .characters import build_pip
-        out = build_pip(name or "Robot", look)
+        parts = build_pip(name or "Robot", look)
     elif kind == "baker":
         from .characters import build_rosie
-        out = build_rosie(name or "Baker", look)
+        parts = build_rosie(name or "Baker", look)
+    elif kind in ("man", "woman", "boy", "girl"):
+        from .people import build_person
+        parts = build_person(name or kind.title(), kind, look)
+    elif kind == "cat":
+        from .people import build_cat
+        parts = build_cat(name or "Cat", look)
     elif kind.startswith("hero:"):
         from . import heroes
         prefix, _ = heroes.build(kind.split(":", 1)[1])
         root = kit.get(prefix); root.location = opts.get("location", (0, 0, 0))
         if name and name != prefix: root.name = name
-        scale = scale * root.scale[0]; out = root
+        scale = scale * root.scale[0]; parts = dict(kind="hero", root=root)
     elif kind == "file":
-        out = import_model(opts["path"], name or "Model", opts.get("height"))
-        scale = scale * out.scale[0]
+        root = import_model(opts["path"], name or "Model", opts.get("height"))
+        scale = scale * root.scale[0]; parts = dict(kind="file", root=root)
     else:
         raise ValueError(f"unknown character kind {kind!r}")
-    root = out[0] if isinstance(out, tuple) else out
-    root.scale = (scale, scale, scale)
-    return out
+    parts["root"].scale = (scale, scale, scale)
+    return Actor(**parts)

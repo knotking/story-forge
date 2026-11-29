@@ -215,7 +215,7 @@ class Story:
     def __init__(self, scene, cfg, manifest, story_dir):
         self.scene = scene; self.cfg = cfg; self.dir = story_dir; self.lines = manifest
         from ..timing import timeline, at
-        self.fps = cfg.get("fps", 24); self.mix = {}; self._at = at
+        self.fps = cfg.get("fps", 24); self.mix = {}; self._at = at; self.actors = []
         self.T, self.D, self.END = timeline(manifest, cfg)
 
     def at(self, expr):
@@ -225,14 +225,22 @@ class Story:
     def F(self, sec):
         return F(sec)
 
-    def actor(self, cast_id):
-        """Build the character described under "cast" in story.json. Returns what cast.make returns."""
+    def cast(self, cast_id):
+        """Build the character described under "cast" in story.json and return it as an Actor (see acting.py):
+        an object you direct with walk_to, say, wave, look_at, express and so on."""
         from . import cast
         spec = self.cfg.get("cast", {}).get(cast_id)
         if spec is None:
             raise KeyError(f"no character {cast_id!r} under \"cast\" in story.json")
-        return cast.make(spec["kind"], spec.get("name") or cast_id.title(), look=spec.get("look"), scale=spec.get("scale", 1.0),
-                         **({"path": spec["path"], "height": spec.get("height")} if spec["kind"] == "file" else {}))
+        a = cast.make(spec["kind"], spec.get("name") or cast_id.title(), look=spec.get("look"), scale=spec.get("scale", 1.0),
+                      **({"path": spec["path"], "height": spec.get("height")} if spec["kind"] == "file" else {}))
+        a.story = self; self.actors.append(a)
+        return a
+
+    def actor(self, cast_id):
+        """Older form of cast(): returns the raw parts - (root, head, arms) for a robot, (root, arms) for a baker, else root."""
+        a = self.cast(cast_id)
+        return (a.root, a.head, a.arms) if a.kind == "robot" else (a.root, a.arms) if a.kind == "baker" else a.root
 
 
 def finish(story, video_path):
@@ -256,6 +264,9 @@ def finish(story, video_path):
     r.resolution_x = w; r.resolution_y = h; r.resolution_percentage = 100
     try: scene.eevee.taa_render_samples = story.cfg.get("samples", 32)
     except Exception: pass
+    try: scene.eevee.shadow_pool_size = '1024'          # more shadow memory than the default, for busy sets
+    except Exception: pass
+    for a in story.actors: a.finalize(story.END)
     video_output(scene, video_path)
     if scene.camera is None:
         scene.camera = next((o for o in scene.collection.all_objects if o.type == 'CAMERA'), None)

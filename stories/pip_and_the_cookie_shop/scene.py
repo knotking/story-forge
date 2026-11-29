@@ -18,8 +18,13 @@ def build(story):
         if o.parent is None and (o.name.startswith(("Table_2", "Chair_2")) or o.name in ("Table_Plate_1", "Table_Cookie_1")):
             o.location.x += 1.7
 
-    pip, pip_head, pip_arm = story.actor("pip")          # looks come from "cast" in story.json
-    rosie, rosie_arm = story.actor("rosie")
+    pip_actor = story.cast("pip"); rosie_actor = story.cast("rosie")       # looks come from "cast" in story.json
+    pip, pip_head, pip_arm = pip_actor.root, pip_actor.head, pip_actor.arms
+    rosie, rosie_arm = rosie_actor.root, rosie_actor.arms
+    for line in ("p1", "p2"): pip_actor.say(line, nod=False)                # mouths move with the voices
+    rosie_actor.say("r1", nod=False)
+    pip_actor.express(T["n3"] + 2.0, "surprised"); pip_actor.express(T["r1"], "neutral")
+    pip_actor.express(T["n5"] + 1.2, "happy"); rosie_actor.express(T["r1"], "happy")
 
     # door on a hinge
     hinge = empty("Door_Hinge", (2.26, 0.1, 0))

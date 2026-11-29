@@ -23,23 +23,34 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
   `loc(o, sec, xyz)`, `rot(o, sec, degrees, axis=2)`, `scl`, `wiggle`, `keyval`, `spin_forever`, `camera`.
 - `camera(name, lens, start_sec, cam_keys, target_keys)` creates a shot that cuts in at `start_sec` and always
   looks at its target. Keep the camera outside furniture and check each shot with a still.
-- Characters: `from storyforge.bl import cast`; `cast.make("robot")`, `cast.make("baker")`,
-  `cast.make("hero:iron", location=...)`, `cast.make("file", path=..., height=1.7)`. They face -Y at rotation 0;
-  to face direction (dx, dy) use a Z rotation of `atan2(dx, -dy)` in degrees.
-- Sets: `from storyforge.bl.sets import cookie_shop, stage`; `cookie_shop.build(scene)` returns handles
-  (`spin`, `sun`, `world_bg`, `light_energy`). The shop front faces -Y; the door is at x 1.2 to 2.3, the window at
-  x -2.6 to 0.6.
+- `cookie_shop.build(scene)` returns handles (`spin`, `sun`, `world_bg`, `light_energy`). The shop front faces -Y;
+  the door is at x 1.2 to 2.3, the window at x -2.6 to 0.6.
 - Look objects up with `get("Name")`, not `bpy.data.objects[...]`, so rebuilding in a live session works.
 - Z is up, units are metres, a person is about 1.7 tall.
 
-## Characters
+## Characters and acting
 
-- A story's characters live under `"cast"` in `story.json`: `{"pip": {"kind": "robot", "name": "Pip", "scale": 1.0,
-  "look": {"body": "#f6f7f8", ...}}}`. Kinds and their colour slots are listed in `storyforge/castinfo.py`.
-- In `scene.py`, get a character with `story.actor("pip")` so that changes made in the studio's Characters tab show
-  up in the film. A robot returns `(root, head, arms)`, a baker `(root, arms)`, a hero just `root`.
+- A story's characters live under `"cast"` in `story.json`: `{"luna": {"kind": "girl", "name": "Luna", "scale": 1.0,
+  "look": {"top": "#f4c430", ...}}}`. Kinds and their colour slots are in `storyforge/castinfo.py`:
+  `man`, `woman`, `boy`, `girl` (jointed people), `cat`, `robot`, `baker`, and `hero:<id>` (static statues).
+- In `scene.py`, `a = story.cast("luna")` returns an Actor. Direct it in time order (seconds):
+  `a.place(t, (x, y), facing=90)`, `a.walk_to(t0, t1, (x, y), face_after=0)`, `a.face(t, deg)`, `a.face_to(t, (x, y))`,
+  `a.look_at(t, (x, y))` / `a.look_ahead(t)` (head only), `a.say("line_id")` (mouth follows the voice),
+  `a.express(t, "happy" | "surprised" | "sad" | "angry" | "sleepy" | "neutral")`, `a.wave(t0, t1)`, `a.nod(t)`,
+  `a.shake(t)`, `a.jump(t)`, `a.raise_arm(t, "R")` / `a.lower_arm(t, "R")`. Blinking is automatic.
+- Facing: 0 looks toward the camera side (-Y), 90 looks right (+X), 180 looks away, -90 looks left.
+- Put the camera where it sees faces: when two characters talk, shoot over one's shoulder at the other.
+- People walk about 1.2 m per second; give `walk_to` enough time or they will look like they are skating.
+- `story.actor("id")` still exists and returns raw parts, for older scripts. Raw parts are also on the Actor:
+  `a.root`, `a.head`, `a.arms["L"]`, `a.legs`, `a.mouth`, `a.eyes`.
 - `python3 -m storyforge cast <name>` renders portraits to `build/cast/`; look at them after changing a character.
-- Adding someone to `"cast"` does not put them in the film: `scene.py` must also call `story.actor(...)` and move them.
+- Adding someone to `"cast"` does not put them in the film: `scene.py` must also call `story.cast(...)` and direct them.
+
+## Sets
+
+`from storyforge.bl.sets import cookie_shop, park, bedroom, space, stage`, then `handles = park.build(scene)`.
+Each set's docstring says where the acting area is. `park.build(scene, time="evening")` gives dusk lighting.
+The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model for a story with acting.
 
 ## Voices
 

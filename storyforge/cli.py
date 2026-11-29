@@ -49,7 +49,8 @@ def run_blender(args, log):
     lines = open(log, errors="replace").read().splitlines()
     for l in lines:
         if "[storyforge]" in l: print(l.split("|")[-1].strip() if "|" in l else l)
-    errors = [l for l in lines if "Traceback" in l or l.startswith("Error") or "Error:" in l]
+    errors = [l for l in lines if "Traceback (most recent call last)" in l or "Error: Python:" in l]
+    if any("Shadow buffer full" in l for l in lines): print("note: Blender ran short of shadow memory on some frames; a few shadows may be missing")
     if code or errors:
         print("\n".join(lines[-25:])); sys.exit(f"Blender failed (log: {log})")
 
