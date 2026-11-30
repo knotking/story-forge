@@ -166,6 +166,8 @@ def export_model(story_dir, frame=None):
         print("[storyforge] the motion could not be exported, so the 3D view will be a still:", e)
         bpy.ops.export_scene.gltf(**opts, export_animations=False)
     # the film's own camera, sampled, so the immersive mode can follow the shots (positions in the 3D file's axes: x, up, -y)
+    try: cfg_cast = json.load(open(os.path.join(story_dir, "story.json"))).get("cast", {})
+    except Exception: cfg_cast = {}
     fps = scene.render.fps; step = 3; cams = []; markers = sorted(scene.timeline_markers, key=lambda m: m.frame)
     for f in range(scene.frame_start, scene.frame_end + 1, step):
         scene.frame_set(f); cam = next((m.camera for m in reversed(markers) if m.frame <= f and m.camera), None) or scene.camera
@@ -173,7 +175,13 @@ def export_model(story_dir, frame=None):
         m = cam.matrix_world; pos = m.translation; fwd = (m.to_quaternion() @ __import__("mathutils").Vector((0, 0, -1)))
         vfov = 2 * __import__("math").atan(cam.data.sensor_width / 2 / cam.data.lens * scene.render.resolution_y / scene.render.resolution_x)
         cams.append([round(v, 3) for v in (pos.x, pos.z, -pos.y, fwd.x, fwd.z, -fwd.y, __import__("math").degrees(vfov))])
-    json.dump({"fps": fps, "step": step, "start": scene.frame_start, "frames": cams}, open(os.path.join(p["build"], p["name"] + "_camera.json"), "w"))
+    who = {o["sf_cast"]: o for o in scene.collection.all_objects if "sf_cast" in o.keys()}; tracks = {k: [] for k in who}
+    for f in range(scene.frame_start, scene.frame_end + 1, step):      # where each character stands, so the studio can label and move them
+        scene.frame_set(f)
+        for k, o in who.items():
+            w = o.matrix_world.translation; tracks[k].append([round(w.x, 3), round(w.z, 3), round(-w.y, 3)])
+    names = {k: (cfg_cast.get(k, {}).get("name") or k.title()) for k in who}
+    json.dump({"fps": fps, "step": step, "start": scene.frame_start, "frames": cams, "actors": {k: {"name": names[k], "frames": v} for k, v in tracks.items()}}, open(os.path.join(p["build"], p["name"] + "_camera.json"), "w"))
     print("[storyforge] model", path, f"{os.path.getsize(path) / 1e6:.1f} MB")
 
 

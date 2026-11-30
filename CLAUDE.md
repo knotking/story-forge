@@ -76,6 +76,9 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
 - A person can wear a real face built from a photo, a video or the webcam (Characters tab, "Build a character"): `"look": {"avatar": "<id>"}` (ids are the folder names
   in `avatars/`). That switches the body to natural adult proportions. `avatars/` holds people's photos: never
   commit it, never copy it elsewhere, and do not turn the camera on yourself; the person presses Capture.
+- `"placements": {"<cast id>": [dx, dy]}` in story.json shifts a character's whole path by that many metres; the person
+  sets it by dragging the character in Immersive 3D. Leave it alone unless asked; if you restage that character in
+  `scene.py`, remove their entry so the shift is not applied twice.
 - Adding someone to `"cast"` does not put them in the film: `scene.py` must also call `story.cast(...)` and direct them.
 
 ## Sets

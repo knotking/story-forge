@@ -234,7 +234,10 @@ class Story:
             raise KeyError(f"no character {cast_id!r} under \"cast\" in story.json")
         a = cast.make(spec["kind"], spec.get("name") or cast_id.title(), look=spec.get("look"), scale=spec.get("scale", 1.0),
                       **({"path": spec["path"], "height": spec.get("height")} if spec["kind"] == "file" else {}))
-        a.story = self; self.actors.append(a)
+        a.story = self; self.actors.append(a); a.root["sf_cast"] = cast_id
+        dx, dy = (self.cfg.get("placements", {}).get(cast_id) or (0, 0))[:2]      # moved by hand in the studio: shifts the whole path
+        if dx or dy:
+            holder = empty(a.root.name + "_Place"); holder.location = (dx, dy, 0); a.root.parent = holder
         return a
 
     def actor(self, cast_id):

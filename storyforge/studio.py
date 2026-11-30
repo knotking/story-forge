@@ -147,7 +147,9 @@ def all_chat():
     return sorted(out, key=lambda m: m.get("time", 0))
 
 
-JOB_NOTES = {"previs": ("The gray-box previs is ready: one reference clip and start frame per shot, plus a prompt sheet, in the Share tab.",
+JOB_NOTES = {"place": ("The character is moved and the preview is rebuilt. If a close-up now misses them, ask me to fix the camera for that character.",
+                       "The character could not be moved; open Details below the film to see why."),
+             "previs": ("The gray-box previs is ready: one reference clip and start frame per shot, plus a prompt sheet, in the Share tab.",
                         "The previs could not be made; open Details below the film to see why."),
              "avatar": ("Your avatar is built. Its pictures are in the Characters tab; choose it under \"face\" on any person to put it in a story.",
                         "The avatar could not be built; open Details below the film to see why."),
@@ -213,11 +215,19 @@ def load(name):
     xpath = os.path.join(b, "audio", "mix.json"); mix = json.load(open(xpath)) if os.path.exists(xpath) else {}
     T, D, END = timing.timeline(manifest, cfg) if manifest else ({}, {}, 0.0)
     stills = sorted(os.listdir(os.path.join(b, "stills"))) if os.path.isdir(os.path.join(b, "stills")) else []
+
+    def url(path):                                     # where the page can fetch a sound file from
+        path = os.path.realpath(path); bb = os.path.realpath(b) + os.sep; ss = os.path.realpath(os.path.join(d, "sounds")) + os.sep
+        return f"/file/{name}/{path[len(bb):]}" if path.startswith(bb) else f"/sound/{name}/{path[len(ss):]}" if path.startswith(ss) else None
+    vol = cfg.get("volume", {})                        # every sound in the film with its start and loudness, for the immersive 3D mode
+    audio = [dict(url=url(m["file"]), at=T[m["id"]], volume=vol.get(m["voice"], 1.6)) for m in manifest]
+    if mix.get("music"): audio.append(dict(url=url(mix["music"]["file"]), at=0.0, volume=mix["music"]["volume"]))
+    audio += [dict(url=url(s["file"]), at=s["at"], volume=s["volume"]) for s in mix.get("sfx", [])]
     video = os.path.join(b, name + ".mp4"); draft = os.path.join(b, name + "_draft.mp4")
     done = playable
     return dict(name=name, cfg=cfg, scene=open(os.path.join(d, "scene.py")).read(), fps=cfg.get("fps", 24),
                 timeline=[dict(id=m["id"], voice=m["voice"], text=m["text"], start=T[m["id"]], seconds=m["seconds"]) for m in manifest],
-                sfx=[dict(name=s["name"], at=s["at"]) for s in mix.get("sfx", [])], music=bool(mix.get("music")), end=END, sounds=sounds(name),
+                sfx=[dict(name=s["name"], at=s["at"]) for s in mix.get("sfx", [])], music=bool(mix.get("music")), end=END, sounds=sounds(name), audio=[a for a in audio if a["url"]],
                 chat=chat_load(name)["messages"], usage=usage(chat_load(name)["messages"]),
                 exports={k: dict(ready=playable(os.path.join(b, "export", f"{name}_{v['shape']}.mp4")), file=f"export/{name}_{v['shape']}.mp4",
                                  warnings=share.warnings(k, END) if END else []) for k, v in share.PLATFORMS.items()},
@@ -544,6 +554,7 @@ class Handler(BaseHTTPRequestHandler):
             if what == "run":
                 steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)], "previs": [sf("voices", name), sf("build", name), sf("previs", name)],
                          "preview": [sf("voices", name), sf("build", name), later("stills", lambda: sf("stills", name, preview_frames(name))), sf("draft", name), sf("model", name)],
+                         "place": [sf("build", name), later("stills", lambda: sf("stills", name, preview_frames(name))), sf("draft", name), sf("model", name)],
                          "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
                 if data.get("cmd") in ("post:youtube", "post:shorts"):
                     steps = [sf("post", name, data["cmd"][5:])]

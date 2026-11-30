@@ -36,6 +36,8 @@
   #imm .bar.bottom { bottom:0; background:linear-gradient(transparent,rgba(0,0,0,.65)); } #imm .bar b { flex:1; font-size:15px; } #imm button { background:rgba(20,24,34,.8); color:#fff; border:1px solid rgba(255,255,255,.25); }
   #immSeek { flex:1; } #immSub { position:absolute; left:50%; transform:translateX(-50%); bottom:64px; max-width:70%; text-align:center; font-size:20px; padding:6px 14px; border-radius:8px; background:rgba(0,0,0,.6); }
   #immNote { position:absolute; left:14px; top:52px; font-size:13px; opacity:.85; text-shadow:0 1px 3px #000; }
+  #immSound { position:absolute; left:14px; top:72px; font-size:12px; opacity:.8; text-shadow:0 1px 3px #000; }
+  #imm .immTag { background:#ffd24a; color:#222; border:2px solid #fff; border-radius:99px; padding:4px 11px; font-size:13px; font-weight:600; cursor:grab; touch-action:none; box-shadow:0 2px 8px rgba(0,0,0,.5); }
   #immFilm { position:absolute; right:14px; bottom:64px; width:min(26vw,380px); border-radius:8px; border:1px solid rgba(255,255,255,.3); background:#000; } #immFilm.small { width:1px; height:1px; opacity:0; pointer-events:none; }
   .pill { font-size:12px; padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); flex:none; }
   .pill.run { background:var(--warn); color:#fff; } .pill.err { background:var(--bad); color:#fff; } .pill.ok { background:var(--ok); color:#fff; }
@@ -124,8 +126,8 @@
 
 <div id="imm" hidden role="dialog" aria-label="Immersive 3D">
   <div id="immStage"></div>
-  <div class="bar top"><b id="immTitle"></b><button id="immFollow" title="Watch through the film's own camera, shot by shot, or look around freely">🎥 Film camera: off</button><button id="immInset">Hide the film</button><button id="immFull">Full screen</button><button id="immClose" aria-label="Close immersive 3D">✕ Close</button></div>
-  <div id="immNote"></div><div id="immSub" hidden></div>
+  <div class="bar top"><b id="immTitle"></b><button id="immFollow" title="Watch through the film's own camera, shot by shot, or look around freely">🎥 Film camera: off</button><button id="immMove" title="Drag characters to a new spot in the set">✥ Move characters</button><button id="immInset">Hide the film</button><button id="immFull">Full screen</button><button id="immClose" aria-label="Close immersive 3D">✕ Close</button></div>
+  <div id="immNote"></div><div id="immSound"></div><div id="immSub" hidden></div>
   <video id="immFilm" playsinline preload="auto" title="The film as it was shot"></video>
   <div class="bar bottom"><button id="immPlay">▶ Play</button><input type="range" id="immSeek" min="0" max="1000" value="0" aria-label="Position in the story"><span id="immTime">0:00</span></div>
 </div>
@@ -695,41 +697,84 @@ function drawUsage() {
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
-/* ---- immersive 3D: the story plays inside the set, in step with the film's sound */
+/* ---- immersive 3D: the story plays inside the set with its own sound; characters can be dragged to a new spot */
 let imm = null;
-function closeImm() { if (!imm) return; cancelAnimationFrame(imm.raf); imm.v.pause(); if (document.fullscreenElement) document.exitFullscreen(); $('imm').hidden = true; $('immStage').innerHTML = ''; imm.v.removeAttribute('src'); imm.v.load(); imm = null; }
+function sndStop() { if (!imm) return; for (const s of imm.live) { try { s.stop(); } catch (e) {} } imm.live = []; }
+function sndStart(t) { sndStop(); const c = imm.ctx; if (c.state === 'suspended') c.resume(); const now = c.currentTime + 0.06;
+  for (const k of imm.clips) { if (k.at + k.buf.duration <= t) continue; const s = c.createBufferSource(), g = c.createGain(); s.buffer = k.buf; g.gain.value = k.volume;
+    s.connect(g); g.connect(imm.out); s.start(now + Math.max(0, k.at - t), Math.max(0, t - k.at)); imm.live.push(s); }
+  imm.t0 = now - t; imm.playing = true; }
+function immPause() { if (!imm) return; sndStop(); imm.playing = false; }
+function immSeekTo(t) { if (!imm) return; imm.t = Math.max(0, Math.min(S.end || 1, t)); if (imm.playing) sndStart(imm.t); }
+function closeImm() { if (!imm) return; cancelAnimationFrame(imm.raf); sndStop(); imm.ctx.close(); imm.v.pause(); if (document.fullscreenElement) document.exitFullscreen(); $('imm').hidden = true; $('immStage').innerHTML = ''; imm.v.removeAttribute('src'); imm.v.load(); imm = null; }
+async function immLoadSound() { const me = imm, list = S.audio || []; let n = 0; me.clips = [];
+  await Promise.all(list.map(async a => { try { const buf = await me.ctx.decodeAudioData(await (await fetch(a.url + '?t=' + (S.model_mtime || 0))).arrayBuffer()); me.clips.push({...a, buf}); } catch (e) {}
+    if (imm === me) $('immSound').textContent = `Loading sound… ${++n} of ${list.length}`; }));
+  if (imm !== me) return; me.clips.sort((a, b) => a.at - b.at);
+  $('immSound').textContent = !list.length ? 'No sound yet: press Rebuild preview to make the voices.' : me.clips.length < list.length ? `🔊 Sound on (${list.length - me.clips.length} sounds could not be loaded)` : `🔊 Voices, music and effects: ${me.clips.length} sounds`;
+  me.v.muted = me.clips.length > 0;                  // with no separate sounds to mix, the film in the corner supplies the sound
+  if (!me.clips.length && !me.v.hidden) $('immSound').textContent = '🔊 Sound from the preview film';
+  if (me.playing) sndStart(me.t); }
+async function immLoadSet() { const me = imm, base = `/file/${cur}/`; me.mtime = S.model_mtime; me.moving = false; me.mv.src = `${base}${S.model}?t=${S.model_mtime}`;
+  try { me.cams = await fetch(`${base}${cur}_camera.json?t=${S.model_mtime}`).then(r => r.ok ? r.json() : null); } catch (e) { me.cams = null; }
+  if (imm !== me) return; $('immFollow').disabled = !(me.cams && me.cams.frames.length); $('immMove').disabled = !(me.cams && me.cams.actors && Object.keys(me.cams.actors).length);
+  me.mv.querySelectorAll('.immTag').forEach(x => x.remove());
+  for (const [id, a] of Object.entries((me.cams && me.cams.actors) || {})) { const b = document.createElement('button'); b.className = 'immTag'; b.slot = 'hotspot-' + id; b.dataset.id = id; b.dataset.position = '0m 0m 0m'; b.textContent = '✥ ' + a.name;
+    b.title = `Drag ${a.name} to a new spot`; b.hidden = !me.move; b.onpointerdown = e => dragStart(e, id); me.mv.appendChild(b); } }
 async function openImm() { if (!S || !S.model) return;
   if (!customElements.get('model-viewer')) { const sc = document.createElement('script'); sc.type = 'module'; sc.src = 'https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js'; document.head.appendChild(sc); }
   const base = `/file/${cur}/`, v = $('immFilm'), film = S.draft || S.video; $('imm').hidden = false; $('immTitle').textContent = S.cfg.title || cur;
-  $('immStage').innerHTML = `<model-viewer src="${base}${S.model}?t=${S.model_mtime}" camera-controls shadow-intensity="0.7" exposure="0.95" interpolation-decay="60"
+  $('immStage').innerHTML = `<model-viewer camera-controls shadow-intensity="0.7" exposure="0.95" interpolation-decay="60"
     min-camera-orbit="auto 0deg 0.05m" max-camera-orbit="auto 180deg 500m" min-field-of-view="2deg" max-field-of-view="120deg" camera-orbit="35deg 72deg 14m" camera-target="0m 1m 0m" style="width:100%;height:100%;background:linear-gradient(#8fb4e8,#dfe9f7)"></model-viewer>`;
-  const mv = $('immStage').firstElementChild; imm = {mv, v, follow:false, cams:null, t:0, last:performance.now(), playing:false, raf:0, moving:false};
-  if (film) { const final = S.video && S.video_mtime >= S.draft_mtime; v.src = `${base}${cur}${final ? '' : '_draft'}.mp4?t=${final ? S.video_mtime : S.draft_mtime}`; v.hidden = false; } else { v.hidden = true; }
-  $('immNote').textContent = film ? 'Loading the set…' : 'Loading the set… (no preview video yet, so there is no sound)';
-  try { imm.cams = await fetch(`${base}${cur}_camera.json?t=${S.model_mtime}`).then(r => r.ok ? r.json() : null); } catch (e) { imm.cams = null; }
-  $('immFollow').disabled = !imm.cams; setFollow(false);
+  const mv = $('immStage').firstElementChild, ctx = new (window.AudioContext || window.webkitAudioContext)(), out = ctx.createDynamicsCompressor(), master = ctx.createGain(); master.gain.value = 0.7; out.connect(master); master.connect(ctx.destination);
+  imm = {mv, v, ctx, out, clips:[], live:[], follow:false, move:false, drag:null, cams:null, t:0, t0:0, playing:false, raf:0, moving:false, mtime:0};
+  v.muted = true; if (film) { const final = S.video && S.video_mtime >= S.draft_mtime; v.src = `${base}${cur}${final ? '' : '_draft'}.mp4?t=${final ? S.video_mtime : S.draft_mtime}`; v.hidden = false; } else v.hidden = true;
+  $('immNote').textContent = 'Loading the set…'; setFollow(false); setMove(false); immLoadSound(); await immLoadSet();
   mv.addEventListener('load', () => { if (!imm || imm.mv !== mv) return; const names = mv.availableAnimations || []; imm.moving = names.length > 0;
-    if (imm.moving) { mv.animationName = names[0]; mv.pause(); }
-    $('immNote').textContent = imm.moving ? 'Drag to look around, scroll to move closer. Press Play.' : 'This 3D file has no motion yet. Press Rebuild preview to make one that moves.'; });
-  const tick = () => { if (!imm) return; const now = performance.now(), end = S.end || 1;
-    if (film && !v.hidden && v.readyState) imm.t = v.currentTime; else if (imm.playing) { imm.t += (now - imm.last) / 1000; if (imm.t >= end) { imm.t = end; imm.playing = false; } }
-    imm.last = now; if (film) imm.playing = !v.paused && !v.ended;
+    if (imm.moving) { mv.animationName = names[0]; mv.pause(); } immHint(); });
+  const tick = () => { if (!imm) return; const end = S.end || 1;
+    if (imm.playing) { imm.t = Math.max(0, imm.ctx.currentTime - imm.t0); if (imm.t >= end) { imm.t = end; immPause(); } }
+    if (S.model_mtime && imm.mtime && S.model_mtime !== imm.mtime && !imm.drag) { immLoadSet(); immLoadSound(); }      // the set was rebuilt: show the new one
+    if (!v.hidden && v.readyState) { if (Math.abs(v.currentTime - imm.t) > 0.3) v.currentTime = imm.t; if (imm.playing && v.paused) v.play().catch(() => {}); if (!imm.playing && !v.paused) v.pause(); }
     if (imm.moving) { try { mv.currentTime = Math.min(imm.t, Math.max(0, (mv.duration || end) - 0.05)); } catch (e) {} }
-    if (imm.follow && imm.cams && imm.cams.frames.length) { const c = imm.cams, x = Math.max(0, Math.min(c.frames.length - 1, imm.t * c.fps / c.step)), i = Math.floor(x), a = c.frames[i], b = c.frames[Math.min(c.frames.length - 1, i + 1)];
+    const c = imm.cams, fx = c ? Math.max(0, imm.t * c.fps / c.step) : 0;
+    if (imm.follow && c && c.frames.length) { const x = Math.min(c.frames.length - 1, fx), i = Math.floor(x), a = c.frames[i], b = c.frames[Math.min(c.frames.length - 1, i + 1)];
       const cut = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1.2, k = cut ? 0 : x - i, p = a.map((q, n) => q + (b[n] - q) * k), d = 4;
       const n = Math.hypot(p[3], p[4], p[5]) || 1, dx = p[3] / n, dy = p[4] / n, dz = p[5] / n;
       mv.cameraTarget = `${p[0] + dx * d}m ${p[1] + dy * d}m ${p[2] + dz * d}m`; mv.cameraOrbit = `${Math.atan2(-dx, -dz)}rad ${Math.acos(Math.max(-1, Math.min(1, -dy)))}rad ${d}m`;
       mv.fieldOfView = `${p[6]}deg`; mv.jumpCameraToGoal(); }
+    if (imm.move && c && c.actors) for (const [id, a] of Object.entries(c.actors)) { if (imm.drag && imm.drag.id === id) continue; const p = actorAt(a, fx); if (p) mv.updateHotspot({name:'hotspot-' + id, position:`${p[0]}m ${p[1] + 1.45}m ${p[2]}m`}); }
     const line = (S.timeline || []).find(l => imm.t >= l.start && imm.t <= l.start + l.seconds + 0.3); $('immSub').textContent = line ? line.text : ''; $('immSub').hidden = !line;
     if (document.activeElement !== $('immSeek')) $('immSeek').value = Math.round(1000 * imm.t / end);
     const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; $('immTime').textContent = `${mmss(imm.t)} / ${mmss(end)}`; $('immPlay').textContent = imm.playing ? '❚❚ Pause' : '▶ Play';
     imm.raf = requestAnimationFrame(tick); }; tick(); }
-function setFollow(on) { if (!imm) return; imm.follow = on && !!imm.cams; $('immFollow').textContent = imm.follow ? '🎥 Film camera: on' : '🎥 Film camera: off'; $('immFollow').classList.toggle('on-toggle', imm.follow);
-  if (imm.follow) imm.mv.removeAttribute('camera-controls'); else imm.mv.setAttribute('camera-controls', '');
-  if (imm.moving) $('immNote').textContent = imm.follow ? 'Watching through the film\'s camera. Turn it off to look around yourself.' : 'Drag to look around, scroll to move closer. Press Play.'; }
-$('b3d').onclick = openImm; $('immClose').onclick = closeImm; $('immFollow').onclick = () => setFollow(!imm.follow);
-$('immPlay').onclick = () => { if (!imm) return; const v = imm.v; if (!v.hidden && v.src) { if (v.paused) { if (v.ended) v.currentTime = 0; v.play(); } else v.pause(); } else { if (imm.t >= (S.end || 1)) imm.t = 0; imm.playing = !imm.playing; } };
-$('immSeek').oninput = () => { if (!imm) return; const t = (S.end || 1) * $('immSeek').value / 1000; imm.t = t; if (!imm.v.hidden && imm.v.src) imm.v.currentTime = t; };
+const actorAt = (a, fx) => a.frames.length ? a.frames[Math.min(a.frames.length - 1, Math.round(fx))] : null;
+function immHint(text) { if (!imm) return; $('immNote').textContent = text || (!imm.moving ? 'This 3D file has no motion yet. Press Rebuild preview to make one that moves.' : imm.move ? 'Drag a name tag to move that character. Their whole path moves with them.'
+  : imm.follow ? 'Watching through the film\'s camera. Turn it off to look around yourself.' : 'Drag to look around, scroll to move closer. Press Play.'); }
+function setFollow(on) { if (!imm) return; imm.follow = on && !!imm.cams; if (imm.follow) imm.move = false; immButtons(); }
+function setMove(on) { if (!imm) return; imm.move = on && !!(imm.cams && imm.cams.actors); if (imm.move) { imm.follow = false; immPause(); } immButtons(); }
+function immButtons() { $('immFollow').textContent = imm.follow ? '🎥 Film camera: on' : '🎥 Film camera: off'; $('immFollow').classList.toggle('on-toggle', imm.follow);
+  $('immMove').textContent = imm.move ? '✥ Move characters: on' : '✥ Move characters'; $('immMove').classList.toggle('on-toggle', imm.move); imm.mv.querySelectorAll('.immTag').forEach(b => b.hidden = !imm.move);
+  if (imm.follow) imm.mv.removeAttribute('camera-controls'); else imm.mv.setAttribute('camera-controls', ''); immHint(); }
+/* where a point on the screen meets the ground at height y0, in the set's own coordinates */
+function groundAt(cx, cy, y0) { const mv = imm.mv, r = mv.getBoundingClientRect(), o = mv.getCameraOrbit(), tg = mv.getCameraTarget(), fov = mv.getFieldOfView() * Math.PI / 180;
+  const cam = [tg.x + o.radius * Math.sin(o.phi) * Math.sin(o.theta), tg.y + o.radius * Math.cos(o.phi), tg.z + o.radius * Math.sin(o.phi) * Math.cos(o.theta)];
+  const f = [tg.x - cam[0], tg.y - cam[1], tg.z - cam[2]].map(x => x / o.radius), rt = [-f[2], 0, f[0]], rl = Math.hypot(rt[0], rt[2]) || 1; rt[0] /= rl; rt[2] /= rl;
+  const up = [rt[1] * f[2] - rt[2] * f[1], rt[2] * f[0] - rt[0] * f[2], rt[0] * f[1] - rt[1] * f[0]], th = Math.tan(fov / 2), nx = ((cx - r.left) / r.width * 2 - 1) * th * r.width / r.height, ny = (1 - (cy - r.top) / r.height * 2) * th;
+  const d = [0, 1, 2].map(i => f[i] + rt[i] * nx + up[i] * ny); if (d[1] > -1e-4) return null; const k = (y0 - cam[1]) / d[1]; return k > 0 && k < 200 ? [cam[0] + d[0] * k, y0, cam[2] + d[2] * k] : null; }
+function dragStart(e, id) { if (!imm || !imm.move || JOBBUSY) { if (JOBBUSY) immHint('Still rebuilding; wait for it to finish before moving someone else.'); return; } e.preventDefault(); e.stopPropagation();
+  const a = imm.cams.actors[id], from = actorAt(a, imm.t * imm.cams.fps / imm.cams.step); if (!from) return; const g0 = groundAt(e.clientX, e.clientY, from[1]); if (!g0) return; imm.drag = {id, from, to:null}; imm.mv.removeAttribute('camera-controls'); e.target.setPointerCapture(e.pointerId);
+  e.target.onpointermove = ev => { const g = groundAt(ev.clientX, ev.clientY, from[1]); if (!g) return; const p = [from[0] + g[0] - g0[0], from[1], from[2] + g[2] - g0[2]]; imm.drag.to = p; imm.mv.updateHotspot({name:'hotspot-' + id, position:`${p[0]}m ${p[1] + 1.45}m ${p[2]}m`});
+    immHint(`Moving ${a.name}: ${Math.hypot(p[0] - from[0], p[2] - from[2]).toFixed(1)} m from where they were. Let go to drop.`); };
+  e.target.onpointerup = async () => { e.target.onpointermove = e.target.onpointerup = null; const d = imm.drag; imm.drag = null; if (!imm.follow) imm.mv.setAttribute('camera-controls', '');
+    if (!d.to || Math.hypot(d.to[0] - d.from[0], d.to[2] - d.from[2]) < 0.15) { immHint(); return; }
+    const old = (S.cfg.placements || {})[id] || [0, 0], next = [+(old[0] + d.to[0] - d.from[0]).toFixed(2), +(old[1] - (d.to[2] - d.from[2])).toFixed(2)];      // the set's z axis is the story's -y
+    S.cfg.placements = {...(S.cfg.placements || {}), [id]:next}; if (!next[0] && !next[1]) delete S.cfg.placements[id];
+    const r = await api(`/api/story/${cur}/config`, {cfg:S.cfg}); if (r.error) { immHint('Not moved: ' + r.error); return; }
+    const j = await api(`/api/story/${cur}/run`, {cmd:'place'}); immHint(j.ok ? `Moving ${a.name}… rebuilding the scene.` : 'Saved, but the studio is busy: press Rebuild preview when it is free.'); poll(); }; }
+$('b3d').onclick = openImm; $('immClose').onclick = closeImm; $('immFollow').onclick = () => setFollow(!imm.follow); $('immMove').onclick = () => setMove(!imm.move);
+$('immPlay').onclick = () => { if (!imm) return; if (imm.playing) immPause(); else { if (imm.t >= (S.end || 1) - 0.05) imm.t = 0; sndStart(imm.t); } };
+$('immSeek').oninput = () => immSeekTo((S.end || 1) * $('immSeek').value / 1000);
 $('immFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $('imm').requestFullscreen().catch(() => {}); };
 $('immInset').onclick = () => { const v = $('immFilm'); v.classList.toggle('small'); $('immInset').textContent = v.classList.contains('small') ? 'Show the film' : 'Hide the film'; };
 document.addEventListener('keydown', e => { if (!imm) return; if (e.key === 'Escape' && !document.fullscreenElement) closeImm(); if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('immPlay').click(); } });
@@ -749,8 +794,10 @@ function flowText(j) { const st = j.stages || []; if (!st.length) return j.steps
   return `${j.percent}% done` + (j.seconds_left > 5 ? ` · about ${j.seconds_left >= 90 ? Math.round(j.seconds_left / 60) + ' min' : Math.max(10, Math.round(j.seconds_left / 10) * 10) + ' s'} left` : '') + '\n'
     + st.map(s => `${s.state === 'done' ? '✓' : s.state === 'run' ? '▸' : s.state === 'fail' ? '✕' : '○'} ${s.label}${s.state === 'run' ? ' … ' + s.percent + '%' : ''}`).join('\n') + (j.doing ? '\n\n' + j.doing.slice(0, 120) : ''); }
 let uiVersion = 0;
+let JOBBUSY = false;
 async function poll() {
-  const j = await api('/api/job'), st = $('status'), isAgent = META.agents.some(a => a.id === j.title), name = isAgent ? agentLabel(j.title) : j.title;
+  const j = await api('/api/job'); JOBBUSY = j.running; if (imm && j.running && j.title === 'place') immHint(`Rebuilding the scene with the character moved… ${j.percent}%`);
+  const  st = $('status'), isAgent = META.agents.some(a => a.id === j.title), name = isAgent ? agentLabel(j.title) : j.title;
   st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? name + ' working…' : j.code ? name + ' failed' : j.code === 0 ? name + ' done' : 'idle';
   ['bPreview','bRender'].forEach(b => $(b).disabled = j.running || !cur);
   drawFlow(j, name); if (j.running && j.percent != null) st.textContent = `${name} working… ${j.percent}%`;
