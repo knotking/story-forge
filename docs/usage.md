@@ -43,8 +43,8 @@ Press **Create story**. You land on the new story's board, and the chat shows th
 
 | Area | What it is for |
 |---|---|
-| **Top bar** | ← Stories (back to home), Undo, Immersive 3D, Before / after, Play, Rebuild preview, Share, Render video |
-| **Left menu, Studio** | People (characters built from a photo, video or camera), Skills, Colours |
+| **Top bar** | ← Stories (back to home), Undo, Story book, Immersive 3D, Before / after, Play, Rebuild preview, Share, Render video, and 🎨 Colours at the far right (also on the home screen) |
+| **Left menu, Studio** | People (characters built from a photo, video or camera), Skills |
 | **Left menu, This story** | Script, Characters, Sound, Share, Usage, Code |
 | **Middle** | Progress bar, the film or a preview frame, the strip of frames, the timeline |
 | **Right** | The one chat: requests, progress, replies and problems all appear here |

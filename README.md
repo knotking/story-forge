@@ -77,7 +77,7 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   in place of the generated voice. They are saved as WAV files in the story's `sounds/` folder.
 - **Subtitles** can be burned into the picture (Sound tab); they re-flow for vertical and square versions.
 - **Usage** shows time, tokens and cost per agent and per request, as reported by each agent's tool.
-- **Colours** switches the app between dark, midnight, warm and light, with six highlight colours.
+- **🎨 Colours** (top right) switches the app between dark, midnight, warm and light, with six highlight colours.
 - **Progress**: while the studio works, a bar above the film shows every step of the workflow (writing, voices and
   sound, scene, preview frames, draft video, 3D view), which one is running, the overall percent and the time left.
   Video steps count real frames; the others go by how long that step took last time for the story.
@@ -88,7 +88,7 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   a name tag on each character: drag a tag to a new spot and the scene is rebuilt with that character's whole path
   shifted (saved as `"placements"` in `story.json`). The motion is exported with every preview rebuild.
 - **The left menu** has two groups. **Studio** holds what belongs to every story: Stories, People (characters built
-  from a photo, video or the camera), Skills and Colours. **This story** holds what belongs to the open story, in the
+  from a photo, video or the camera), and Skills. **This story** holds what belongs to the open story, in the
   order you work: Script, Characters, Sound, Share, Usage and Code; these are greyed out until a story is open.
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
   voice lines, music and effects. Click a line on the timeline to jump there.

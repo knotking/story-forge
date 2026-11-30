@@ -145,6 +145,9 @@
   .sharecard h3 span { font-weight:400; color:var(--dim); font-size:12px; } .sharecard textarea { min-height:70px; font-size:12px; } a { color:var(--accent); } .warn { color:var(--warn); font-size:12px; }
   table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-align:right; padding:5px 6px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
   th:first-child, td:first-child { text-align:left; } th { color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+  .tabs.studio { grid-template-columns:repeat(2,1fr); }
+  #lookMenu { position:fixed; top:56px; right:10px; z-index:70; width:min(330px,94vw); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px 14px; box-shadow:0 12px 34px rgba(0,0,0,.4); } #lookMenu[hidden] { display:none; }
+  #lookMenu .swatchrow button { font-size:13px; padding:5px 10px; }
   .swatchrow { display:flex; gap:8px; flex-wrap:wrap; } .swatchrow button { display:flex; align-items:center; gap:6px; } .dot { width:14px; height:14px; border-radius:50%; display:inline-block; border:1px solid #0003; }
   #code { flex:1; min-height:320px; font:12px/1.45 ui-monospace,Menlo,monospace; white-space:pre; tab-size:4; }
   .grip { position:absolute; top:0; bottom:0; width:7px; cursor:col-resize; z-index:6; touch-action:none; } .grip:hover, .grip.on, .grip:focus-visible { background:var(--accent); opacity:.55; outline:none; }
@@ -167,7 +170,12 @@
   <button class="instoryonly" id="bPreview" title="Rebuild voices, music, the scene, preview frames and the draft video">⟳ Rebuild preview</button>
   <button class="instoryonly" id="bShareTop" title="Make versions for YouTube and Instagram">Share</button>
   <button id="bRender" class="primary instoryonly" title="Render the full-quality video with sound">● Render video</button>
+  <button id="bLook" aria-haspopup="true" aria-expanded="false" aria-controls="lookMenu" title="Choose the studio's background and highlight colour">🎨 Colours</button>
 </header>
+<div id="lookMenu" hidden role="group" aria-label="Colours">
+  <div class="label">Background</div><div class="swatchrow" id="themes"></div>
+  <div class="label" style="margin-top:10px">Highlight colour</div><div class="swatchrow" id="accents"></div>
+</div>
 
 <div id="chatcol">
   <div class="grip" id="gripR" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the chat" title="Drag to make the chat wider or narrower. Double-click to reset."></div>
@@ -234,7 +242,7 @@
 <section>
   <div class="grip" id="gripL" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the menu" title="Drag to make the menu wider or narrower. Double-click to reset."></div>
   <div class="grp">Studio <span>everything you have, for every story</span></div>
-  <div class="tabs studio"><button data-t="people" title="Characters built from a photo, a video or the camera">People</button><button data-t="skills">Skills</button><button data-t="look">Colours</button></div>
+  <div class="tabs studio"><button data-t="people" title="Characters built from a photo, a video or the camera">People</button><button data-t="skills">Skills</button></div>
   <div class="grp">This story <span id="grpStory">open a story to edit it</span></div>
   <div class="tabs instory"><button data-t="script" disabled>Script</button><button data-t="cast" disabled>Characters</button><button data-t="sound" disabled>Sound</button>
     <button data-t="share" disabled>Share</button><button data-t="usage" disabled>Usage</button><button data-t="code" disabled>Code</button></div>
@@ -332,10 +340,6 @@
       <div class="row"><button id="bSkillNew">Clear</button><button id="bSkillSave" class="primary">Save skill</button></div>
       <p class="hint" id="skNote"></p>
     </div>
-  </div>
-  <div class="pane" id="p-look">
-    <h2>Background</h2><div class="swatchrow" id="themes"></div>
-    <h2 style="margin-top:8px">Highlight colour</h2><div class="swatchrow" id="accents"></div>
   </div>
   <div class="pane" id="p-code">
     <p class="hint">Python that runs inside Blender and decides everything you see.</p>
@@ -1125,6 +1129,9 @@ async function poll() {
   else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;
 }
+(() => { const m = $('lookMenu'), b = $('bLook'), show = on => { m.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on-toggle', on); };
+  b.onclick = e => { e.stopPropagation(); show(m.hidden); }; m.addEventListener('click', e => e.stopPropagation());      // choosing a colour redraws the buttons; keep the menu open document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target)) show(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { show(false); b.focus(); } }); })();
 applyLook(); setInterval(poll, 1500); loadLib(); loadModels(); loadSkills(); loadAvatars().then(loadStories); poll();
 </script>
 </body>
