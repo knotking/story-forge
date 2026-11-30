@@ -25,12 +25,19 @@ def _limb(bm, length, r, mi, end_mi=None, end_r=None):
 
 
 def build_person(name, kind="man", look=None):
+    avatar = (look or {}).get("avatar"); measured = {}
+    if avatar and not os.path.exists(os.path.join(REPO, "avatars", avatar, "avatar.json")): avatar = None
+    if avatar:                                         # body measured from the photo, video or camera the face came from
+        import json
+        measured = json.load(open(os.path.join(REPO, "avatars", avatar, "avatar.json"))).get("body") or {}
+        if measured.get("build") and "build" not in look: look = {**look, "build": measured["build"]}
     c = look_for(kind, look); sh = shape_for(kind, look); B = dict(BODIES["child" if kind in ("boy", "girl") else "adult"])
     k = {"slim": 0.86, "average": 1.0, "broad": 1.2}[sh["build"]]; B["tw"] *= k; B["limb"] *= (1 + (k - 1) * 0.6); B["sh"] *= (1 + (k - 1) * 0.7)
-    avatar = (look or {}).get("avatar")
-    if avatar and not os.path.exists(os.path.join(REPO, "avatars", avatar, "avatar.json")): avatar = None
     if avatar and kind not in ("boy", "girl"):
         B = {key: v * (k if key == "tw" else (1 + (k - 1) * 0.6) if key == "limb" else (1 + (k - 1) * 0.7) if key == "sh" else 1) for key, v in BODIES["real"].items()}
+    fit = lambda got, usual: max(0.9, min(1.1, got / usual)) if got else 1.0      # measured limb lengths, kept within 10% of usual
+    kl = fit(measured.get("leg"), (B["thigh"] + B["shin"]) / B["torso"]); ka = fit(measured.get("arm"), (B["upper"] + B["fore"]) / B["torso"])
+    for key, f in (("thigh", kl), ("shin", kl), ("upper", ka), ("fore", ka)): B[key] *= f
     skirt = sh["outfit"] == "dress"; shorts = sh["outfit"] == "shorts"; style = sh["hair_style"]; extras = sh["extras"]; child = kind in ("boy", "girl")
     mats = [mat(name + "_Skin", c["skin"], 0, 0.55), mat(name + "_Top", c["top"], 0, 0.7), mat(name + "_Bottom", c["bottom"], 0, 0.7),
             mat(name + "_Shoes", c["shoes"], 0, 0.5), mat(name + "_Hair", c["hair"], 0, 0.6), mat("Face_Dark", (0.02, 0.015, 0.015), 0, 0.3),

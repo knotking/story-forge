@@ -62,8 +62,12 @@ def save_avatar(data):
     open(os.path.join(d, "face.png"), "wb").write(base64.b64decode(img.split(",", 1)[1]))
     col = lambda c: c if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c) else None
     kind = data.get("kind") if data.get("kind") in castinfo.PEOPLE else "man"
+    b = data.get("body") if isinstance(data.get("body"), dict) else {}          # measurements from the body points, if the body was in view
+    body = {k: round(float(b[k]), 3) for k in ("shoulder", "hip", "leg", "arm") if isinstance(b.get(k), (int, float)) and 0.2 < b[k] < 4}
+    if b.get("build") in ("slim", "average", "broad"): body["build"] = b["build"]
+    source = data.get("source") if data.get("source") in ("photo", "video", "camera") else "camera"
     json.dump({"name": name, "kind": kind, "landmarks": [[float(v) for v in p] for p in lm], "skin": col(data.get("skin")), "hair": col(data.get("hair")),
-               "made": time.time()}, open(os.path.join(d, "avatar.json"), "w"))
+               "body": body, "source": source, "made": time.time()}, open(os.path.join(d, "avatar.json"), "w"))
     return aid
 JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "steps": []}
 LOCK = threading.Lock()

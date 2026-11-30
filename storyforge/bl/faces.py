@@ -1,4 +1,4 @@
-"""Avatars: turn a face captured from the webcam (3D landmarks + a photo) into a mesh on a character's head.
+"""Avatars: turn a face tracked in a photo, a video or the webcam (3D landmarks + a picture) into a mesh on a character's head.
 
 An avatar lives in <repo>/avatars/<id>/ as avatar.json (landmarks, colours) and face.png (the photo, cropped square).
 That folder is never committed. The mesh is a triangulated surface through the landmarks with the photo mapped onto it;

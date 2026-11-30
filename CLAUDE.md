@@ -73,7 +73,7 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
 - `story.actor("id")` still exists and returns raw parts, for older scripts. Raw parts are also on the Actor:
   `a.root`, `a.head`, `a.arms["L"]`, `a.legs`, `a.mouth`, `a.eyes`.
 - `python3 -m storyforge cast <name>` renders portraits to `build/cast/`; look at them after changing a character.
-- A person can wear a real face captured from the webcam: `"look": {"avatar": "<id>"}` (ids are the folder names
+- A person can wear a real face built from a photo, a video or the webcam (Characters tab, "Build a character"): `"look": {"avatar": "<id>"}` (ids are the folder names
   in `avatars/`). That switches the body to natural adult proportions. `avatars/` holds people's photos: never
   commit it, never copy it elsewhere, and do not turn the camera on yourself; the person presses Capture.
 - Adding someone to `"cast"` does not put them in the film: `scene.py` must also call `story.cast(...)` and direct them.

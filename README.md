@@ -47,7 +47,7 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `make <story>` | `voices` + `build` + `render` |
 | `export <story> reel` | The film in a platform's shape (`youtube`, `shorts`, `reel`, `instagram`) plus a caption file |
 | `model <story>` | Export the set and characters as one 3D file for the studio's 3D view |
-| `avatar <id>` | Rebuild a webcam-captured avatar in the background and render pictures of it |
+| `avatar <id>` | Rebuild a character made from a photo, video or the camera in the background and render pictures of it |
 | `pack <story>` / `unpack <file>` | Bundle a story into one file to send to another story-forge user, and add one you received |
 | `post <story> youtube` | Upload to YouTube, private by default. Needs the one-time Google setup in `storyforge/youtube.py`. **Never tried against a real account** |
 | `launcher` | Add story-forge to the desktop's application menu (Linux) |
@@ -76,10 +76,13 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
   voice lines, music and effects. Click a line on the timeline to jump there.
 - **Characters** shows a picture of each character and lets you change its type, colours, size, hair, outfit,
-  build and extras. **Your face as an avatar**: look at the webcam and press Capture; the browser finds your face
-  in 3D, Blender builds it in the background as a mesh with your photo on it, and you can put it on any person
-  (choose it under "face"). Captures are stored in `avatars/`, which is never committed, and your picture is not
-  uploaded; the face-detection model itself is downloaded from Google and jsDelivr the first time.
+  build and extras. **Build a character from a photo, a video or the camera**: choose a source and
+  the browser tracks 468 face points and 33 body points live, drawn over the picture, with a read-out of head
+  turn, face shape, skin and hair colour, and build. For a video, **Find best frame** picks the moment the face
+  looks most straight on. **Build character** has Blender make it in the background: a mesh of the face with the
+  picture on it, on a body with the measured build and limb lengths; put it on any person under "face". These are
+  stored in `avatars/`, which is never committed, and nothing is uploaded; the detection models themselves are
+  downloaded from Google and jsDelivr the first time. Use pictures of people who have agreed to it.
 - **Skills** are reusable instructions the assistant follows when they fit (a house style, a kind of story). Add
   them in the Skills tab or by saying "add a skill that…" in the chat. They are Claude Code project skills in
   `.claude/skills/`.

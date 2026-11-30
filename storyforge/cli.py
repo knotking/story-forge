@@ -13,7 +13,7 @@
     python3 -m storyforge make <story>           voices + build + render
     python3 -m storyforge export <story> reel    the film shaped for a platform (youtube, shorts, reel, instagram) + caption
     python3 -m storyforge model <story>          export the set as a 3D file for the studio's 3D view
-    python3 -m storyforge avatar <id>            build a webcam-captured avatar in the background and render pictures of it
+    python3 -m storyforge avatar <id>            build a photo/video/camera character in the background and render pictures of it
     python3 -m storyforge pack <story>           bundle a story into one file to send to someone (unpack <file> adds it)
     python3 -m storyforge post <story> youtube   upload to YouTube, private by default (after youtube-login; untested)
     python3 -m storyforge launcher               add story-forge to the desktop's application menu
