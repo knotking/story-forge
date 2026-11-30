@@ -120,7 +120,8 @@
   .scard { border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden; cursor:pointer; text-align:left; padding:0; color:inherit; font:inherit; display:flex; flex-direction:column; }
   .scard:hover, .scard:focus-visible { border-color:var(--accent); outline:none; } .scard .pic { aspect-ratio:16/9; background:var(--field); display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:13px; position:relative; }
   .scard .pic img { width:100%; height:100%; object-fit:cover; display:block; } .scard .badge { position:absolute; left:8px; top:8px; background:var(--accent); color:var(--on); border-radius:999px; padding:1px 9px; font-size:11px; }
-  .scard .txt { padding:10px 12px 12px; } .scard .tobook { display:inline-block; margin-top:8px; font-size:12px; border:1px solid var(--line); border-radius:999px; padding:2px 10px; } .scard .tobook:hover { border-color:var(--accent); color:var(--accent); } .scard b { display:block; font-size:15px; overflow-wrap:anywhere; } .scard small { color:var(--dim); }
+  .scard .txt { padding:10px 12px 12px; } .scard .tobook { display:inline-block; margin-top:8px; font-size:12px; border:1px solid var(--line); border-radius:999px; padding:2px 10px; } .scard .tobook:hover { border-color:var(--accent); color:var(--accent); } .scard .del { float:right; margin-top:8px; font-size:12px; color:var(--dim); border-radius:999px; padding:2px 8px; } .scard .del:hover, .scard .del.sure { color:#f0609e; outline:1px solid #f0609e; }
+  #homeNote { margin:0 0 14px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); max-width:760px; } #homeNote button { font-size:12px; padding:2px 10px; margin-left:8px; } #homeTrash { margin-top:26px; color:var(--dim); } #homeTrash summary { cursor:pointer; } .scard b { display:block; font-size:15px; overflow-wrap:anywhere; } .scard small { color:var(--dim); }
   #addForm { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:16px 18px; margin-bottom:20px; max-width:760px; display:flex; flex-direction:column; gap:10px; } #addForm[hidden] { display:none; }
   #addForm h3 { margin:0; } #addForm p { margin:0; } #addForm label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--dim); } #addForm .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   #addForm input, #addForm textarea, #addForm select { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
@@ -229,7 +230,9 @@
       <label>Length<select id="nsLength"><option value="">About a minute (5 to 8 lines)</option><option value="short, 3 to 5 lines, about half a minute">Short (about half a minute)</option><option value="long, 10 to 14 lines, about two minutes">Long (about two minutes)</option></select></label></div>
     <div class="row"><button type="submit" class="primary" id="nsGo">Create story</button><button type="button" id="nsDraft" hidden title="A local model on this computer reads your idea and fills in the title, characters, place and mood. Nothing leaves this machine.">✨ Suggest the basics</button><button type="button" id="nsCancel">Cancel</button><span class="hint" id="nsNote" role="status"></span></div>
   </form>
+  <div id="homeNote" class="hint" role="status" hidden></div>
   <div id="homeGrid"></div>
+  <details id="homeTrash" hidden><summary>Recently deleted</summary><div id="trashList" class="liblist" style="margin-top:8px"></div></details>
 </div>
 <main>
   <div id="flow" hidden role="status" aria-live="polite"></div>
@@ -399,7 +402,7 @@ function drawLib() { const kindName = k => (META.kinds && META.kinds[k] || {}).l
 let HOMETAB = 'stories';
 function homeTab(t) { if (t === true) t = 'library'; if (!t) t = 'stories'; HOMETAB = t; const lib = t === 'library', mod = t === 'models';
   $('hStories').classList.toggle('on', t === 'stories'); $('hLibrary').classList.toggle('on', lib); $('hModels').classList.toggle('on', mod);
-  $('homeLib').hidden = !lib; $('homeModels').hidden = !mod; $('homeStories').hidden = t !== 'stories'; $('homeGrid').hidden = t !== 'stories';
+  $('homeLib').hidden = !lib; $('homeModels').hidden = !mod; $('homeStories').hidden = t !== 'stories'; $('homeGrid').hidden = t !== 'stories'; if (t !== 'stories') { $('homeNote').hidden = true; $('homeTrash').hidden = true; } else drawHome();
   if (t !== 'stories') { addForm(false); $('bAddStory').hidden = false; } if (lib) { loadLib(); loadSkills().then(drawLib); } if (mod) loadModels(); }
 $('hStories').onclick = () => homeTab('stories'); $('hLibrary').onclick = () => homeTab('library'); $('hModels').onclick = () => homeTab('models');
 /* ---- the local model garden: what fits on this graphics card, what is downloaded, what is in use */
@@ -445,9 +448,20 @@ function drawHome() { const cards = META.cards || [];
   $('homeCount').textContent = cards.length ? `${cards.length} ${cards.length === 1 ? 'story' : 'stories'} · click one to open its story board` : '';
   $('homeGrid').innerHTML = cards.map(c => { const busy = HOMEJOB && HOMEJOB.running && HOMEJOB.story === c.name, waiting = !busy && HOMEJOB && (HOMEJOB.queue || []).some(q => q.story === c.name);
     return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
-      <span class="txt"><b>${esc(c.title)}</b><small>${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}</small>${c.book ? '<span class="tobook" role="button" tabindex="0" title="Read it as a 3D story book">📖 Read as a book</span>' : ''}</span></button>`; }).join('')
+      <span class="txt"><b>${esc(c.title)}</b><small>${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}</small>${c.book ? '<span class="tobook" role="button" tabindex="0" title="Read it as a 3D story book">📖 Read as a book</span>' : ''}${busy ? '' : '<span class="del" role="button" tabindex="0" title="Delete this story. It goes to Recently deleted and can be brought back.">Delete</span>'}</span></button>`; }).join('')
     || '<p class="hint">No stories yet. Press ＋ Add story to make your first one.</p>';
-  $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = async e => { const book = e.target.closest('.tobook'); await enter(b.dataset.n); if (book && S && S.model) openBook(); }); }
+  $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = async e => { const del = e.target.closest('.del');
+    if (del) { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Press again to delete'; setTimeout(() => { if (del.isConnected) { del.classList.remove('sure'); del.textContent = 'Delete'; } }, 4000); return; } return deleteStory(b.dataset.n); }
+    const book = e.target.closest('.tobook'); await enter(b.dataset.n); if (book && S && S.model) openBook(); });
+  const T = META.trash || []; $('homeTrash').hidden = !T.length || HOMETAB !== 'stories';
+  $('trashList').innerHTML = T.map(t => `<div class="librow"><b>${esc(t.title)}</b><small>deleted ${new Date(t.when * 1000).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}</small><button data-id="${esc(t.id)}">Restore</button></div>`).join('');
+  $('trashList').querySelectorAll('button').forEach(x => x.onclick = () => restoreStory(x.dataset.id)); }
+function homeNote(html) { const n = $('homeNote'); n.hidden = !html; n.innerHTML = html || ''; }
+async function deleteStory(n) { const card = (META.cards || []).find(c => c.name === n), title = card ? card.title : n, r = await api(`/api/story/${n}/delete`, {});
+  if (!r.ok) { homeNote(esc(r.error || 'The story could not be deleted.')); return; }
+  if (cur === n) { cur = null; S = null; localStorage.removeItem('sf-story'); }
+  await loadStories(); homeNote(`“${esc(title)}” was deleted. <button id="undoDel">Undo</button>`); $('undoDel').onclick = () => restoreStory(r.trash); }
+async function restoreStory(id) { const r = await api('/api/trash/restore', {id}); await loadStories(); homeNote(r.ok ? 'The story is back.' : esc(r.error || 'It could not be restored.')); }
 async function enter(n) { document.body.classList.remove('home'); sessionStorage.setItem('sf-view', 'story'); await open(n); if (S) showTab('script'); else goHome(); }
 function goHome(quiet) { document.body.classList.add('home'); sessionStorage.setItem('sf-view', 'home'); $('title').textContent = 'Your stories'; const v = document.querySelector('#stage video'); if (v) v.pause(); if (!quiet) loadStories(); }
 function addForm(show) { $('addForm').hidden = !show; $('bAddStory').hidden = show; if (show) { $('nsNote').textContent = ''; $('nsTitle').focus(); } }

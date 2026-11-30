@@ -17,6 +17,8 @@ You need Blender installed and Claude Code signed in (`claude` in a terminal). C
 
 The studio opens on **Stories**: every story as a card with a picture, its title and its size. Click a card to open that story's board.
 
+Each card has a **Delete** button (press it twice). A deleted story goes to **Recently deleted** at the bottom of the home screen, where it can be restored; right after deleting there is also an Undo.
+
 The **Library** tab next to it holds what you can reuse in any story:
 
 | Section | How things get there | How to reuse them |

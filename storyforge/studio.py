@@ -134,6 +134,53 @@ def save_avatar(data):
     json.dump({"name": name, "kind": kind, "landmarks": [[float(v) for v in p] for p in lm], "skin": col(data.get("skin")), "hair": col(data.get("hair")),
                "body": body, "source": source, "made": time.time()}, open(os.path.join(d, "avatar.json"), "w"))
     return aid
+TRASH = os.path.join(REPO, ".trash")                  # deleted stories are moved here, so a delete can be undone
+QUEUE_FILE = os.path.expanduser("~/.local/share/storyforge/queue.json")
+
+
+def save_queue():
+    """Keep the waiting requests on disk so a restart of the studio does not lose them."""
+    try:
+        os.makedirs(os.path.dirname(QUEUE_FILE), exist_ok=True); json.dump(QUEUE, open(QUEUE_FILE, "w"), indent=1)
+    except OSError: pass
+
+
+def load_queue():
+    try: QUEUE[:] = [q for q in json.load(open(QUEUE_FILE)) if isinstance(q, dict) and q.get("story") and q.get("prompt")]
+    except (OSError, ValueError): pass
+
+
+def trash_list():
+    out = []
+    for f in sorted(os.listdir(TRASH), reverse=True) if os.path.isdir(TRASH) else []:
+        m = re.fullmatch(r"(.+)-(\d{8}-\d{6})", f)
+        if not m or not os.path.isfile(os.path.join(TRASH, f, "story.json")): continue
+        try: title = json.load(open(os.path.join(TRASH, f, "story.json"))).get("title") or m.group(1)
+        except ValueError: title = m.group(1)
+        out.append({"id": f, "name": m.group(1), "title": title, "when": time.mktime(time.strptime(m.group(2), "%Y%m%d-%H%M%S"))})
+    return out[:30]
+
+
+def delete_story(name):
+    """Move a story to the trash. Refused while the studio is working on it; requests waiting for it are dropped."""
+    d = sdir(name)
+    with LOCK:
+        if JOB["running"] and JOB["story"] == name: raise ValueError("the studio is working on this story right now; wait for it to finish, then delete it")
+        QUEUE[:] = [q for q in QUEUE if q["story"] != name]; save_queue()
+    os.makedirs(TRASH, exist_ok=True); tid = f"{name}-{time.strftime('%Y%m%d-%H%M%S')}"
+    shutil.move(d, os.path.join(TRASH, tid))
+    return tid
+
+
+def restore_story(tid):
+    m = re.fullmatch(r"(.+)-\d{8}-\d{6}", tid or ""); src = os.path.join(TRASH, tid or "")
+    if not m or not NAME.match(m.group(1)) or not os.path.isfile(os.path.join(src, "story.json")): raise ValueError("that story is not in the trash")
+    name = m.group(1); k = 2
+    while os.path.exists(os.path.join(STORIES, name)): name = f"{m.group(1)[:44]}_{k}"; k += 1
+    shutil.move(src, os.path.join(STORIES, name))
+    return name
+
+
 QUEUE = []          # chat requests sent while the studio was busy: [{"id", "story", "prompt", "shown", "agent"}], run in order
 JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "steps": [], "stages": []}
 LOCK = threading.Lock()
@@ -547,7 +594,7 @@ def run_queue():
     while True:
         with LOCK:
             if JOB["running"] or not QUEUE: return
-            q = QUEUE.pop(0)
+            q = QUEUE.pop(0); save_queue()
         try:
             if os.path.isdir(os.path.join(STORIES, q["story"])) and ask(q["story"], q["prompt"], shown=q["shown"], agent_id=q["agent"], attachments=q.get("attachments")): return
         except Exception as e:
@@ -639,7 +686,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "cards": story_cards(), "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
+                return self.send({"stories": names, "cards": story_cards(), "trash": trash_list(), "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/skills":
                 return self.send({"skills": skills()})
@@ -725,7 +772,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/attach":
                 return self.send({"ok": True, "file": save_attachment(data)})
             if path == "/api/queue/remove":
-                with LOCK: QUEUE[:] = [q for q in QUEUE if q["id"] != data.get("id")]
+                with LOCK: QUEUE[:] = [q for q in QUEUE if q["id"] != data.get("id")]; save_queue()
                 return self.send({"ok": True})
             if path == "/api/new":
                 idea = (data.get("idea") or "").strip()[:4000]; title = re.sub(r"\s+", " ", data.get("title") or "").strip()[:80]
@@ -751,10 +798,15 @@ class Handler(BaseHTTPRequestHandler):
                     shown = f"New story: {title + ' — ' if title else ''}{idea}" + "".join("\n" + m for m in more)
                     with LOCK:
                         busy = JOB["running"]
-                        if busy: QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": note + brief, "shown": shown, "agent": data.get("agent"), "attachments": kept})
+                        if busy: QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": note + brief, "shown": shown, "agent": data.get("agent"), "attachments": kept}); save_queue()
                     if not busy: ask(name, note + brief, shown=shown, agent_id=data.get("agent"), attachments=kept)
                     return self.send({"ok": True, "name": name, "queued": busy})
                 return self.send({"ok": True, "name": name})
+            m = re.fullmatch(r"/api/story/([^/]+)/delete", path)
+            if m:
+                return self.send({"ok": True, "trash": delete_story(m.group(1))})
+            if path == "/api/trash/restore":
+                return self.send({"ok": True, "name": restore_story(data.get("id"))})
             m = re.fullmatch(r"/api/story/([^/]+)/quiz", path)
             if m:
                 return self.send({"ok": True, "questions": book_quiz(m.group(1))})
@@ -813,7 +865,7 @@ class Handler(BaseHTTPRequestHandler):
                     busy = JOB["running"]
                     if busy:                                # busy: keep it and run it when the current work is done
                         if len(QUEUE) >= 20: return self.send({"error": "twenty requests are already waiting; let some finish first"}, 409)
-                        QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": full, "shown": prompt, "agent": data.get("agent"), "attachments": kept})
+                        QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": full, "shown": prompt, "agent": data.get("agent"), "attachments": kept}); save_queue()
                 if busy: return self.send({"ok": True, "queued": len(QUEUE)})
                 return self.send({"ok": ask(name, full, shown=prompt, agent_id=data.get("agent"), attachments=kept)})
         except KeyError:
@@ -828,6 +880,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port=8765):
     threading.Thread(target=lambda: (models.start(), models.learn_sizes()), daemon=True).start()      # the local model runner, if installed
+    load_queue(); threading.Thread(target=run_queue, daemon=True).start()          # requests that were waiting when the studio last stopped
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"story-forge studio: http://127.0.0.1:{port}  (Ctrl+C to stop)")
     try: srv.serve_forever()
