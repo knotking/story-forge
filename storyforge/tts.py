@@ -1,5 +1,5 @@
 """Voice lines for a story. Engines: `flite` (system library, offline, robotic), `piper` (natural, offline, if installed) and
-`elevenlabs` (cloud; needs ELEVENLABS_API_KEY; untested).
+`elevenlabs` (cloud; needs the person's key in ~/.config/storyforge/elevenlabs_key or ELEVENLABS_API_KEY).
 
 A voice is configured in story.json, e.g.
     "voices": {"narrator": {"engine": "flite", "voice": "rms", "stretch": 1.12},
@@ -37,7 +37,8 @@ PIPER_PRESETS = {
 
 def presets():
     have = set(piper_voices())
-    return {**{k: v for k, v in PIPER_PRESETS.items() if v["voice"] in have}, **PRESETS}
+    cloud = {f"ElevenLabs: {v['name']}": {"engine": "elevenlabs", "voice": v["name"], "stretch": 1.0, "pitch": 1.0} for v in elevenlabs_voices()[:60]}
+    return {**cloud, **{k: v for k, v in PIPER_PRESETS.items() if v["voice"] in have}, **PRESETS}
 _flite = None
 
 
@@ -127,17 +128,77 @@ def piper_say(text, path, voice, stretch=1.0, pitch=1.0, data_dir=None, noise=No
         repitch(path, pitch)
 
 
-def elevenlabs_say(text, path, voice, model="eleven_multilingual_v2", pitch=1.0, **_):
-    """Cloud voices from ElevenLabs. Needs ELEVENLABS_API_KEY in the environment; `voice` is a voice id from your
-    ElevenLabs account. NOT YET TRIED: no key was available when this was written. Text is sent to ElevenLabs."""
-    import urllib.request
-    key = os.environ.get("ELEVENLABS_API_KEY")
-    if not key: raise RuntimeError("voice engine 'elevenlabs' needs the ELEVENLABS_API_KEY environment variable")
-    req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=pcm_22050",
-                                 json.dumps({"text": text, "model_id": model}).encode(), {"xi-api-key": key, "Content-Type": "application/json"})
-    pcm = urllib.request.urlopen(req, timeout=120).read()
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(pcm)
+ELEVEN_KEY_FILE = os.path.expanduser("~/.config/storyforge/elevenlabs_key")
+ELEVEN_CACHE = os.path.expanduser("~/.cache/storyforge/elevenlabs")
+_eleven = {"at": 0.0, "voices": [], "error": ""}
+
+
+def elevenlabs_key():
+    """The person's ElevenLabs key: the ELEVENLABS_API_KEY environment variable, or the first line of
+    ~/.config/storyforge/elevenlabs_key (a file only they write; it is never shown, logged or committed)."""
+    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    if not key and os.path.isfile(ELEVEN_KEY_FILE):
+        key = (open(ELEVEN_KEY_FILE).read().strip().splitlines() or [""])[0].strip()
+    return key
+
+
+def _eleven_call(url, body=None, timeout=120):
+    import urllib.request, urllib.error
+    key = elevenlabs_key()
+    if not key: raise RuntimeError("ElevenLabs is not set up: put your key in ~/.config/storyforge/elevenlabs_key")
+    req = urllib.request.Request(url, json.dumps(body).encode() if body is not None else None, {"xi-api-key": key, "Content-Type": "application/json"})
+    try:
+        return urllib.request.urlopen(req, timeout=timeout).read()
+    except urllib.error.HTTPError as e:
+        try: d = json.loads(e.read().decode(errors="replace")).get("detail"); why = (d.get("message") or d.get("status")) if isinstance(d, dict) else str(d)
+        except Exception: why = ""
+        hint = {401: "the key was not accepted", 402: "the account has no credit left for this", 429: "too many requests or the monthly quota is used up"}.get(e.code, "")
+        raise RuntimeError(f"ElevenLabs refused the request ({e.code}{', ' + hint if hint else ''}){': ' + str(why)[:200] if why else ''}") from None
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"ElevenLabs could not be reached ({e.reason})") from None
+
+
+def elevenlabs_voices(fresh=False):
+    """The voices in the person's ElevenLabs account as [{"id", "name"}], or [] when no key is set or the list cannot be
+    fetched (the reason is then in elevenlabs_problem()). Remembered for ten minutes."""
+    import time
+    if not elevenlabs_key():
+        _eleven.update(voices=[], error=""); return []
+    if not fresh and time.time() - _eleven["at"] < 600: return _eleven["voices"]
+    out = []; token = None; _eleven["at"] = time.time()
+    try:
+        for _ in range(5):
+            d = json.loads(_eleven_call("https://api.elevenlabs.io/v2/voices?page_size=100" + (f"&next_page_token={token}" if token else ""), timeout=20))
+            out += [{"id": v["voice_id"], "name": v.get("name") or v["voice_id"]} for v in d.get("voices", [])]
+            token = d.get("next_page_token")
+            if not d.get("has_more") or not token: break
+        _eleven.update(voices=sorted(out, key=lambda v: v["name"].lower()), error="")
+    except Exception as e:
+        _eleven.update(voices=[], error=str(e))
+    return _eleven["voices"]
+
+
+def elevenlabs_problem():
+    return _eleven["error"]
+
+
+def elevenlabs_say(text, path, voice, model="eleven_multilingual_v2", pitch=1.0, stretch=1.0, **_):
+    """Cloud voices from ElevenLabs. `voice` is a voice name or id from the person's account. The text is sent to ElevenLabs
+    and uses their credits, so each spoken line is kept in a cache and only made again when its words or voice change."""
+    import hashlib, shutil as _sh
+    vid = next((v["id"] for v in elevenlabs_voices() if voice in (v["id"], v["name"])), voice)
+    speed = round(max(0.7, min(1.2, 1.0 / (stretch or 1.0))), 2)
+    tag = hashlib.sha256(json.dumps([text, vid, model, speed]).encode()).hexdigest()[:32]; kept = os.path.join(ELEVEN_CACHE, tag + ".wav")
+    if os.path.isfile(kept):
+        _sh.copyfile(kept, path)
+    else:
+        body = {"text": text, "model_id": model}
+        if speed != 1.0: body["voice_settings"] = {"speed": speed}
+        pcm = _eleven_call(f"https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=pcm_22050", body)
+        if len(pcm) < 200: raise RuntimeError("ElevenLabs returned no sound for this line")
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(pcm[:len(pcm) // 2 * 2])
+        os.makedirs(ELEVEN_CACHE, exist_ok=True); _sh.copyfile(path, kept)
     if pitch != 1.0: repitch(path, pitch)
 
 

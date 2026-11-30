@@ -281,7 +281,7 @@ const $ = id => document.getElementById(id), api = async (u, body) => {
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return r.json(); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0, comparing = false, focus = '', lastWorking = '', view3d = false;
-let AV = [], ALLCHAT = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], kinds:{}, platforms:{}, shapes:{}, agents:[]};
+let AV = [], ALLCHAT = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], eleven_voices:[], eleven:{}, kinds:{}, platforms:{}, shapes:{}, agents:[]};
 const COLORS = ['--v0','--v1','--v2','--v3','--v4'];
 const color = v => `var(${COLORS[Object.keys(S.cfg.voices||{}).indexOf(v) % COLORS.length] || '--v0'})`;
 const agentLabel = id => (META.agents.find(a => a.id === id) || {label:id || 'Assistant'}).label;
@@ -527,15 +527,15 @@ function drawVoices() {
     <label>Name<input class="vname" value="${esc(v.name)}"></label>
     <label>Start from<select class="vpreset"><option value="">Choose…</option>${Object.keys(META.presets).map(p => `<option>${esc(p)}</option>`).join('')}</select></label>
     <button class="vdel" title="Remove voice" aria-label="Remove voice">×</button>
-    <label>Engine<select class="vengine"><option value="piper" ${v.engine==='piper'?'selected':''} ${META.piper_voices.length?'':'disabled'}>Natural (Piper)</option><option value="flite" ${v.engine==='flite'?'selected':''}>Synthetic (Flite)</option></select></label>
-    <label>Base voice<select class="vvoice">${(v.engine === 'piper' ? META.piper_voices : META.flite_voices).map(f => `<option ${f===v.voice?'selected':''}>${esc(f)}</option>`).join('')}</select></label><span></span>
+    <label>Engine<select class="vengine"><option value="piper" ${v.engine==='piper'?'selected':''} ${META.piper_voices.length?'':'disabled'}>Natural (Piper)</option><option value="flite" ${v.engine==='flite'?'selected':''}>Synthetic (Flite)</option><option value="elevenlabs" ${v.engine==='elevenlabs'?'selected':''} ${(META.eleven_voices || []).length || v.engine==='elevenlabs'?'':'disabled'} title="${esc(elevenTip())}">ElevenLabs (cloud)</option></select></label>
+    <label>Base voice<select class="vvoice">${(v.engine === 'elevenlabs' ? [...new Set([...(META.eleven_voices || []).map(x => x.name), ...(v.voice ? [(META.eleven_voices || []).find(x => x.id === v.voice)?.name || v.voice] : [])])] : v.engine === 'piper' ? META.piper_voices : META.flite_voices).map(f => `<option ${f===v.voice || (META.eleven_voices || []).some(x => x.name === f && x.id === v.voice)?'selected':''}>${esc(f)}</option>`).join('')}</select></label><span></span>
     <label>Speed <input class="vstretch" type="range" min="0.7" max="1.5" step="0.01" value="${(2.2 - (v.stretch || 1)).toFixed(2)}"></label>
     <label>Pitch <input class="vpitch" type="range" min="0.6" max="1.8" step="0.01" value="${v.pitch || 1}"></label><span></span>
     <button class="vplay wide">▶ Listen</button></div>`).join('');
   document.querySelectorAll('.voicecard').forEach(c => { const i = +c.dataset.i, q = s => c.querySelector(s);
     q('.vname').oninput = e => VO[i].name = e.target.value.trim();
     q('.vpreset').onchange = e => { if (e.target.value) { Object.assign(VO[i], {stretch:1, pitch:1}, META.presets[e.target.value]); drawVoices(); } };
-    q('.vengine').onchange = e => { VO[i].engine = e.target.value; VO[i].voice = e.target.value === 'flite' ? 'rms' : (META.piper_voices[0] || ''); drawVoices(); };
+    q('.vengine').onchange = e => { VO[i].engine = e.target.value; VO[i].voice = e.target.value === 'flite' ? 'rms' : e.target.value === 'elevenlabs' ? ((META.eleven_voices || [])[0] || {}).name || '' : (META.piper_voices[0] || ''); drawVoices(); };
     q('.vvoice').onchange = e => VO[i].voice = e.target.value.trim();
     q('.vstretch').oninput = e => VO[i].stretch = +(2.2 - e.target.value).toFixed(2);
     q('.vpitch').oninput = e => VO[i].pitch = +e.target.value;
@@ -545,7 +545,10 @@ function drawVoices() {
       if (r.error) { $('log').textContent = 'Could not make a sample: ' + r.error; $('det').open = true; return; } $('player').src = r.url; $('player').play(); };
   });
 }
-const voiceCfg = v => ({engine:v.engine === 'piper' ? 'piper' : 'flite', voice:v.voice || 'rms', stretch:v.stretch || 1, pitch:v.pitch || 1});
+const voiceCfg = v => { const {name, orig, ...rest} = v;      // keep any extra settings a voice has (such as liveliness)
+  return {...rest, engine:['piper', 'elevenlabs'].includes(v.engine) ? v.engine : 'flite', voice:v.voice || 'rms', stretch:v.stretch || 1, pitch:v.pitch || 1}; };
+const elevenTip = () => (META.eleven_voices || []).length ? 'Cloud voices from your ElevenLabs account. The words of each line are sent to ElevenLabs and use your credits.'
+  : META.eleven && META.eleven.key ? 'Your ElevenLabs key was found, but: ' + (META.eleven.problem || 'the account has no voices') : 'Not set up: put your ElevenLabs key in the file ~/.config/storyforge/elevenlabs_key';
 $('bAddVoice').onclick = () => { const p = META.piper_voices[0]; VO.push({name:'voice' + (VO.length + 1), orig:null, engine:p ? 'piper' : 'flite', voice:p || 'slt', stretch:1, pitch:1}); drawVoices(); };
 $('bSaveSound').onclick = () => { try {
     const names = VO.map(v => v.name);

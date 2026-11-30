@@ -74,6 +74,9 @@ def cmd_doctor(_):
     pv = _t.piper_voices()
     print("voice engine piper:", f"ok, {len(pv)} voices: {', '.join(pv)}" if pv else
           ("installed, but no voices downloaded" if shutil.which("piper") else "not installed (optional, natural voices)"))
+    ev = _t.elevenlabs_voices()
+    print("voice engine elevenlabs:", f"ok, {len(ev)} voices (use {{\"engine\": \"elevenlabs\", \"voice\": \"<name>\"}}): {', '.join(v['name'] for v in ev)}" if ev else
+          (f"key found, but {_t.elevenlabs_problem() or 'the account has no voices'}" if _t.elevenlabs_key() else "not set up (optional, cloud voices)"))
 
 
 DEFAULT_VOICES = ["en_GB-alan-medium", "en_GB-jenny_dioco-medium", "en_US-amy-medium", "en_US-ryan-medium", "en_US-lessac-medium"]

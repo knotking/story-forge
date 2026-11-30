@@ -28,7 +28,9 @@ def brief(name):
             f"or three plain sentences: what changed, and anything that did not work. If the request is unclear, make the most "
             f"sensible choice and say what you assumed. Skills in .claude/skills are the person's own house styles and recipes: "
             f"use any that fit the request. If they ask to add or change a skill, write .claude/skills/<short-name>/SKILL.md with "
-            f"`name` and `description` front matter followed by the instructions, and tell them it is saved.")
+            f"`name` and `description` front matter followed by the instructions, and tell them it is saved. "
+            f"`python3 -m storyforge doctor` lists the voices on this computer; if it lists ElevenLabs voices and the person asks for "
+            f"them, use {{\"engine\": \"elevenlabs\", \"voice\": \"<name>\"}} (their words are sent to ElevenLabs and use their credits).")
 
 
 def new_state():
