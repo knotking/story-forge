@@ -2,7 +2,8 @@
 
     python3 -m storyforge setup                  check a new machine and install voices (add --check to only report)
     python3 -m storyforge doctor                 check Blender and voice engines
-    python3 -m storyforge new <name>             scaffold stories/<name>/
+    python3 -m storyforge new <name>             scaffold stories/<name>/ as a film (add --book for a story book: an interactive page)
+    python3 -m storyforge look <story>           open a story book's page unseen and save a picture of it (--press "#bStart,#bNext" clicks first)
     python3 -m storyforge voices <story>         synthesize voices, music and sound effects
     python3 -m storyforge cast <story>           render portraits of the story's characters
     python3 -m storyforge build <story>          build the Blender scene (saved as a .blend)
@@ -118,11 +119,48 @@ def cmd_setup(a):
     print("\nReady. Start the studio with:  uv run storyforge studio" if ok and found else "\nSome parts are missing; see above.")
 
 
+def new_book(d, title):
+    """A story book: one interactive page, started from the template page."""
+    shutil.copytree(os.path.join(REPO, "storyforge", "template_book"), os.path.join(d, "page"))
+    json.dump({"title": title, "kind": "book"}, open(os.path.join(d, "story.json"), "w"), indent=2)
+
+
 def cmd_new(a):
     d = os.path.join(REPO, "stories", a.name)
     if os.path.exists(d): sys.exit(f"{d} already exists")
+    if a.book:
+        new_book(d, a.name.replace("_", " ").title()); print("created", d, "- a story book: edit page/index.html (start with STORY at the top of its script)"); return
     shutil.copytree(os.path.join(REPO, "storyforge", "template"), d)
     print("created", d, "- edit story.json (the words) and scene.py (the pictures)")
+
+
+def cmd_look(a):
+    """Load a story book's page in a hidden browser, press the buttons asked for, save a picture and report the page's errors."""
+    import tempfile
+    d = story_dir(a.story); page = os.path.join(d, "page")
+    if not os.path.isfile(os.path.join(page, "index.html")): sys.exit(f"{d} is not a story book (it has no page/index.html)")
+    chrome = next((shutil.which(x) for x in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome") if shutil.which(x)), None)
+    if not chrome: sys.exit("no Chrome or Chromium was found on this computer, so the page cannot be looked at here")
+    press = [x.strip() for x in (a.press or "").split(",") if x.strip()]; out_png = out(d, a.out or "look.png"); os.makedirs(os.path.dirname(out_png), exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        work = os.path.join(tmp, "page"); shutil.copytree(page, work)
+        probe = ("<script>(function(){var P=" + json.dumps(press) + ",box;function show(m){if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;right:0;z-index:99999;"
+                 "background:#b00020;color:#fff;font:14px monospace;padding:6px 10px;white-space:pre-wrap';document.documentElement.appendChild(box);}box.textContent+=m+'\\n';console.error('PAGE PROBLEM: '+m);}"
+                 "addEventListener('error',function(e){show((e.message||'a file did not load')+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''));},true);"
+                 "addEventListener('unhandledrejection',function(e){show('promise: '+(e.reason&&e.reason.message||e.reason));});"
+                 "P.forEach(function(sel,i){setTimeout(function(){var el=document.querySelector(sel);if(!el)show('nothing matches '+sel);else el.click();},1200+i*1500);});})();</script>")
+        f = os.path.join(work, "index.html"); h = open(f, encoding="utf-8").read()
+        open(f, "w", encoding="utf-8").write(h.replace("<head>", "<head>" + probe, 1) if "<head>" in h else probe + h)
+        ms = int(1000 * (1.2 + 1.5 * len(press) + a.wait))
+        r = subprocess.run([chrome, "--headless=new", "--no-first-run", "--user-data-dir=" + os.path.join(tmp, "profile"), "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+                            "--ignore-gpu-blocklist", "--enable-logging=stderr", "--window-size=1280,720", f"--virtual-time-budget={ms}", "--screenshot=" + out_png, "file://" + f],
+                           capture_output=True, text=True, timeout=180)
+    problems = sorted(set(re.findall(r"PAGE PROBLEM: ([^\n\"]+)", r.stderr)))
+    if not os.path.isfile(out_png): sys.exit("the page could not be opened:\n" + r.stderr[-800:])
+    print("picture:", os.path.relpath(out_png, REPO), "(open it with the Read tool)")
+    print("pressed:", ", ".join(press) if press else "nothing")
+    print("problems on the page:" if problems else "no errors on the page."); [print("  -", x) for x in problems]
+    print("Voices are not played and nothing is heard in this check.")
 
 
 def cmd_voices(a):
@@ -299,7 +337,9 @@ def main():
     p = sub.add_parser("unpack"); p.add_argument("file"); p.set_defaults(fn=cmd_unpack)
     p = sub.add_parser("post"); p.add_argument("story"); p.add_argument("platform"); p.add_argument("--public", action="store_true"); p.set_defaults(fn=cmd_post)
     p = sub.add_parser("setup"); p.add_argument("--check", action="store_true", help="only report, install nothing"); p.set_defaults(fn=cmd_setup)
-    p = sub.add_parser("new"); p.add_argument("name"); p.set_defaults(fn=cmd_new)
+    p = sub.add_parser("new"); p.add_argument("name"); p.add_argument("--book", action="store_true", help="a story book (an interactive page) instead of a film"); p.set_defaults(fn=cmd_new)
+    p = sub.add_parser("look"); p.add_argument("story"); p.add_argument("--press", help="CSS selectors to click in order, separated by commas"); p.add_argument("--wait", type=float, default=4.0, help="seconds to wait before the picture")
+    p.add_argument("--out", help="picture file name inside build/ (default look.png)"); p.set_defaults(fn=cmd_look)
     for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("previs", cmd_previs), ("model", cmd_model), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
         p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
     p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers")

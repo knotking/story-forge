@@ -160,7 +160,7 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 ## Working with Claude
 
 - **Claude Code in this folder.** `CLAUDE.md` tells Claude how the toolkit works; ask for a story or a
-  change in plain words, or run the `/make-story` skill.
+  change in plain words, or run the `/film-story` skill (or `/story-book` for an interactive story book).
 - **The studio's chat.** Runs Claude Code on this machine against the open story; see above. The agent layer
   (`storyforge/agents.py`) also has Codex and Gemini adapters, switched off and never seen working; turn them on
   with `STORYFORGE_AGENTS=claude,codex,gemini`.

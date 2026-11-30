@@ -467,40 +467,34 @@
       "text": "One by one, the pieces came alive, and the two kings marched out, ready for a fight."
     },
     {
-      "id": "n2b",
-      "voice": "narrator",
-      "gap": 0.4,
-      "text": "Very, very slowly. Kings can only move one square at a time."
-    },
-    {
       "id": "wk",
       "voice": "wking",
       "gap": 0.5,
-      "text": "This board is mine! Step aside, or I'll, I'll, I'll castle!"
+      "text": "This board is mine! Step aside, or else!"
     },
     {
       "id": "bk",
       "voice": "bking",
       "gap": 0.4,
-      "text": "Make me, snowflake! You couldn't checkmate a snowman!"
+      "text": "Make me, snowflake! Show me how tough you really are!"
     },
     {
       "id": "p1",
       "voice": "santa",
       "gap": 0.5,
-      "text": "Ho ho ho! Stop! It's Christmas! Nobody gets checkmated on my watch. Settle it with a dance, or it's coal for both of you!"
+      "text": "Ho ho ho! Stop! It's Christmas! Nobody has to fight. Let's settle this with a dance!"
     },
     {
       "id": "n3",
       "voice": "narrator",
       "gap": 0.6,
-      "text": "A drum beat kicked in, a guitar began to growl, and the whole board moved as one, in a Beat It style dance-off. Even the bishops, who normally only go diagonally."
+      "text": "A drum beat kicked in, a guitar began to growl, and the whole board moved as one, in a Beat It style dance-off."
     },
     {
       "id": "bk2",
       "voice": "bking",
       "gap": 0.6,
-      "text": "You know what? Dancing beats fighting! And nobody takes my queen. Merry Christmas, old friend!"
+      "text": "You know what? Dancing beats fighting! Merry Christmas, old friend!"
     },
     {
       "id": "s01",
@@ -554,7 +548,7 @@
       "id": "s09",
       "voice": "wknight",
       "gap": 0.8,
-      "text": "I used to jump in wobbly L shapes, to chase the other side. Ol\u00e9!"
+      "text": "I used to jump across the board, to chase the other side. Ol\u00e9!"
     },
     {
       "id": "s10",
@@ -578,13 +572,13 @@
       "id": "s13",
       "voice": "pop",
       "gap": 0.4,
-      "text": "I'm only little, just a pawn, but wait till I'm a queen!"
+      "text": "I'm only little, just a pawn, but hear me sing along!"
     },
     {
       "id": "s14",
       "voice": "wknight",
       "gap": 0.3,
-      "text": "One step, two steps, turn around! Best promotion ever seen!"
+      "text": "One step, two steps, turn around! Everybody knows this song!"
     },
     {
       "id": "s15",
@@ -692,7 +686,7 @@
       "id": "e1",
       "voice": "santa",
       "gap": 0.8,
-      "text": "The very best move of all, is peace. The second best, is cookies. Merry Christmas, everyone!"
+      "text": "The very best move of all, is peace. Merry Christmas, everyone!"
     },
     {
       "id": "e2",

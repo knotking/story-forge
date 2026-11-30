@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZooYan's Zoo Safari</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: 3D safari stage on the left, an open storybook page on the right (below on phones). One daytime world, single theme. */
+  --paper:#fffdf4; --ink:#22343c; --ink-soft:#56707a;
+  --leaf:#1f6b4a; --leaf-deep:#134431; --sun:#ffc93c; --coral:#f2603c; --sky:#bfe6ff;
+  --display:"Baloo 2","Trebuchet MS","Comic Sans MS",system-ui,sans-serif;
+  --body:"Nunito","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;background:var(--sky);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+
+#stage{position:relative;flex:1 1 auto;min-width:0;min-height:0;background:var(--sky);touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:12px 12px auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+#hud>*{pointer-events:auto}
+.chip{background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:4px 14px;font-family:var(--display);font-weight:800;font-size:16px;box-shadow:0 3px 0 var(--ink)}
+.chip.stars{background:var(--sun)}
+.spacer{flex:1 1 20px}
+.tool{background:var(--paper);border:2px solid var(--ink);border-radius:14px;min-height:44px;padding:4px 12px;font-weight:800;font-size:15px;box-shadow:0 3px 0 var(--ink)}
+.tool[aria-pressed="false"]{background:#d9dfe0;color:var(--ink-soft)}
+.tool:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.tool[hidden]{display:none}
+#bMic[aria-pressed="true"]{background:var(--coral);color:#fff}
+#heard{position:absolute;left:12px;right:12px;bottom:12px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:800;font-size:15px;box-shadow:0 3px 0 var(--ink);pointer-events:none}
+#heard[hidden]{display:none}
+#heard small{display:block;font-weight:600;color:var(--ink-soft)}
+#fail{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;font-weight:800}
+
+#book{flex:0 0 400px;display:flex;flex-direction:column;background:var(--paper);border-left:3px solid var(--ink);
+  box-shadow:inset 14px 0 18px -14px rgba(34,52,60,.35);min-height:0}
+#page{flex:1 1 auto;overflow-y:auto;padding:22px 24px 12px 30px;display:flex;flex-direction:column;gap:12px}
+.zone{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--leaf)}
+h1,h2{font-family:var(--display);font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:40px}
+h2 .emo{font-size:34px;margin-right:6px}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;border:2px solid var(--ink);border-radius:12px;background:transparent;padding:6px 4px;font-weight:800;font-size:14px;min-height:40px}
+.tab[aria-current="true"]{background:var(--leaf);color:#fff;border-color:var(--leaf-deep)}
+.say{background:#e9f6ee;border-left:6px solid var(--leaf);border-radius:4px 14px 14px 4px;padding:8px 12px;font-weight:800}
+.say small{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--leaf)}
+p{margin:0}
+ol.powers{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;counter-reset:p}
+ol.powers li{counter-increment:p;display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:start}
+ol.powers li::before{content:counter(p);font-family:var(--display);font-weight:800;font-size:20px;background:var(--sun);border:2px solid var(--ink);border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
+.q{font-family:var(--display);font-weight:800;font-size:24px;line-height:1.15}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;border:2px solid var(--ink);border-radius:14px;background:#fff;padding:10px 14px;font-weight:800;min-height:48px;box-shadow:0 3px 0 var(--ink)}
+.opt.right{background:#bfe9c9}
+.opt.wrong{background:#f6d0c6;color:var(--ink-soft);box-shadow:none;text-decoration:line-through}
+.opt:disabled{cursor:default}
+.fb{font-weight:800;min-height:1.5em}
+#nav{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding:10px 24px 14px 30px;border-top:2px dashed #c9d3cf}
+.btn{border:2px solid var(--ink);border-radius:14px;background:#fff;min-height:48px;padding:6px 14px;font-weight:800;box-shadow:0 3px 0 var(--ink)}
+.btn.go{background:var(--coral);color:#fff;flex:1}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn[hidden]{display:none}
+.song{background:#fff3c9;border:2px dashed var(--ink);border-radius:14px;padding:10px 14px;font-family:var(--display);font-weight:800;font-size:18px;line-height:1.35}
+.song small{display:block;font-family:var(--body);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--leaf)}
+.song .btn{margin-top:8px;min-height:40px;font-family:var(--body);font-size:14px}
+.found{display:flex;flex-wrap:wrap;gap:6px}
+.found span{border:2px solid #c9d3cf;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:800;color:var(--ink-soft)}
+.found span.got{background:var(--sun);border-color:var(--ink);color:var(--ink)}
+.btn.snd{align-self:flex-start;min-height:44px;background:var(--sun)}
+.pageno{font-size:13px;font-weight:800;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+#map{position:absolute;inset:0;background:rgba(19,68,49,.9);display:none;padding:64px 16px 16px;overflow-y:auto}
+#map.open{display:block}
+#map h3{font-family:var(--display);color:#fff;margin:0 0 10px;font-size:24px}
+#mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.mbtn{background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:8px;font-weight:800;font-size:14px;min-height:64px;display:flex;flex-direction:column;align-items:center}
+.mbtn span{font-size:24px;line-height:1.1}
+.mbtn.done{background:var(--sun)}
+.mzone{grid-column:1/-1;color:#fff;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-top:6px}
+
+#start{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;padding:clamp(16px,5vw,56px);
+  background:linear-gradient(180deg,rgba(19,68,49,0) 0%,rgba(19,68,49,.25) 40%,rgba(19,68,49,.92) 100%)}
+#start .card{max-width:560px;color:#fff;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+#start h1{font-size:clamp(40px,8vw,72px)}
+#start h1 em{font-style:normal;color:var(--sun)}
+#start p{font-size:18px;font-weight:600;max-width:46ch}
+#start .btn.go{flex:none;font-family:var(--display);font-size:24px;padding:8px 28px;border-color:#fff;box-shadow:0 4px 0 #fff}
+#start .note{font-size:14px;opacity:.85}
+.confetti{position:fixed;top:-40px;font-size:28px;z-index:20;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+
+@media (max-width:820px){
+  body{flex-direction:column}
+  #book{flex:0 0 48%;border-left:0;border-top:3px solid var(--ink);box-shadow:none}
+  #page{padding:14px 16px 8px}
+  #nav{padding:8px 16px 12px}
+  h2{font-size:30px} h2 .emo{font-size:26px}
+  .tool{padding:4px 9px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="fail">This safari needs 3D graphics (WebGL), and they did not start in this browser. Try opening the page in Chrome, Edge, Safari or Firefox.</div>
+  <div id="hud">
+    <span class="chip stars" id="stars" aria-live="polite">★ 0 / 41</span>
+    <span class="chip" id="feathers" title="Flying birds spotted">🪶 0 / 13</span>
+    <span class="chip" id="fishes" title="Sea friends found">🐠 0 / 14</span>
+    <span class="chip" id="zonechip">Savanna</span>
+    <span class="spacer"></span>
+    <button class="tool" id="bMusic" aria-pressed="true">🎵 Music</button>
+    <button class="tool" id="bVoice" aria-pressed="true">🗣️ Voice</button>
+    <button class="tool" id="bView" aria-pressed="false">👓 ZooYan's eyes</button>
+    <button class="tool" id="bDive" hidden>🤿 Dive in</button>
+    <button class="tool" id="bMic" aria-pressed="false" hidden>🎤 Talk</button>
+    <button class="tool" id="bMap">🗺️ Map</button>
+  </div>
+  <div id="heard" hidden></div>
+  <div id="map" role="dialog" aria-label="Safari map"><h3>Jump to an animal</h3><div id="mapgrid"></div></div>
+</div>
+<aside id="book" aria-label="Storybook">
+  <div id="page" aria-live="polite"></div>
+  <div id="nav">
+    <button class="btn" id="bBack">◀ Back</button>
+    <button class="btn" id="bRead">🔊 Read it to me</button>
+    <button class="btn go" id="bNext">Next ▶</button>
+    <span class="pageno" id="pageno"></span>
+  </div>
+</aside>
+<div id="start">
+  <div class="card">
+    <h1>Walk in the Zoo with <em>Baby ZooYan</em></h1>
+    <p>Walk ZooYan around the safari. Meet 35 animals, 6 dinosaurs and 13 flying friends, dive under the sea, hear their calls, hear their stories and super powers, and win a star at every quiz.</p>
+    <button class="btn go" id="bStart">Start the safari ▶</button>
+    <span class="note">Turn your sound on for the story voice and music. Tap the ground to walk there, tap an animal or a flying bird to meet it, and drag to look around. Where a 🎤 Talk button shows, you can also say where to go.</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ---------------------------------------------------------------- story data */
+const ZONES=[
+  {id:"savanna",name:"Savanna",from:0,to:5,ground:0xdcc56c,sky:0xffe3b3,path:0xf3e2b5},
+  {id:"jungle",name:"Jungle",from:6,to:9,ground:0x3f8f4f,sky:0xb5e6c8,path:0xb98a5a},
+  {id:"outback",name:"Outback",from:10,to:10,ground:0xc9703a,sky:0xffcfa6,path:0xf2b27a},
+  {id:"birds",name:"Bird Lagoon",from:11,to:13,ground:0x86c46f,sky:0xbfe6ff,path:0xeadbb0},
+  {id:"polar",name:"Ice World",from:14,to:15,ground:0xf2f7fb,sky:0xdcecff,path:0xb5d3ea},
+  {id:"ocean",name:"Ocean Bay",from:16,to:19,ground:0x2f8fc4,sky:0xa5dcf7,path:0xa87444},
+  {id:"dino",name:"Dino Valley",from:20,to:25,ground:0x6f9a4a,sky:0xffd9b0,path:0xc9a877}
+];
+const ANIMALS=[
+ {id:"lion",name:"Lion",emoji:"🦁",d:8,v:1.9,root:50,
+  hello:"Wow, a lion! Hello, king of the savanna!",
+  history:"Long ago, lions lived all across Africa, Asia and even Europe. People painted lions on cave walls more than thirty thousand years ago.",
+  powers:["Lions live in big families called prides, and they look after each other.","A lion's roar is so loud you can hear it eight kilometres away.","Lionesses hunt as a team, like best friends playing together."],
+  quiz:{q:"What is a lion family called?",opts:["A pride","A pack","A school"],a:0,why:"A lion family is called a pride."}},
+ {id:"elephant",name:"Elephant",emoji:"🐘",d:11,v:4,root:45,
+  hello:"Look how big! Hello, gentle elephant!",
+  history:"Elephants are the biggest animals that walk on land. Their old cousins were the woolly mammoths, who lived in the Ice Age.",
+  powers:["An elephant's trunk has about forty thousand muscles. It can pick up a tiny peanut or a heavy log.","Elephants have great memories and remember their friends for years.","They help forests grow by spreading seeds wherever they walk."],
+  quiz:{q:"What does an elephant use to pick things up?",opts:["Its tail","Its trunk","Its ears"],a:1,why:"The trunk is a nose and a hand in one."}},
+ {id:"giraffe",name:"Giraffe",emoji:"🦒",d:10,v:6.5,root:52,
+  hello:"I have to look way, way up! Hello, giraffe!",
+  history:"Giraffes are the tallest animals on Earth. Long ago the Romans thought a giraffe was part camel and part leopard, so they called it a camelopard.",
+  powers:["A giraffe's neck has seven bones, the same number as yours. They are just very long.","Its dark tongue is about as long as your arm, perfect for grabbing leaves.","Every giraffe has its own spot pattern. No two are the same."],
+  quiz:{q:"How many bones are in a giraffe's neck?",opts:["Seven","Twenty","One hundred"],a:0,why:"Seven, just like you."}},
+ {id:"zebra",name:"Zebra",emoji:"🦓",d:8,v:2.2,root:55,
+  hello:"Stripes everywhere! Hello, zebra!",
+  history:"Zebras are wild cousins of horses and donkeys. They have galloped over the grasslands of Africa for millions of years.",
+  powers:["Every zebra has its own stripe pattern, like your fingerprint.","Scientists think the stripes help keep biting flies away.","Zebras take turns keeping watch so their friends can rest."],
+  quiz:{q:"Which animal is a zebra's cousin?",opts:["The cow","The horse","The cat"],a:1,why:"Zebras belong to the horse family."}},
+ {id:"rhino",name:"Rhino",emoji:"🦏",d:9,v:2.4,root:43,
+  hello:"What a strong horn! Hello, rhino!",
+  history:"The rhino family is about fifty million years old. Some ancient rhinos were even bigger than elephants.",
+  powers:["A rhino's horn is made of keratin, the same stuff as your fingernails.","Rhinos roll in mud to keep cool. Mud is their sunscreen.","A rhino is heavy, but it can run as fast as a car driving in town."],
+  quiz:{q:"A rhino's horn is made of the same stuff as your…",opts:["Teeth","Bones","Fingernails"],a:2,why:"Both are made of keratin."}},
+ {id:"hippo",name:"Hippo",emoji:"🦛",d:9,v:1.6,root:41,pond:1,
+  hello:"Splash! Hello, hippo in the pond!",
+  history:"The name hippopotamus comes from Greek words that mean river horse. But the hippo's closest relatives are really whales and dolphins.",
+  powers:["A hippo can hold its breath under water for about five minutes.","Its skin makes a reddish oil that works like sunscreen.","Hippo paths carry water to new places and help other animals drink."],
+  quiz:{q:"Who are the hippo's closest relatives?",opts:["Horses","Whales","Pigs"],a:1,why:"Hippos and whales share an ancient ancestor."}},
+ {id:"tiger",name:"Tiger",emoji:"🐯",d:8,v:1.9,root:48,
+  hello:"Orange and stripy! Hello, tiger!",
+  history:"Tigers are the biggest cats in the world. They have lived in the forests of Asia for around two million years.",
+  powers:["Every tiger has its own stripes, and even its skin is stripy.","Most cats hate water, but tigers love to swim.","A tiger can leap farther than the length of a car."],
+  quiz:{q:"What do tigers love that most cats do not?",opts:["Swimming","Singing","Flying"],a:0,why:"Tigers are great swimmers."}},
+ {id:"monkey",name:"Monkey",emoji:"🐒",d:6.5,v:1.9,root:57,s:1.3,
+  hello:"Ooh ooh, aah aah! Hello, cheeky monkey!",
+  history:"Monkeys have been swinging through the trees for more than thirty million years. They are some of our closest animal relatives.",
+  powers:["Monkeys are very clever. Capuchin monkeys use stones to crack open nuts.","Some monkeys can hang by their tails like an extra hand.","Monkeys comb each other's fur to show they are friends."],
+  quiz:{q:"What do capuchin monkeys use to crack nuts?",opts:["Stones","Spoons","Their tails"],a:0,why:"They use stones as tools."}},
+ {id:"panda",name:"Panda",emoji:"🐼",d:6.5,v:2.1,root:53,
+  hello:"So fluffy! Hello, panda!",
+  history:"Giant pandas come from the misty mountains of China. They are bears that chose to eat bamboo a very long time ago.",
+  powers:["A panda eats bamboo for more than ten hours every day.","It has a special extra thumb for holding bamboo stalks.","Pandas are calm and peaceful, and they are great tree climbers."],
+  quiz:{q:"What is a panda's favourite food?",opts:["Fish","Bamboo","Honey"],a:1,why:"Pandas munch bamboo almost all day."}},
+ {id:"parrot",name:"Parrot",emoji:"🦜",d:6,v:2.8,root:60,
+  hello:"What bright feathers! Hello, parrot!",
+  history:"People have loved parrots for thousands of years. Alexander the Great brought parrots home from India more than two thousand years ago.",
+  powers:["Parrots can copy sounds, and some even learn words.","A parrot uses its foot like a hand to hold its food.","Big parrots can live for more than fifty years."],
+  quiz:{q:"What can parrots copy?",opts:["Sounds and words","Homework","Dance moves only"],a:0,why:"Parrots are brilliant at copying sounds."}},
+ {id:"kangaroo",name:"Kangaroo",emoji:"🦘",d:7.5,v:2.6,root:47,
+  hello:"Boing, boing! Hello, kangaroo!",
+  history:"Kangaroos come from Australia. The first people of Australia have told stories and painted pictures of kangaroos for tens of thousands of years.",
+  powers:["A baby kangaroo is called a joey, and it rides in its mother's pouch.","A big kangaroo can jump about nine metres in one hop.","Its strong tail works like an extra leg."],
+  quiz:{q:"What is a baby kangaroo called?",opts:["A cub","A joey","A chick"],a:1,why:"A joey rides in the pouch."}},
+ {id:"flamingo",name:"Flamingo",emoji:"🦩",d:7.5,v:3,root:59,pond:1,
+  hello:"Pretty in pink! Hello, flamingo!",
+  history:"Flamingo-like birds waded in lakes thirty million years ago. In ancient Egypt, a little picture of a flamingo was used to write the word red.",
+  powers:["Flamingos turn pink from the tiny shrimp and plants they eat.","A flamingo can stand on one leg for hours, even when asleep.","It eats with its head upside down."],
+  quiz:{q:"Why are flamingos pink?",opts:["They are painted","From their food","From the sun"],a:1,why:"The colour comes from what they eat."}},
+ {id:"owl",name:"Owl",emoji:"🦉",d:6,v:3.2,root:50,
+  hello:"Hoo hoo! Hello, wise owl!",
+  history:"Owls have flown through the night for about sixty million years. In ancient Greece, the owl was the bird of Athena, the goddess of wisdom.",
+  powers:["An owl can turn its head almost all the way around.","Its soft feathers let it fly without a sound.","Owls hear so well they can find a mouse in the dark."],
+  quiz:{q:"When are most owls awake?",opts:["At lunch time","At night","Only on Mondays"],a:1,why:"Most owls are night birds."}},
+ {id:"eagle",name:"Eagle",emoji:"🦅",d:9,v:5.2,root:55,
+  hello:"Look up in the sky! Hello, eagle!",
+  history:"People have admired eagles for thousands of years. Roman soldiers carried a golden eagle to show they were brave and strong.",
+  powers:["An eagle sees four or five times farther than you can.","Eagles ride warm air high into the sky without flapping.","An eagle's nest can be wider than your bed."],
+  quiz:{q:"What is the eagle's best super power?",opts:["Amazing eyesight","Loud snoring","Digging holes"],a:0,why:"Eagle eyes spot tiny things from far away."}},
+ {id:"penguin",name:"Penguin",emoji:"🐧",d:6,v:1.6,root:57,
+  hello:"Waddle, waddle! Hello, penguin!",
+  history:"Penguins have lived by the sea for about sixty million years. Some ancient penguins were as tall as a grown-up person.",
+  powers:["Penguins cannot fly in the air, but they fly through the water.","An emperor penguin dad keeps the egg warm on his feet.","Penguins huddle together to share their warmth."],
+  quiz:{q:"Where do penguins do their flying?",opts:["In the sky","Under water","In space"],a:1,why:"Their wings are flippers for swimming."}},
+ {id:"polarbear",name:"Polar Bear",emoji:"🐻‍❄️",d:8.5,v:2.3,root:45,
+  hello:"Brrr, it is cold! Hello, polar bear!",
+  history:"Polar bears came from brown bears hundreds of thousands of years ago. They learned to live on the ice at the top of the world.",
+  powers:["A polar bear's fur is see-through and its skin is black, to soak up the sunshine.","It is a strong swimmer and can swim for days.","It can smell food from far away, even under the snow."],
+  quiz:{q:"What colour is a polar bear's skin?",opts:["White","Pink","Black"],a:2,why:"Black skin under see-through fur."}},
+ {id:"turtle",name:"Sea Turtle",emoji:"🐢",d:6.5,v:1.2,root:52,s:1.4,water:1,
+  hello:"Slow and steady! Hello, sea turtle!",
+  history:"Sea turtles have swum in the oceans for more than one hundred million years. They swam there when dinosaurs walked on the land.",
+  powers:["Mother turtles come back to the same beach where they were born.","Turtles find their way across the ocean using the Earth's magnetic field, like a compass.","A sea turtle can live for many, many years."],
+  quiz:{q:"Where does a sea turtle lay her eggs?",opts:["In a tree","On a sandy beach","In a cave"],a:1,why:"She digs a nest in the sand."}},
+ {id:"dolphin",name:"Dolphin",emoji:"🐬",d:9,v:2,root:55,water:1,
+  hello:"What a jump! Hello, dolphin!",
+  history:"Dolphins are not fish. They are mammals, like you. About fifty million years ago, their ancestors walked on land.",
+  powers:["Dolphins find things with sound. Their clicks bounce back like an echo.","Every dolphin has its own whistle, just like a name.","Dolphins come up to breathe air through a blowhole."],
+  quiz:{q:"What kind of animal is a dolphin?",opts:["A fish","A mammal","A bird"],a:1,why:"Dolphins breathe air and feed milk to their babies."}},
+ {id:"shark",name:"Shark",emoji:"🦈",d:10,v:1.4,root:40,water:1,
+  hello:"I see a fin! Hello, shark!",
+  history:"Sharks have lived in the sea for more than four hundred million years. That makes them older than the trees and older than the dinosaurs.",
+  powers:["A shark's skeleton is bendy cartilage, like your ears and nose.","Sharks grow new teeth all their lives.","Sharks keep the ocean healthy and in balance."],
+  quiz:{q:"Are sharks older than dinosaurs?",opts:["Yes, much older","No, much younger","They are the same age"],a:0,why:"Sharks came long before the dinosaurs."}},
+ {id:"whale",name:"Blue Whale",emoji:"🐋",d:17,v:3.5,root:38,water:1,
+  hello:"It is enormous! Hello, blue whale!",
+  history:"The blue whale is the biggest animal that has ever lived, bigger than any dinosaur. Long, long ago, the ancestors of whales walked on land.",
+  powers:["A blue whale's tongue weighs as much as an elephant.","Its deep song travels for hundreds of kilometres under the sea.","The biggest animal on Earth eats tiny krill, smaller than your finger."],
+  quiz:{q:"What does the biggest animal on Earth eat?",opts:["Sharks","Tiny krill","Seaweed pizza"],a:1,why:"Blue whales gulp millions of tiny krill."}},
+ {id:"trex",name:"T-Rex",emoji:"🦖",d:11,v:5.5,root:38,
+  hello:"Whoa, a T-Rex! Do not worry, it is a life-size model.",
+  history:"Tyrannosaurus rex lived in North America about sixty-seven million years ago. Its name means tyrant lizard king.",
+  powers:["Its teeth were as long as bananas.","It had the strongest bite of any land animal ever.","It could smell food from very far away."],
+  quiz:{q:"What does the name Tyrannosaurus rex mean?",opts:["Tyrant lizard king","Big green frog","Happy runner"],a:0,why:"Rex means king."}},
+ {id:"triceratops",name:"Triceratops",emoji:"🦕",d:9.5,v:2.8,root:43,
+  hello:"Three horns! Hello, Triceratops!",
+  history:"Triceratops lived at the same time as T-Rex, at the very end of the age of dinosaurs. Its name means three-horned face.",
+  powers:["It had two long horns over its eyes and a short one on its nose.","A big bony frill kept its neck safe.","It ate plants and had hundreds of teeth for chewing them."],
+  quiz:{q:"How many horns did Triceratops have?",opts:["One","Three","Ten"],a:1,why:"Tri means three."}},
+ {id:"stegosaurus",name:"Stegosaurus",emoji:"🦕",d:9.5,v:3,root:45,
+  hello:"Look at those plates! Hello, Stegosaurus!",
+  history:"Stegosaurus lived about one hundred and fifty million years ago. That is so long ago that it never met a T-Rex.",
+  powers:["Big bony plates stood up along its back.","Its tail had four sharp spikes to keep hunters away.","It was as long as a bus but ate only plants."],
+  quiz:{q:"What did Stegosaurus have along its back?",opts:["Wings","Bony plates","A sail of feathers"],a:1,why:"Two rows of bony plates."}},
+ {id:"brachiosaurus",name:"Brachiosaurus",emoji:"🦕",d:14,v:9,root:36,
+  hello:"It is taller than a house! Hello, Brachiosaurus!",
+  history:"Brachiosaurus lived about one hundred and fifty million years ago. Its name means arm lizard, because its front legs were longer than its back legs.",
+  powers:["It was as tall as a four-storey building.","Its long neck reached leaves at the very top of the trees.","It ate plants all day long to fill its giant tummy."],
+  quiz:{q:"What did Brachiosaurus eat?",opts:["Other dinosaurs","Leaves from tall trees","Fish"],a:1,why:"It was a gentle plant eater."}},
+ {id:"velociraptor",name:"Velociraptor",emoji:"🦖",d:6.5,v:1.8,root:55,
+  hello:"Small and speedy! Hello, Velociraptor!",
+  history:"Velociraptor lived in the deserts of Mongolia about seventy-five million years ago. Its name means speedy thief.",
+  powers:["It was only about as big as a turkey.","It had feathers, just like a bird.","Birds are the living family of the dinosaurs. So dinosaurs still fly over us today!"],
+  quiz:{q:"How big was a real Velociraptor?",opts:["As big as a turkey","As big as a bus","As big as a whale"],a:0,why:"It was small, fast and feathered."}},
+ {id:"ankylosaurus",name:"Ankylosaurus",emoji:"🦕",d:9,v:2.2,root:41,
+  hello:"It looks like a tank! Hello, Ankylosaurus!",
+  history:"Ankylosaurus lived about sixty-seven million years ago, at the same time as T-Rex. It was one of the last dinosaurs.",
+  powers:["Bony armour covered its back like a suit of armour.","Its tail ended in a heavy club that it could swing.","It stayed low to the ground and ate soft plants."],
+  quiz:{q:"What was at the end of an Ankylosaurus tail?",opts:["A feather","A heavy club","A flag"],a:1,why:"A bony club for swinging."}}
+];
+
+/* more friends: each one names its zone and is slotted into the trail there */
+ANIMALS.push(
+ {id:"cheetah",zn:"savanna",name:"Cheetah",emoji:"🐆",d:8,v:1.9,root:57,
+  hello:"Zoom! Hello, speedy cheetah!",
+  history:"Cheetahs have raced over the plains of Africa for millions of years. In ancient Egypt, kings kept tame cheetahs.",
+  powers:["The cheetah is the fastest animal on land. It can run as fast as a car on the motorway.","The black lines under its eyes keep the bright sun out, like sunglasses.","A cheetah cannot roar. It purrs and chirps like a bird."],
+  quiz:{q:"Which is the fastest animal on land?",opts:["The cheetah","The hippo","The turtle"],a:0,why:"Nothing on land runs faster."}},
+ {id:"ostrich",zn:"savanna",name:"Ostrich",emoji:"🪶",d:8,v:4.2,root:48,
+  hello:"What long legs! Hello, ostrich!",
+  history:"Ostriches have lived in Africa for millions of years. In ancient Egypt, an ostrich feather was a sign of truth.",
+  powers:["The ostrich is the biggest bird in the world.","It cannot fly, but it runs faster than a horse can trot.","It lays the biggest egg of any bird, as heavy as twenty-four hen eggs."],
+  quiz:{q:"Can an ostrich fly?",opts:["Yes, very high","No, but it runs very fast","Only at night"],a:1,why:"It is a champion runner."}},
+ {id:"crocodile",zn:"savanna",name:"Crocodile",emoji:"🐊",d:8.5,v:1.2,root:40,
+  hello:"Snap, snap! Hello, crocodile!",
+  history:"The crocodile family has been around since the time of the dinosaurs. Crocodiles have hardly changed since then.",
+  powers:["A crocodile has the strongest bite of any animal alive today.","It can stay under water for more than an hour.","A mother crocodile carries her babies gently in her mouth."],
+  quiz:{q:"How does a mother crocodile carry her babies?",opts:["On her tail","Gently in her mouth","In a pouch"],a:1,why:"Her strong jaws can be very gentle."}},
+ {id:"leopard",zn:"jungle",name:"Leopard",emoji:"🐆",d:8,v:1.8,root:50,
+  hello:"What beautiful spots! Hello, leopard!",
+  history:"Leopards live in Africa and Asia. They have lived in more kinds of places than any other big cat, from jungles to mountains.",
+  powers:["A leopard's spots are called rosettes, because they look like little roses.","It is so strong it can carry its dinner up a tree.","It sees very well in the dark."],
+  quiz:{q:"What are a leopard's spots called?",opts:["Rosettes","Buttons","Freckles"],a:0,why:"They look like little roses."}},
+ {id:"gorilla",zn:"jungle",name:"Gorilla",emoji:"🦍",d:8,v:2.6,root:41,s:1.4,
+  hello:"So big and so gentle! Hello, gorilla!",
+  history:"Gorillas live in the forests of central Africa. They are the biggest apes in the world, and they are close relatives of people.",
+  powers:["Gorillas are gentle giants. They eat leaves, stems and fruit.","The leader of the family is a big male called a silverback.","Every gorilla has its own nose print, like your fingerprint."],
+  quiz:{q:"What is the leader of a gorilla family called?",opts:["A goldfront","A silverback","A captain"],a:1,why:"He has silver fur on his back."}},
+ {id:"orangutan",zn:"jungle",name:"Orangutan",emoji:"🦧",d:7,v:2.6,root:52,s:1.7,
+  hello:"What long orange arms! Hello, orangutan!",
+  history:"Orangutans live on the islands of Borneo and Sumatra. Their name means person of the forest.",
+  powers:["Its arms are longer than its legs, perfect for swinging in trees.","It builds a fresh leafy bed high in a tree every night.","Orangutans are very clever and use leaves as umbrellas."],
+  quiz:{q:"What does the name orangutan mean?",opts:["Orange monkey","Person of the forest","Long arms"],a:1,why:"It comes from the Malay language."}},
+ {id:"mandrill",zn:"jungle",name:"Mandrill",emoji:"🐒",d:7,v:2.2,root:59,s:1.4,
+  hello:"What a colourful face! Hello, mandrill!",
+  history:"Mandrills live in the rainforests of western Africa. They are the biggest monkeys in the world.",
+  powers:["A mandrill has a bright blue and red face.","It keeps snacks for later in pouches inside its cheeks.","Mandrills live in very big groups, sometimes hundreds together."],
+  quiz:{q:"Which is the biggest monkey in the world?",opts:["The mandrill","The mouse","The parrot"],a:0,why:"Mandrills are the biggest monkeys."}},
+ {id:"komodo",zn:"jungle",name:"Komodo Dragon",emoji:"🦎",d:8,v:1.2,root:38,
+  hello:"A real dragon! Hello, Komodo dragon!",
+  history:"Komodo dragons live on a few islands in Indonesia. For a long time, people far away thought the stories about them were only legends.",
+  powers:["The Komodo dragon is the biggest lizard in the world, as long as a small car.","It smells the air with its forked tongue.","It is a strong swimmer and can swim from island to island."],
+  quiz:{q:"What does a Komodo dragon smell with?",opts:["Its tail","Its forked tongue","Its feet"],a:1,why:"It flicks its tongue to taste the air."}},
+ {id:"koala",zn:"outback",name:"Koala",emoji:"🐨",d:6.5,v:3.4,root:53,
+  hello:"So sleepy and cuddly! Hello, koala!",
+  history:"Koalas live in the gum trees of Australia. A koala is not a bear. It carries its baby in a pouch, like a kangaroo.",
+  powers:["Koalas eat eucalyptus leaves, which most animals cannot eat.","A koala sleeps for about twenty hours a day.","Koalas have fingerprints, just like people."],
+  quiz:{q:"Is a koala a bear?",opts:["Yes","No, it has a pouch like a kangaroo","It is a kind of cat"],a:1,why:"Koalas are marsupials."}},
+ {id:"peacock",zn:"birds",name:"Peacock",emoji:"🦚",d:7,v:3.2,root:62,
+  hello:"What a wonderful tail! Hello, peacock!",
+  history:"Peacocks come from India and Sri Lanka. The peacock is the national bird of India, and kings kept them in palace gardens.",
+  powers:["A peacock's tail feathers have more than one hundred shiny eye spots.","Only the boys have the big tail. The girls are called peahens.","Every year the long feathers fall out and grow back again."],
+  quiz:{q:"What is a girl peacock called?",opts:["A peahen","A peaduck","A queen"],a:0,why:"Peacock and peahen together are peafowl."}},
+ {id:"snowleopard",zn:"polar",name:"Snow Leopard",emoji:"🐆",d:8,v:1.8,root:52,
+  hello:"A cat in the snow! Hello, snow leopard!",
+  history:"Snow leopards live high in the cold mountains of Asia. They are so hard to find that people call them ghosts of the mountains.",
+  powers:["Its thick, long tail wraps around its body like a warm scarf.","It can leap about six times the length of its own body.","Its big furry paws work like snow shoes."],
+  quiz:{q:"What does a snow leopard wrap around itself to keep warm?",opts:["Its tail","A blanket","Its ears"],a:0,why:"Its tail is long and very fluffy."}},
+ {id:"walrus",zn:"polar",name:"Walrus",emoji:"🦭",d:8,v:1.8,root:43,
+  hello:"Look at those tusks! Hello, walrus!",
+  history:"Walruses live on the ice around the North Pole. People of the Arctic have known and told stories about them for thousands of years.",
+  powers:["A walrus's tusks are really two very long teeth.","It uses its tusks to pull itself out of the water onto the ice.","Its whiskers can feel shellfish hiding on the dark sea floor."],
+  quiz:{q:"What are a walrus's tusks?",opts:["Horns","Very long teeth","Sticks"],a:1,why:"They are teeth that keep growing."}},
+ {id:"sealion",zn:"ocean",name:"Sea Lion",emoji:"🦭",d:6.5,v:1.6,root:57,water:1,
+  hello:"Arf, arf! Hello, sea lion!",
+  history:"Long ago, the ancestors of sea lions lived on land. Their closest land relatives are bears.",
+  powers:["A sea lion can walk on its flippers.","It has little ear flaps. That is how you tell it from a seal.","Sea lions are very clever and love to play."],
+  quiz:{q:"What does a sea lion walk on?",opts:["Its flippers","Its whiskers","Its tail only"],a:0,why:"It turns its back flippers forward to walk."}},
+ {id:"octopus",zn:"ocean",name:"Octopus",emoji:"🐙",d:6.5,v:1.8,root:50,water:1,
+  hello:"Eight wiggly arms! Hello, octopus!",
+  history:"Octopuses have lived in the sea for about three hundred million years. They are older than the dinosaurs.",
+  powers:["An octopus has three hearts and blue blood.","It can change colour in a blink to hide.","It has no bones, so it can squeeze through a tiny gap."],
+  quiz:{q:"How many hearts does an octopus have?",opts:["One","Three","Eight"],a:1,why:"Three hearts and eight arms."}},
+ {id:"orca",zn:"ocean",name:"Orca",emoji:"🐋",d:11,v:1.8,root:45,water:1,
+  hello:"Black and white! Hello, orca!",
+  history:"Orcas swim in every ocean in the world. They are the biggest members of the dolphin family.",
+  powers:["Orcas live in families called pods, often led by a wise grandmother.","Each pod has its own special calls, like a family language.","Orcas are some of the smartest animals in the sea."],
+  quiz:{q:"An orca is the biggest kind of…",opts:["Shark","Dolphin","Fish"],a:1,why:"Orcas belong to the dolphin family."}}
+);
+ANIMALS.forEach((a,i)=>{a.zone=ZONES.find(z=>a.zn?z.id===a.zn:(i>=z.from&&i<=z.to));a.o=i;});
+ANIMALS.sort((a,b)=>(ZONES.indexOf(a.zone)-ZONES.indexOf(b.zone))||(a.o-b.o));
+const N=ANIMALS.length;
+ANIMALS.forEach((a,i)=>{a.i=i;});
+ZONES.forEach(z=>{z.from=ANIMALS.findIndex(a=>a.zone===z);z.to=N-1-ANIMALS.slice().reverse().findIndex(a=>a.zone===z);});
+const byId=id=>ANIMALS.find(a=>a.id===id);
+const UW={turtle:-9,dolphin:-5.5,shark:-8,whale:-7.5,sealion:-6,octopus:-13.9,orca:-6.5};
+ANIMALS.forEach(a=>{if(UW[a.id]!=null){a.uw=1;a.uy=UW[a.id];a.water=1;}});
+const OC=ZONES.find(z=>z.id==="ocean");
+const POEMS={
+ lion:["I am the lion, hear me roar,","I guard my pride for evermore!"],elephant:["My trunk can hug, my trunk can spray,","I never forget a single day!"],
+ giraffe:["Up, up, up, my neck goes high,","I nibble leaves up near the sky!"],zebra:["Stripes of black and stripes of white,","No two zebras match just right!"],
+ rhino:["Big and strong with a horn on my nose,","I love the mud from head to toes!"],hippo:["Splish, splash, splosh, I float all day,","The cool, cool river is where I stay!"],
+ cheetah:["Ready, steady, off I go,","The fastest runner that you know!"],ostrich:["I cannot fly but I can run,","Racing the wind is so much fun!"],
+ crocodile:["Snap, snap, snap, my teeth are bright,","I smile all day and smile all night!"],tiger:["Orange coat and stripes of black,","I love to swim and then swim back!"],
+ monkey:["Swing, swing, swing from tree to tree,","Nobody climbs as quick as me!"],panda:["Munch, munch, munch, bamboo to chew,","Black and white and cuddly too!"],
+ parrot:["Red and yellow, green and blue,","Say a word and I say it too!"],leopard:["Spots like roses, soft and neat,","Up in the tree I take my seat!"],
+ gorilla:["Thump, thump, thump upon my chest,","My forest family is the best!"],orangutan:["Long, long arms to swing up high,","I build my bed beneath the sky!"],
+ mandrill:["Blue and red upon my face,","The brightest monkey in the place!"],komodo:["Flick, flick, flick, my tongue can smell,","I am a dragon, can you tell?"],
+ kangaroo:["Hop, hop, hop, I bounce along,","My joey rides and hums this song!"],koala:["Sleepy, sleepy in my tree,","Leaves and naps are right for me!"],
+ flamingo:["Pink, pink, pink on one long leg,","I stand as still as a wooden peg!"],owl:["Hoo, hoo, hoo, when stars are bright,","I fly so softly through the night!"],
+ eagle:["Up I soar on wings so wide,","With sharp, sharp eyes I glide and glide!"],peacock:["Look at my tail, a hundred eyes,","I spread it wide to your surprise!"],
+ penguin:["Waddle, waddle, slip and slide,","Then through the sea I zoom and glide!"],polarbear:["White as snow from nose to toes,","I swim where icy water flows!"],
+ snowleopard:["High on the mountain, soft and grey,","My fluffy tail keeps cold away!"],walrus:["Two long tusks and whiskers too,","I flop on the ice, how do you do?"],
+ turtle:["Slow and steady through the sea,","A hundred years is young for me!"],dolphin:["Click and whistle, leap and play,","I ride the waves all through the day!"],
+ shark:["Swish, swish, swish, my tail goes by,","Older than dinosaurs am I!"],whale:["I am the biggest in the sea,","My song goes far, so sing with me!"],
+ sealion:["Arf, arf, arf, I clap and dive,","The happiest swimmer that is alive!"],octopus:["Eight long arms that wave about,","Three big hearts, I twist and shout!"],
+ orca:["Black and white, I swim with pride,","With all my family by my side!"],trex:["Stomp, stomp, stomp, I shake the ground,","I am the king of all around!"],
+ triceratops:["One, two, three, my horns stand tall,","My frill is the fanciest of all!"],stegosaurus:["Plates on my back in a bumpy row,","Spikes on my tail, and off I go!"],
+ brachiosaurus:["My neck is long, my head is high,","I munch the treetops in the sky!"],velociraptor:["Quick, quick, quick on feathered feet,","I am small but hard to beat!"],
+ ankylosaurus:["Armour on and club behind,","A walking tank, but I am kind!"]};
+const REFRAIN=["Clap your hands and stomp your feet,","Dance with me to the safari beat!"];
+ANIMALS.forEach(a=>{a.poem=(POEMS[a.id]||[]).concat(REFRAIN);a.vp=Math.max(.5,Math.min(1.7,1.75-a.v*.24));});
+const $=s=>document.querySelector(s);
+
+/* ---------------------------------------------------------------- voice */
+const Voice={on:true,ok:"speechSynthesis" in window,v:null,
+  pick(){ if(!this.ok)return; const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
+    this.v=vs.find(v=>/samantha|female|zira|jenny|aria|google uk english female/i.test(v.name))||vs.find(v=>/google|natural/i.test(v.name))||vs[0]||null; },
+  /* say a string, or a list of {t:text,p:pitch,r:rate} parts (a song is chanted in the animal's own pitch) */
+  say(x){ if(!this.ok)return; try{speechSynthesis.cancel();}catch(e){} this.busy=false; if(!this.on||!x)return;
+    const segs=typeof x==="string"?[{t:x}]:x,list=[];let len=0;
+    segs.forEach(g=>{if(!g.t)return;len+=g.t.length;(g.t.match(/[^.!?]+[.!?]*/g)||[g.t]).forEach(q=>list.push({s:q.trim(),p:g.p||1.15,r:g.r||.92}));});
+    if(!list.length)return;
+    Music.duck(true); this.busy=true; clearTimeout(this.tm);
+    this.tm=setTimeout(()=>{this.busy=false;Music.duck(false);},len*95+1500);
+    list.forEach((q,k)=>{ try{ const u=new SpeechSynthesisUtterance(q.s); if(this.v)u.voice=this.v; u.lang="en"; u.rate=q.r; u.pitch=q.p;
+      if(k===list.length-1)u.onend=()=>{clearTimeout(this.tm);this.busy=false;Music.duck(false);}; speechSynthesis.speak(u);}catch(e){} }); },
+  stop(){ if(this.ok)try{speechSynthesis.cancel();}catch(e){} clearTimeout(this.tm); this.busy=false; Music.duck(false); }
+};
+if(Voice.ok){Voice.pick(); try{speechSynthesis.addEventListener("voiceschanged",()=>Voice.pick());}catch(e){}}
+
+/* ---------------------------------------------------------------- music: original tunes made in the browser, one per animal */
+const Music=(()=>{
+  const TH={
+    savanna:{scale:[0,2,4,7,9],bpm:104,lead:"triangle",oct:1,drum:"hand",rest:.3},
+    jungle:{scale:[0,3,5,7,10],bpm:120,lead:"sine",oct:1,drum:"wood",rest:.25},
+    outback:{scale:[0,2,5,7,10],bpm:92,lead:"square",oct:1,drum:"stick",drone:1,rest:.45},
+    birds:{scale:[0,2,4,5,7,9,11],bpm:132,lead:"sine",oct:2,drum:"none",rest:.3,pad:1},
+    polar:{scale:[0,2,4,7,11],bpm:78,lead:"bell",oct:2,drum:"none",pad:1,rest:.5},
+    ocean:{scale:[0,2,4,7,9],bpm:66,lead:"sine",oct:1,drum:"wave",pad:1,rest:.5},
+    dino:{scale:[0,3,5,7,10],bpm:88,lead:"triangle",oct:0,drum:"hand",drone:1,rest:.4}
+  };
+  /* animal voices: a buzzing "throat" (pitch path p, in Hz) plus breath noise, shaped by "mouth" resonances F, with wobble v, growl r and a touch of outdoor echo.
+     each call is [start, length, pitch path or null, {n:breath, F:[[Hz,Q,gain]], r:[growl Hz,depth], v:[wobble Hz,depth Hz], w:wave, vol, a:attack}] */
+  const rpt=(n,gap,f)=>Array.from({length:n},(_,k)=>f(k,k*gap));
+  const ROAR=[[380,3],[950,4,.6],[2300,5,.2]],AH=[[750,5],[1250,6,.7],[2600,6,.2]],OO=[[350,5],[800,6,.6]],NAS=[[900,5],[1700,6,.7],[3000,6,.3]],LOW=[[220,3],[600,4,.5]],HISS=[[3200,1.5],[6000,2,.6]],BRK=[[2200,4],[3600,5,.7]];
+  const SND={
+    lion:[[0,2.1,[85,135,120,65],{n:.5,F:ROAR,r:[27,.75],a:.25,vol:.7}]].concat(rpt(4,.42,(k,t)=>[2.25+t,.3,[90,70],{n:.6,F:ROAR,r:[30,.8],vol:.5-k*.09}])),
+    tiger:[[0,1.5,[105,160,140,75],{n:.45,F:[[480,3],[1100,4,.7],[2500,5,.2]],r:[33,.7],a:.15,vol:.7}],[1.7,.5,[95,70],{n:.6,F:ROAR,r:[30,.8],vol:.4}]],
+    elephant:[[0,.25,[380,640],{n:.2,F:[[850,3],[1700,3,.9],[3200,4,.5]],r:[48,.5],vol:.5}],[.22,.95,[640,780,720,520],{n:.2,F:[[850,3],[1700,3,.9],[3200,4,.5]],r:[46,.45],v:[9,25],vol:.6}]],
+    giraffe:[[0,1.4,[92,98,88],{n:.1,F:LOW,v:[5,4],a:.3,vol:.6}]],
+    zebra:rpt(4,.3,(k,t)=>[t,.22,[430,720,480],{n:.25,F:NAS,r:[55,.3],vol:.45}]).concat([[1.25,.5,null,{n:1,F:[[700,2],[1500,3,.6]],a:.2,vol:.25}]]),
+    rhino:[[0,.35,null,{n:1,F:[[300,2],[900,3,.6]],a:.03,vol:.6}],[.5,.45,[85,70],{n:.8,F:LOW,r:[20,.6],vol:.6}],[1.05,.3,null,{n:1,F:[[300,2],[900,3,.6]],vol:.5}]],
+    hippo:[[0,.55,[170,120],{n:.4,F:[[320,4],[750,5,.6]],r:[22,.7],a:.1,vol:.6}]].concat(rpt(6,.19,(k,t)=>[.65+t,.14,[150-k*8,115-k*6],{n:.4,F:[[320,4],[750,5,.6]],r:[24,.6],vol:.55-k*.05}])),
+    cheetah:rpt(3,.28,(k,t)=>[t,.11,[950,1750,1250],{w:"sine",F:[[1500,2],[3000,3,.5]],vol:.4}]).concat([[1.0,1.0,[26,27],{n:.5,F:[[180,2],[420,3,.5]],r:[25,.9],a:.2,vol:.5}]]),
+    ostrich:[[0,.45,[112,96],{w:"sine",n:.1,F:[[200,3]],vol:.7}],[.6,.45,[112,96],{w:"sine",n:.1,F:[[200,3]],vol:.7}],[1.2,1.0,[110,84],{w:"sine",n:.1,F:[[200,3]],vol:.7}]],
+    crocodile:[[0,1.7,[52,60,44],{n:.6,F:[[150,2],[420,3,.6]],r:[13,.9],a:.2,vol:.75}],[.1,1.5,null,{n:1,F:[[1800,1]],a:.4,vol:.06}]],
+    monkey:[[0,.14,[480,700],{F:OO,vol:.5}],[.2,.14,[500,720],{F:OO,vol:.5}],[.45,.16,[750,1050,900],{F:AH,n:.15,vol:.6}],[.68,.16,[780,1100,900],{F:AH,n:.15,vol:.6}],[.92,.2,[800,1150,850],{F:AH,n:.2,vol:.6}]],
+    panda:[[0,.6,[560,600,520],{F:[[700,5],[1700,5,.7]],v:[14,28],n:.1,vol:.5}]],
+    parrot:[[0,.34,[1200,1900,1350],{n:.35,F:BRK,r:[62,.8],vol:.45}],[.46,.4,[1300,2000,1300],{n:.35,F:BRK,r:[58,.8],vol:.45}]],
+    leopard:rpt(7,.3,(k,t)=>[t,.2,[k%2?95:115,k%2?85:95],{n:.9,F:k%2?[[450,3],[1000,4,.5]]:[[600,3],[1300,4,.5]],r:[30,.7],vol:.55}]),
+    gorilla:rpt(4,.24,(k,t)=>[t,.16,[290+k*15,340+k*15],{w:"sine",F:OO,n:.1,vol:.45}]).concat(rpt(9,.085,(k,t)=>[1.0+t,.06,[190,120],{w:"sine",n:.7,F:[[250,2],[700,2,.5]],a:.005,vol:.7}])),
+    orangutan:rpt(3,.65,(k,t)=>[t,.55,[170,250,150],{n:.4,F:[[400,3],[900,4,.6]],r:[13,.6],a:.1,vol:.6}]),
+    mandrill:rpt(3,.2,(k,t)=>[t,.13,[210,170],{n:.3,F:[[500,4],[1100,5,.6]],r:[40,.4],vol:.55}]),
+    komodo:[[0,1.3,null,{n:1,F:HISS,a:.35,vol:.35}]],
+    kangaroo:[[0,.13,[70,45],{w:"sine",n:.3,F:[[120,1]],a:.005,vol:.9}],[.3,.13,[70,45],{w:"sine",n:.3,F:[[120,1]],a:.005,vol:.9}],[.65,.06,null,{n:1,F:[[2500,6]],a:.005,vol:.3}],[.8,.06,null,{n:1,F:[[2500,6]],a:.005,vol:.3}]],
+    koala:[[0,.55,[42,48],{n:.9,F:[[300,3],[800,3,.5]],r:[21,.9],a:.1,vol:.5}],[.6,.5,[85,70],{n:.5,F:LOW,r:[26,.8],vol:.6}],[1.2,.55,[42,48],{n:.9,F:[[300,3],[800,3,.5]],r:[21,.9],a:.1,vol:.5}],[1.8,.5,[85,70],{n:.5,F:LOW,r:[26,.8],vol:.6}]],
+    flamingo:[0,.24,.44,.75].map((t,k)=>[t,.17,[350,430,330],{n:.2,F:NAS,vol:.45}]),
+    owl:[[0,.3,[345,350,330],{w:"sine",F:[[400,2]],a:.06,vol:.6}],[.5,.18,[345,340],{w:"sine",F:[[400,2]],a:.05,vol:.55}],[.72,.2,[345,340],{w:"sine",F:[[400,2]],a:.05,vol:.55}],[1.15,.7,[350,345,300],{w:"sine",F:[[400,2]],a:.08,vol:.6}]],
+    eagle:rpt(7,.14,(k,t)=>[t,.1,[2900-k*70,2350-k*60],{w:"triangle",F:[[2600,3]],vol:.35}]),
+    peacock:[[0,.75,[620,1120,1080,860],{n:.15,F:[[1200,4],[2500,5,.6]],vol:.45}],[.95,.75,[620,1120,1080,860],{n:.15,F:[[1200,4],[2500,5,.6]],vol:.45}]],
+    penguin:rpt(3,.6,(k,t)=>[t,.2,[380,470],{n:.5,F:NAS,r:[26,.6],vol:.35}]).concat(rpt(3,.6,(k,t)=>[.22+t,.34,[520,430],{n:.3,F:NAS,r:[24,.7],vol:.5}])),
+    polarbear:[[0,1.1,[95,110,65],{n:.6,F:ROAR,r:[21,.8],a:.15,vol:.65}],[1.3,.2,null,{n:1,F:[[500,2]],vol:.4}],[1.6,.2,null,{n:1,F:[[500,2]],vol:.4}]],
+    snowleopard:[[0,.28,null,{n:1,F:[[600,2],[1400,3,.5]],r:[24,.8],vol:.45}],[.36,.28,null,{n:1,F:[[600,2],[1400,3,.5]],r:[24,.8],vol:.45}],[.85,.9,[300,460,430,250],{n:.2,F:NAS,v:[6,12],a:.12,vol:.5}]],
+    walrus:[[0,1.0,[125,135,88],{n:.5,F:[[300,3],[750,4,.6]],r:[16,.8],a:.1,vol:.65}],[1.15,.3,[110,90],{n:.5,F:[[300,3],[750,4,.6]],r:[18,.8],vol:.5}]],
+    turtle:[[0,.9,null,{n:1,F:[[350,1.5],[900,2,.4]],a:.3,vol:.45}]],
+    dolphin:[[0,.4,[4200,8200,5200],{w:"sine",j:.02,vol:.3}],[.5,.3,[5200,8800],{w:"sine",j:.02,vol:.3}]].concat(rpt(14,.035,(k,t)=>[.95+t,.012,null,{n:1,F:[[6500,5]],a:.002,vol:.5}])),
+    shark:[[0,1.5,null,{n:1,F:[[220,1],[600,1,.3]],a:.5,vol:.5}]],
+    whale:[[0,1.6,[62,95,90],{F:[[200,2],[450,3,.5]],v:[.7,3],n:.05,a:.4,vol:.7}],[1.7,2.0,[92,88,48],{F:[[200,2],[450,3,.5]],v:[.7,3],n:.05,a:.3,vol:.7}]],
+    sealion:rpt(5,.3,(k,t)=>[t,.19,[340,460,300],{n:.35,F:[[700,4],[1500,5,.7]],r:[52,.6],vol:.55}]),
+    octopus:rpt(9,.11,(k,t)=>[t+(k%3)*.02,.07,[320+((k*5)%7)*70,640+((k*5)%7)*90],{w:"sine",j:0,a:.01,vol:.35}]),
+    orca:[[0,.7,[800,2400,2200,1200],{F:[[2000,3],[4000,4,.6]],n:.05,vol:.4}],[.85,.5,[1500,2600,900],{F:[[2000,3],[4000,4,.6]],n:.05,vol:.4}]].concat(rpt(8,.05,(k,t)=>[1.5+t,.014,null,{n:1,F:[[5000,5]],a:.002,vol:.5}])),
+    trex:[[0,2.7,[58,88,80,42],{n:.6,F:[[260,2],[700,3,.6],[1800,4,.2]],r:[17,.85],a:.35,vol:.8}],[.2,2.3,null,{n:1,F:[[1200,1]],a:.6,vol:.07}]],
+    triceratops:[[0,1.1,[120,165,150,108],{n:.3,F:[[300,3],[800,4,.6]],r:[10,.5],a:.15,vol:.65}]],
+    stegosaurus:[[0,1.3,[98,132,125,92],{n:.15,F:[[250,3],[700,4,.5]],v:[4,4],a:.2,vol:.65}]],
+    brachiosaurus:[[0,1.6,[54,82,80],{n:.15,F:LOW,v:[1.5,3],a:.4,vol:.75}],[1.7,1.6,[82,78,50],{n:.15,F:LOW,v:[1.5,3],a:.3,vol:.75}]],
+    velociraptor:rpt(3,.33,(k,t)=>[t,.24,[1500,2300,1400],{n:.35,F:BRK,r:[55,.8],vol:.45}]),
+    ankylosaurus:[[0,.42,[92,78],{n:.5,F:LOW,r:[15,.8],vol:.65}],[.6,.5,[90,72],{n:.5,F:LOW,r:[15,.8],vol:.65}]],
+    hornbill:rpt(5,.2,(k,t)=>[t,.12,[520,560,480],{n:.15,F:NAS,vol:.45}]),
+    toucan:rpt(5,.22,(k,t)=>[t,.15,[300,320,280],{n:.4,F:[[900,4],[1800,5,.6]],r:[45,.9],vol:.5}]),
+    cockatoo:[[0,.55,[1500,2400,2200,1400],{n:.45,F:BRK,r:[70,.8],vol:.45}]],
+    kingfisher:rpt(11,.07,(k,t)=>[t,.04,[2300,1900],{n:.4,F:[[2400,4]],a:.004,vol:.4}]),
+    hummingbird:[[0,1.1,[62,66,62],{n:.3,F:[[250,2],[600,2,.4]],a:.15,vol:.5}]].concat(rpt(5,.14,(k,t)=>[.2+t,.03,[6200,7000],{w:"sine",a:.004,vol:.2}])),
+    tern:[[0,.38,[2200,2700,1500],{n:.3,F:BRK,r:[60,.7],vol:.4}],[.5,.38,[2200,2700,1500],{n:.3,F:BRK,r:[60,.7],vol:.4}]],
+    seagull:[[0,.5,[900,1550,1300,800],{n:.15,F:[[1500,4],[2800,5,.6]],vol:.4}]].concat(rpt(5,.2,(k,t)=>[.6+t,.15,[1000,1450,950],{n:.15,F:[[1500,4],[2800,5,.6]],vol:.4}])),
+    pelican:[[0,.3,[150,125],{n:.5,F:LOW,r:[28,.7],vol:.6}],[.45,.3,[145,120],{n:.5,F:LOW,r:[28,.7],vol:.6}]],
+    vulture:[[0,.9,null,{n:1,F:[[1800,1.5],[3500,2,.5]],r:[30,.4],a:.2,vol:.4}]],
+    kookaburra:rpt(6,.13,(k,t)=>[t,.1,[420+k*20,520+k*20],{F:OO,n:.1,vol:.45}]).concat(rpt(9,.12,(k,t)=>[.85+t,.1,[700+(k%2)*250,1000+(k%2)*250,800],{F:AH,n:.2,vol:.55}])),
+    puffin:[[0,.9,[185,200,160],{n:.4,F:[[400,3],[1000,4,.5]],r:[31,.85],a:.1,vol:.55}]],
+    albatross:[[0,.45,[600,920,520],{n:.2,F:NAS,vol:.45}],[.55,.5,[620,950,500],{n:.2,F:NAS,vol:.45}]],
+    pteranodon:[[0,.7,[900,1350,1250,700],{n:.4,F:[[1500,3],[2800,4,.6]],r:[40,.7],vol:.5}]]
+  };
+  const LVL={"lion": 1.2, "tiger": 1.08, "elephant": 0.67, "giraffe": 0.96, "zebra": 2.13, "rhino": 1.67, "hippo": 1.48, "cheetah": 0.82, "ostrich": 1.84, "crocodile": 0.95, "monkey": 1.75, "panda": 1.27, "parrot": 1.34, "leopard": 1.64, "gorilla": 0.77, "orangutan": 1.26, "mandrill": 1.81, "komodo": 0.89, "kangaroo": 0.64, "koala": 1.61, "flamingo": 1.46, "owl": 0.62, "eagle": 1.19, "peacock": 1.2, "penguin": 1.9, "polarbear": 1.31, "snowleopard": 1.33, "walrus": 1.21, "turtle": 1.9, "dolphin": 1.55, "shark": 1.59, "whale": 0.73, "sealion": 1.8, "octopus": 1.22, "orca": 1.17, "trex": 0.87, "triceratops": 1.19, "stegosaurus": 1.11, "brachiosaurus": 1.02, "velociraptor": 1.29, "ankylosaurus": 1.65, "hornbill": 2.21, "toucan": 1.84, "cockatoo": 1.34, "kingfisher": 1.62, "hummingbird": 0.62, "tern": 1.48, "seagull": 1.17, "pelican": 1.82, "vulture": 1.08, "kookaburra": 1.54, "puffin": 1.51, "albatross": 1.06, "pteranodon": 1.09};
+  let fx=null;
+  function mkfx(ctx,raw){const out=ctx.createGain();out.gain.value=.9;let end=ctx.destination;
+    if(!raw){const cp=ctx.createDynamicsCompressor();cp.threshold.value=-8;cp.ratio.value=5;cp.connect(ctx.destination);end=cp;}
+    out.connect(end);
+    const len=Math.floor(ctx.sampleRate*1.3),ib=ctx.createBuffer(2,len,ctx.sampleRate);for(let ch=0;ch<2;ch++){const d=ib.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
+    const cv=ctx.createConvolver(),wg=ctx.createGain();cv.buffer=ib;wg.gain.value=.16;out.connect(cv);cv.connect(wg);wg.connect(end);return out;}
+  function vox(c,t0,k){const t=t0+c[0],d=c[1],p=c[2],o=c[3]||{},vol=(o.vol==null?.5:o.vol)*k,at=Math.min(o.a||.03,d*.45);
+    const env=ac.createGain(),mix=ac.createGain();env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(vol,t+at);env.gain.setValueAtTime(vol,t+Math.max(at,d*.65));env.gain.linearRampToValueAtTime(0,t+d);
+    if(p){const os=ac.createOscillator(),og=ac.createGain();os.type=o.w||"sawtooth";os.frequency.setValueAtTime(p[0],t);for(let i=1;i<p.length;i++)os.frequency.exponentialRampToValueAtTime(p[i],t+d*i/(p.length-1));
+      og.gain.value=1-(o.n||0)*.4;os.connect(og);og.connect(mix);
+      if(o.j!==0){const j=ac.createBufferSource(),jf=ac.createBiquadFilter(),jg=ac.createGain();j.buffer=noiseBuf;j.loop=true;jf.type="lowpass";jf.frequency.value=14;jg.gain.value=p[0]*(o.j||.6);j.connect(jf);jf.connect(jg);jg.connect(os.frequency);j.start(t,Math.random()*.8);j.stop(t+d+.05);}
+      if(o.v){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=o.v[0];lg.gain.value=o.v[1];l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+d+.05);}
+      os.start(t);os.stop(t+d+.05);}
+    if(o.n){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;g.gain.value=o.n*.8;s.connect(g);g.connect(mix);s.start(t,Math.random()*.8);s.stop(t+d+.05);}
+    let out=mix;
+    if(o.F){out=ac.createGain();o.F.forEach(f=>{const b=ac.createBiquadFilter(),g=ac.createGain();b.type="bandpass";b.frequency.value=f[0];b.Q.value=f[1]||4;g.gain.value=(f[2]||1)*2;mix.connect(b);b.connect(g);g.connect(out);});}
+    if(o.r){const am=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();am.gain.value=1-o.r[1]*.5;l.type="sawtooth";l.frequency.value=o.r[0]*(.95+Math.random()*.1);lg.gain.value=o.r[1]*.5;l.connect(lg);lg.connect(am.gain);out.connect(am);out=am;l.start(t);l.stop(t+d+.05);}
+    out.connect(env);env.connect(fx);}
+  function sing(id,root,t0){const rec=SND[id]||rpt(3,.2,(k,t)=>[t,.13,[hz((root||60)+30),hz((root||60)+36),hz((root||60)+32)],{w:"sine",vol:.35}]),k=LVL[id]||1;let end=0;
+    rec.forEach(c=>{end=Math.max(end,c[0]+c[1]);vox(c,t0,k);});return end+.25;}
+  let ac=null,master=null,noiseBuf=null,cur=null,curId=null,step=0,nextT=0,on=true,ducked=false,timer=null;
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  function rng(seed){let s=seed*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280;};}
+  function level(){ if(master)master.gain.setTargetAtTime(on?(ducked?.16:.5):0,ac.currentTime,.15); }
+  function tone(type,f,t,dur,vol){
+    const o=ac.createOscillator(),g=ac.createGain(); o.type=type==="bell"?"sine":type; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.015); g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05);
+    if(type==="bell"){const o2=ac.createOscillator(),g2=ac.createGain(); o2.frequency.value=f*2.76; g2.gain.setValueAtTime(vol*.35,t); g2.gain.exponentialRampToValueAtTime(.0008,t+dur*.4); o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t+dur*.4+.05);}
+  }
+  function soft(f,t,dur,vol){ const o=ac.createOscillator(),g=ac.createGain(); o.type="sine"; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+dur*.3); g.gain.linearRampToValueAtTime(0,t+dur); o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05); }
+  function thump(t,f0,vol){ const o=ac.createOscillator(),g=ac.createGain(); o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(45,t+.16);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+.22); o.connect(g); g.connect(master); o.start(t); o.stop(t+.25); }
+  function hiss(t,dur,vol,freq,q){ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(); s.buffer=noiseBuf; s.loop=true; f.type="bandpass"; f.frequency.value=freq; f.Q.value=q||1;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+dur*.3); g.gain.linearRampToValueAtTime(0,t+dur); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t+dur+.05); }
+  function make(a){
+    const th=TH[a.zone.id], r=rng(a.i+3), len=th.scale.length, mel=[]; let d=len;
+    for(let s=0;s<32;s++){ d=Math.max(0,Math.min(len*2,d+Math.round((r()-.5)*4))); mel.push(s%8===0||r()>th.rest?d:null); }
+    mel[31]=null; mel[30]=len;
+    const progs=[[0,3,2,0],[0,2,3,1],[0,3,1,2]];
+    return {th,mel,prog:progs[a.i%3],root:a.root,bpm:th.bpm+((a.i%3)-1)*5,big:["lion","elephant","whale","trex","brachiosaurus"].includes(a.id)};
+  }
+  const deg=(c,d)=>c.root+c.th.scale[d%c.th.scale.length]+12*Math.floor(d/c.th.scale.length);
+  function play(c,s,t){
+    const sd=60/c.bpm/2, th=c.th, bar=Math.floor(s/8), b=s%8, ch=c.prog[bar];
+    if(c.mel[s]!=null) tone(th.lead,hz(deg(c,c.mel[s])+12*th.oct),t,sd*(th.lead==="bell"?3.5:1.9),th.lead==="square"?.05:.16);
+    if(b===0) tone("triangle",hz(deg(c,ch)-12),t,sd*6,.22);
+    if(b===4) tone("triangle",hz(deg(c,ch+2)-12),t,sd*3,.12);
+    if(th.pad&&b===0){ [0,2,4].forEach(k=>soft(hz(deg(c,ch+k)),t,sd*8,.05)); }
+    if(th.drone&&b===0){ tone("sawtooth",hz(c.root-24),t,sd*8,.06); soft(hz(c.root-12),t,sd*8,.07); }
+    if(th.drum==="hand"){ if(b===0||b===3||b===6)thump(t,c.big?95:130,c.big?.6:.4); if(b===4)thump(t,220,.2); if(b%2===1)hiss(t,.06,.05,6000,2); }
+    if(th.drum==="wood"){ if([0,2,3,5,6].includes(b))tone("sine",b===3?880:660,t,.07,.12); if(b===0||b===4)thump(t,110,.3); }
+    if(th.drum==="stick"){ if(b%4===0)hiss(t,.04,.2,2500,6); if(b===6)hiss(t,.04,.12,3200,6); }
+    if(th.drum==="wave"&&s%16===0) hiss(t,sd*14,.09,500,.6);
+  }
+  function loop(){ if(!ac||!cur)return; while(nextT<ac.currentTime+.25){ play(cur,step,nextT); nextT+=60/cur.bpm/2; step=(step+1)%32; } }
+  return {
+    start(){ try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return; ac=new AC(); master=ac.createGain(); master.gain.value=.5; master.connect(ac.destination); fx=mkfx(ac);
+        noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+        if(ac.state==="suspended")ac.resume(); timer=setInterval(loop,80);}catch(e){ac=null;} },
+    set(a){ if(!ac||curId===a.id)return; curId=a.id; cur=make(a); step=0; nextT=ac.currentTime+.35; },
+    chime(){ if(!ac)return; const t=ac.currentTime+.02; [72,76,79,84].forEach((m,k)=>tone("bell",hz(m),t+k*.09,.6,.12)); },
+    /* play an animal's call; returns its length in seconds. auto=true respects the Music switch */
+    animal(id,root,auto){ if(!ac||(auto&&!on))return 0; try{ if(ac.state==="suspended")ac.resume(); return sing(id,root,ac.currentTime+.05);}catch(e){return 0;} },
+    ids(){return Object.keys(SND);},
+    /* loudness check: renders one call without speakers and reports its peak */
+    probe(id){const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext,sv=[ac,fx,noiseBuf],k=LVL[id];LVL[id]=1;
+      ac=new AC(1,44100*5,44100);noiseBuf=ac.createBuffer(1,44100,44100);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;fx=mkfx(ac,true);
+      const len=sing(id,60,.05),ctx=ac;ac=sv[0];fx=sv[1];noiseBuf=sv[2];if(k)LVL[id]=k;
+      return ctx.startRendering().then(buf=>{const x=buf.getChannelData(0);let pk=0,sq=0,n=Math.floor((len+.1)*44100),bad=0;for(let i=0;i<n;i++){const v=x[i];if(!isFinite(v))bad++;pk=Math.max(pk,Math.abs(v));sq+=v*v;}return {id,len:+len.toFixed(2),peak:+pk.toFixed(3),rms:+Math.sqrt(sq/n).toFixed(4),bad};});},
+    bpm(){return cur?cur.bpm:100;},
+    buzz(){ if(!ac)return; tone("triangle",hz(50),ac.currentTime+.02,.25,.15); },
+    toggle(v){ on=v; if(ac){ if(on&&ac.state==="suspended")ac.resume(); level(); } },
+    duck(v){ ducked=v; if(ac)level(); }
+  };
+})();
+
+/* ---------------------------------------------------------------- 3D world */
+let scene,camera,renderer,curve,zy,clock,water,sun;
+const S={i:-1,target:0,pos:{x:0,z:0},hx:0,hz:-1,dest:null,bird:null,now:0,pg:0,done:false,eyes:false,yaw:0,pitch:0,arr:0,started:false,dive:false,py:0,danceTo:0};
+const stars=new Set(), wrong={};
+const stopT=i=>(i+1)/(N+1);
+const SPH=()=>G.sph, G={};
+const mats={};
+function mat(c){return mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));}
+function add(p,geo,c,sx,sy,sz,x,y,z){const m=new THREE.Mesh(geo,mat(c));m.scale.set(sx,sy,sz);m.position.set(x,y,z);p.add(m);return m;}
+const ball=(p,c,rx,ry,rz,x,y,z)=>add(p,G.sph,c,rx,ry,rz,x,y,z);
+const tube=(p,c,r,h,x,y,z)=>add(p,G.cyl,c,r,h,r,x,y,z);
+const cone=(p,c,r,h,x,y,z)=>add(p,G.cone,c,r,h,r,x,y,z);
+const box=(p,c,sx,sy,sz,x,y,z)=>add(p,G.box,c,sx,sy,sz,x,y,z);
+function eye(p,r,x,y,z){const s=z>0?1:-1;ball(p,0x17110d,r*.8,r*.8,r*.8,x,y,z);ball(p,0xffffff,r*.2,r*.2,r*.2,x+r*.5,y+r*.3,z+s*r*.45);}
+function eyeToon(p,r,x,y,z){const s=z>0?1:-1;ball(p,0xffffff,r,r,r,x,y,z);ball(p,0x1b1b1b,r*.62,r*.62,r*.62,x+r*.48,y,z+s*r*.2);ball(p,0xffffff,r*.22,r*.22,r*.22,x+r*.98,y+r*.28,z+s*r*.3);}
+function grp(p,x,y,z){const g=new THREE.Group();g.position.set(x||0,y||0,z||0);if(p)p.add(g);return g;}
+
+/* ---- natural skins: one smooth body lofted along a spine, wrapped in painted fur ---- */
+const hexs=c=>"#"+("00000"+c.toString(16)).slice(-6), rgba=(c,a)=>"rgba("+(c>>16&255)+","+(c>>8&255)+","+(c&255)+","+a+")";
+/* texture: across = around the body (edges are the belly, middle is the back); up = tail to nose */
+function fur(o){
+  const W=128,H=256,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  let sd=(o.seed||1)*7919+13;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  x.fillStyle=hexs(o.c);x.fillRect(0,0,W,H);
+  for(let k=0;k<90;k++){x.fillStyle=k%2?"rgba(0,0,0,.05)":"rgba(255,255,255,.06)";x.beginPath();x.arc(r()*W,r()*H,3+r()*9,0,7);x.fill();}
+  let g=x.createLinearGradient(0,0,W,0);g.addColorStop(.28,"rgba(0,0,0,0)");g.addColorStop(.5,"rgba(0,0,0,"+(o.back==null?.14:o.back)+")");g.addColorStop(.72,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+  if(o.ringC!=null){x.fillStyle=hexs(o.ringC);x.fillRect(0,H*(1-o.ringV[1]),W,H*(o.ringV[1]-o.ringV[0]));}
+  if(o.backC!=null){const v=o.backV||[0,1],gb=x.createLinearGradient(0,0,W,0);gb.addColorStop(.22,rgba(o.backC,0));gb.addColorStop(.5,rgba(o.backC,.9));gb.addColorStop(.78,rgba(o.backC,0));x.fillStyle=gb;x.fillRect(0,H*(1-v[1]),W,H*(v[1]-v[0]));}
+  const pc=hexs(o.pc==null?0x222222:o.pc);x.fillStyle=pc;x.strokeStyle=pc;
+  if(o.pat==="stripes")for(let y=5;y<H;y+=8+r()*8){const w=2.2+r()*2.6,wob=(r()-.5)*12;x.beginPath();x.moveTo(W*.1,y);x.quadraticCurveTo(W*.5,y+wob-w*2,W*.9,y);x.quadraticCurveTo(W*.5,y+wob+w*2,W*.1,y);x.fill();}
+  if(o.pat==="zebra")for(let y=0;y<H;y+=11){const w=5+r()*1.5,a=(r()-.5)*5;x.beginPath();x.moveTo(0,y);x.quadraticCurveTo(W*.5,y+a,W,y);x.lineTo(W,y+w);x.quadraticCurveTo(W*.5,y+a+w,0,y+w);x.fill();}
+  if(o.pat==="bands")[.3,.56,.8].forEach(v=>{const y=H*(1-v);x.fillStyle="#1c1410";x.fillRect(0,y-10,W,20);x.fillStyle=pc;x.fillRect(0,y-7,W,14);});
+  if(o.pat==="spots")for(let k=0;k<330;k++){x.beginPath();x.arc(r()*W,r()*H,1.4+r()*1.3,0,7);x.fill();}
+  if(o.pat==="rosettes"){x.lineWidth=2.2;for(let k=0;k<150;k++){const px=r()*W,py=r()*H,rr=3.5+r()*2.5,a=r()*6;x.fillStyle="rgba(0,0,0,.12)";x.beginPath();x.arc(px,py,rr,0,7);x.fill();x.beginPath();x.arc(px,py,rr,a,a+4.4);x.stroke();}}
+  if(o.pat==="patches")for(let gy=0;gy<H+20;gy+=21)for(let gx=0;gx<W+20;gx+=21){const px=gx+(r()-.5)*7,py=gy+(r()-.5)*7;x.beginPath();for(let q=0;q<6;q++){const a=q/6*6.283+r()*.5,rr=7.5+r()*2.6;x.lineTo(px+Math.cos(a)*rr,py+Math.sin(a)*rr);}x.fill();}
+  if(o.pat==="rough")for(let k=0;k<420;k++){x.fillStyle=k%3?"rgba(0,0,0,.13)":"rgba(255,255,255,.1)";x.beginPath();x.arc(r()*W,r()*H,1+r()*2,0,7);x.fill();}
+  if(o.belly!=null){const e=(o.edge||.2)*W,h=o.hard?.85:.45;[0,1].forEach(sd2=>{const gg=sd2?x.createLinearGradient(W,0,W-e,0):x.createLinearGradient(0,0,e,0);gg.addColorStop(0,rgba(o.belly,1));gg.addColorStop(h,rgba(o.belly,1));gg.addColorStop(1,rgba(o.belly,0));x.fillStyle=gg;x.fillRect(sd2?W-e:0,0,e,H);});}
+  if(o.endC!=null){const e=(o.endV||.1)*H,gg=x.createLinearGradient(0,0,0,e);gg.addColorStop(0,rgba(o.endC,1));gg.addColorStop(.6,rgba(o.endC,1));gg.addColorStop(1,rgba(o.endC,0));x.fillStyle=gg;x.fillRect(0,0,W,e);}
+  if(o.startC!=null){const e=(o.startV||.15)*H,gg=x.createLinearGradient(0,H,0,H-e);gg.addColorStop(0,rgba(o.startC,1));gg.addColorStop(.6,rgba(o.startC,1));gg.addColorStop(1,rgba(o.startC,0));x.fillStyle=gg;x.fillRect(0,H-e,W,e);}
+  return new THREE.CanvasTexture(cv);
+}
+const furMat=o=>new THREE.MeshLambertMaterial({map:fur(o),side:THREE.DoubleSide});
+const smats={};function smat(c){return smats[c]||(smats[c]=new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));}
+/* st: spine stations [x,y,halfHeight,halfWidth] in the x-y plane; z0 shifts the whole skin sideways */
+function skin(st,m,z0,ring,pear){
+  ring=ring||20;z0=z0||0;pear=pear||0;const P=[],n0=st.length,SUB=5;
+  for(let i=0;i<n0-1;i++){const a=st[Math.max(0,i-1)],b=st[i],c=st[i+1],d=st[Math.min(n0-1,i+2)];
+    for(let k=0;k<SUB;k++){const t=k/SUB,t2=t*t,t3=t2*t;P.push([0,1,2,3].map(q=>{const v=.5*(2*b[q]+(-a[q]+c[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t2+(-a[q]+3*b[q]-3*c[q]+d[q])*t3);return q>1?Math.max(.004,v):v;}));}}
+  P.push(st[n0-1].slice());
+  const pos=[],uv=[],idx=[],n=P.length;
+  for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;const c=P[i];
+    for(let j=0;j<=ring;j++){const th=j/ring*Math.PI*2,co=-Math.cos(th)*c[2],si=Math.sin(th)*c[3]*(1+pear*Math.cos(th));pos.push(c[0]-ty*co,c[1]+tx*co,z0+si);uv.push(j/ring,i/(n-1));}}
+  for(let i=0;i<n-1;i++)for(let j=0;j<ring;j++){const a=i*(ring+1)+j,b=a+ring+1;idx.push(a,b,a+1,a+1,b,b+1);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const na=geo.attributes&&geo.attributes.normal;
+  if(na&&na.array){const A=na.array;for(let i=0;i<n;i++){const a=i*(ring+1)*3,b=a+ring*3,x=A[a]+A[b],y=A[a+1]+A[b+1],z=A[a+2]+A[b+2],l=Math.hypot(x,y,z)||1;A[a]=A[b]=x/l;A[a+1]=A[b+1]=y/l;A[a+2]=A[b+2]=z/l;}na.needsUpdate=true;}
+  return new THREE.Mesh(geo,m);
+}
+/* a flat, leaf-shaped ear */
+function earLeaf(p,m,h,w,x,y,z,lean){const e=skin([[0,-h*.1,.03,w*.35],[0,h*.4,.04,w*.5],[.02,h*.8,.03,w*.3],[.03,h,.01,.03]],m,0,8);e.position.set(x,y,z);e.rotation.x=lean;p.add(e);return e;}
+
+/* four-legged animal facing +x: one skin for body, neck and head; legs and tail hang from pivots so they can move */
+function quad(o){
+  const g=new THREE.Group(),c=o.c,L=o.L,H=o.H,W=o.W,leg=o.leg,lr=o.legR||W*.16,by=leg+H/2;
+  const m=furMat({c,belly:o.belly,edge:o.edge,pat:o.pat,pc:o.pc,endC:o.snoutC,endV:o.snoutV,back:o.back,seed:Math.round(L*100+H*10+W)});
+  const tilt=o.tilt==null?.6:o.tilt,nk=o.neck,nr=o.neckR||W*.24,nx=L*.36,ny=by+H*.2,sx=Math.sin(tilt),cx=Math.cos(tilt),hx=nx+sx*nk,hy=ny+cx*nk,hs=o.head,sn=o.snout||0,sw=o.snoutW||.62;
+  const st=[[-L*.52,by+H*.06,.03,.03],[-L*.45,by+H*.04,H*.34,W*.34],[-L*.28,by,H*.5,W*.5],[0,by-H*.03,H*.47,W*.48],[L*.24,by+H*.01,H*.52,W*.5],
+    [nx-sx*nr*.3,ny-cx*nr*.3-H*.04,(H*.5+nr)*.5,(W*.5+nr)*.5]];
+  if(nk>2){st.push([nx+sx*nk*.3,ny+cx*nk*.3,nr*1.25,nr*1.1],[nx+sx*nk*.62,ny+cx*nk*.62,nr*1.0,nr*.9],[nx+sx*nk*.88,ny+cx*nk*.88,nr*.82,nr*.78]);}
+  else if(nk>hs*1.1)st.push([nx+sx*nk*.5,ny+cx*nk*.5,nr*1.12,nr]);
+  st.push([hx,hy,hs*.92,hs*.9],[hx+hs*.5,hy-hs*.06,hs*.8,hs*.8]);
+  if(sn)st.push([hx+hs*.7+sn*.45,hy-hs*.24,hs*.52,hs*sw*.85],[hx+hs*.7+sn*1.15,hy-hs*.3,hs*.4,hs*sw*.68],[hx+hs*.7+sn*1.3,hy-hs*.3,.03,.03]);
+  else st.push([hx+hs*1.02,hy-hs*.1,.03,.03]);
+  g.add(skin(st,m,0,22,o.pear==null?.14:o.pear));
+  const lm=o.legC!=null?smat(o.legC):m,legs=[];
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(f=>{const x=f[0]*L*.3,z=f[1]*W*.3,top=leg+H*.42;let s;
+    if(o.pillar||f[0]>0)s=[[x,top,lr*2.0,lr*1.7],[x+lr*.2,leg*.8,lr*1.5,lr*1.3],[x+lr*.15,leg*.45,lr*1.0,lr*.95],[x,leg*.14,lr*.85,lr*.85],[x+lr*.35,.07,lr*1.2,lr*1.1],[x+lr*.35,0,lr*.8,lr*.8]];
+    else s=[[x,top,lr*2.4,lr*1.8],[x+lr*.9,leg*.78,lr*1.7,lr*1.35],[x-lr*.7,leg*.42,lr*.95,lr*.9],[x-lr*.3,leg*.14,lr*.8,lr*.8],[x+lr*.3,.07,lr*1.2,lr*1.1],[x+lr*.3,0,lr*.8,lr*.8]];
+    if(o.pillar)s.forEach((q,k)=>{q[0]=x;q[2]=q[3]=lr*(k?1.05:1.3);});
+    const p=grp(g,x,top,z);p.add(skin(s.map(q=>[q[0]-x,q[1]-top,q[2],q[3]]),lm,0,12));
+    if(o.hoof)tube(p,o.hoof,lr*(o.pillar?1.1:.95),leg*.09,o.pillar?0:lr*.3,leg*.045-top,0);legs.push(p);});
+  const head=grp(g,hx,hy,0);
+  if(o.nose)ball(head,o.nose,hs*.2,hs*.16,hs*.24,hs*.7+sn*1.22,-hs*.22,0);
+  eye(head,hs*.17,hs*.6,hs*.3,hs*.6);eye(head,hs*.17,hs*.6,hs*.3,-hs*.6);
+  if(o.ear){const e=o.ear;[1,-1].forEach(s=>{if(o.earX)ball(head,o.earC||c,e*o.earX,e,e*(o.earZ||.8),-hs*.15,hs*(o.earY==null?.8:o.earY),s*hs*(o.earOut||.75));
+    else earLeaf(head,smat(o.earC||c),e*1.9,e*1.5,-hs*.2,hs*.55,s*hs*.55,s*.4);});}
+  let tp=null;
+  if(o.tail){const T=o.tail,r0=o.tailR||lr*.45;tp=grp(g,-L*.44,by+H*.12+r0*.3,0);
+    tp.add(skin([[0,0,r0*1.3,r0*1.3],[-T*.18-L*.06,T*.02-r0*.3,r0,r0],[-T*.36-L*.06,-T*.22,r0*.8,r0*.8],[-T*.45-L*.06,-T*.55,r0*.6,r0*.6],[-T*.42-L*.06,-T*.8,r0*.45,r0*.45]],o.tailC!=null?smat(o.tailC):m,0,8));
+    if(o.tuft)ball(tp,o.tuft,r0*1.6,r0*2.4,r0*1.6,-T*.42-L*.06,-T*.86,0);}
+  g.userData={legs,head,by,legLen:leg,tail:tp,neckA:[nx,ny],neckB:[hx,hy]};
+  g.userData.anim=t=>{if(tp){tp.rotation.y=Math.sin(t*1.7+L)*.3;tp.rotation.z=Math.sin(t*.9+L)*.08;}};
+  g.userData.gait=(ph,k)=>{const am=(o.pillar?.26:.42)*k,sn2=Math.sin(ph)*am;legs[0].rotation.z=legs[3].rotation.z=sn2;legs[1].rotation.z=legs[2].rotation.z=-sn2;g.position.y=Math.abs(Math.sin(ph))*.025*leg*k;g.rotation.z=Math.sin(ph*2)*.012*k;};
+  return g;
+}
+/* sea animal facing +x, centred on its body */
+function fish(o){
+  const g=new THREE.Group(),c=o.c,L=o.L,H=o.H,W=o.W;
+  const st=[[-L*.7,0,H*.07,W*.05],[-L*.5,0,H*.16,W*.12],[-L*.28,0,H*.38,W*.34],[0,H*.02,H*.5,W*.5],[L*.24,0,H*.47,W*.47]];
+  if(o.beak)st.push([L*.4,-H*.03,H*.3,W*.3],[L*.5,-H*.08,H*.13,W*.13],[L*.6,-H*.1,H*.09,W*.09],[L*.64,-H*.1,.02,.02]);
+  else if(o.blunt)st.push([L*.4,0,H*.42,W*.44],[L*.49,-H*.03,H*.22,W*.28],[L*.51,-H*.03,.03,.03]);
+  else st.push([L*.38,-H*.02,H*.3,W*.3],[L*.5,-H*.04,H*.07,W*.09],[L*.53,-H*.04,.02,.02]);
+  g.add(skin(st,furMat({c,belly:o.belly,pat:o.pat,pc:o.pc,edge:o.edge||.27,hard:1,back:.2,seed:Math.round(L*10)}),0,18));
+  const tail=grp(g,-L*.68,0,0);
+  const tc=o.tailC||c;
+  if(o.vert||o.pat||o.tailC){ball(tail,tc,L*.07,H*.75,W*.06,-L*.04,H*.3,0).rotation.z=.5;ball(tail,tc,L*.06,H*.5,W*.06,-L*.03,-H*.25,0).rotation.z=-.5;}
+  else [1,-1].forEach(s=>{ball(tail,c,L*.09,H*.07,W*.5,-L*.04,0,s*W*.4).rotation.y=s*.5;});
+  if(o.dorsal){const d=cone(g,c,o.dorsal*.45,o.dorsal,-L*.02,H/2+o.dorsal*.35,0);d.scale.z=o.dorsal*.1;d.rotation.z=.45;}
+  [1,-1].forEach(s=>{const f=ball(g,c,L*.1,H*.05,W*.45,L*.15,-H*.3,s*W*.55);f.rotation.y=-s*.5;f.rotation.x=s*.4;});
+  const er=Math.max(.045,H*.055),ez=W*(o.blunt?.42:.3);eye(g,er,L*.36,H*.1,ez);eye(g,er,L*.36,H*.1,-ez);
+  g.userData={tail};return g;
+}
+function bird(o){
+  const g=new THREE.Group(),c=o.c,s=o.s||1;
+  const st=[[-.95,-.08,.03,.14],[-.6,-.04,.08,.17],[-.3,0,.34,.32],[.1,.02,.4,.36],[.36,.18,.26,.25],[.5,.38,.25,.23],[.66,.4,.16,.16],[.74,.39,.02,.02]].map(q=>q.map(v=>v*s));
+  g.add(skin(st,furMat({c,belly:o.belly,endC:o.headC,endV:.3,startC:o.tailC,startV:.2,seed:Math.round(o.span*10)}),0,14));
+  const head=grp(g,.5*s,.38*s,0);
+  cone(head,o.beakC,(o.beakR||.1)*s,(o.beakLen||.3)*s,(.17+(o.beakLen||.3)/2)*s,-.03*s,0).rotation.z=-Math.PI/2-(o.beakLen?.12:.3);
+  eye(head,.055*s,.15*s,.08*s,.15*s);eye(head,.055*s,.15*s,.08*s,-.15*s);
+  const wings=[1,-1].map(d=>{const p=grp(g,0,.15*s,d*.26*s);ball(p,o.wingC||c,.4*s,.05*s,o.span*s*.3,-.02*s,0,d*o.span*s*.28);
+    const tip=ball(p,o.tipC||o.wingC||c,.28*s,.045*s,o.span*s*.26,-.12*s,0,d*o.span*s*.72);tip.rotation.y=d*.25;p.userData.d=d;return p;});
+  [1,-1].forEach(d=>tube(g,o.legC||0x555555,.03*s,.3*s,-.05*s,-.45*s,d*.14*s));
+  g.userData={head,wings};return g;
+}
+
+const BUILD={
+  lion(){const g=quad({c:0xd2a04a,belly:0xf0dcae,L:2.5,H:1.05,W:.85,leg:.95,legR:.13,neck:.55,tilt:.75,neckR:.3,head:.42,snout:.26,snoutW:.7,snoutC:0xf0dcae,nose:0x4a2c1a,ear:.14,tail:1.4,tailR:.05,tuft:0x5a3414});
+    const h=g.userData.head;for(let k=0;k<26;k++){const a=k*2.4,rr=.3+(k%5)*.07,bx=-.12-(k%4)*.14;ball(h,[0x7a4418,0x8f5520,0x6a3a14][k%3],.26,.2,.2,bx,Math.sin(a)*rr+.02,Math.cos(a)*rr);}ball(h,0x7a4418,.5,.42,.46,-.5,-.18,0);return g;},
+  elephant(){const c=0x8f9198,g=quad({c,pat:"rough",L:3.4,H:2.3,W:1.9,leg:1.5,legR:.34,pillar:1,neck:.5,tilt:1.05,neckR:.75,head:.95,ear:1.0,earX:.1,earZ:.8,earY:-.05,earOut:1.2,earC:0x83858c,tail:1.4,tailR:.06,tuft:0x4a4c52,hoof:0x77797f,back:.2}),m=smat(c);
+    const h=g.userData.head,tr=grp(h,.75,-.25,0);tr.add(skin([[-.1,.2,.4,.36],[.25,-.4,.3,.28],[.4,-1.1,.22,.21],[.32,-1.8,.16,.16],[.42,-2.2,.12,.12],[.6,-2.35,.03,.03]],m,0,10));
+    [1,-1].forEach(s=>{cone(h,0xfff4dc,.09,1.1,.95,-.7,s*.42).rotation.z=-2.2;});
+    const base=g.userData.anim;g.userData.anim=t=>{base(t);tr.rotation.z=Math.sin(t*1.1)*.2+.05;};return g;},
+  giraffe(){const g=quad({c:0xf2e2b8,pat:"patches",pc:0xa8642a,belly:0xf5ead0,edge:.1,L:2.2,H:1.25,W:.85,leg:2.4,legR:.12,neck:3.0,tilt:.4,neckR:.24,head:.36,snout:.36,snoutW:.6,snoutC:0xe8d2a8,snoutV:.05,ear:.13,earX:.35,earZ:.6,tail:1.2,tailR:.04,tuft:0x3a2a1a,hoof:0x4a3a2a,back:.02});
+    const h=g.userData.head;[1,-1].forEach(s=>{tube(h,0xb98a4a,.035,.26,-.02,.42,s*.13);ball(h,0x3a2a1a,.055,.055,.055,-.02,.57,s*.13);});return g;},
+  zebra(){const g=quad({c:0xf7f5ee,pat:"zebra",pc:0x1c1a18,L:2.3,H:1.15,W:.85,leg:1.15,legR:.11,neck:1.0,tilt:.7,neckR:.26,head:.4,snout:.42,snoutW:.6,snoutC:0x2a2624,snoutV:.05,ear:.15,earX:.35,earZ:.5,tail:1.0,tailR:.05,tuft:0x1c1a18,hoof:0x1c1a18,back:.02});
+    const u=g.userData,m=box(g,0x1c1a18,.1,1.15,.07,(u.neckA[0]+u.neckB[0])/2-.22,(u.neckA[1]+u.neckB[1])/2+.12,0);m.rotation.z=-.7;return g;},
+  rhino(){const g=quad({c:0x8a8a82,pat:"rough",L:3.2,H:1.6,W:1.35,leg:.85,legR:.24,pillar:1,neck:.5,tilt:1.35,neckR:.5,head:.6,snout:.62,snoutW:.75,ear:.17,earX:.4,earY:.85,tail:.7,tailR:.05,back:.2});
+    const h=g.userData.head;cone(h,0xd9d2c0,.13,.7,1.12,.05,0).rotation.z=-.35;cone(h,0xd9d2c0,.1,.32,.72,.2,0).rotation.z=-.2;return g;},
+  hippo(){const g=quad({c:0x86707c,belly:0xc2a2ac,L:3.2,H:1.6,W:1.5,leg:.55,legR:.26,pillar:1,neck:.35,tilt:1.35,neckR:.6,head:.72,snout:.75,snoutW:1.0,ear:.13,earOut:.6,earY:.9,tail:.4,back:.2});
+    const h=g.userData.head;[1,-1].forEach(s=>ball(h,0x5f4755,.07,.05,.07,1.42,-.02,s*.25));
+    const base=g.userData.anim;g.userData.anim=t=>{base(t);g.position.y=-.75+Math.sin(t*.7)*.12;};return g;},
+  tiger(){return quad({c:0xe8872a,pat:"stripes",pc:0x241812,belly:0xfaf3e6,edge:.24,L:2.7,H:1.05,W:.85,leg:.9,legR:.13,neck:.5,tilt:.85,neckR:.3,head:.44,snout:.26,snoutW:.72,snoutC:0xfaf3e6,nose:0x3a2a22,ear:.15,tail:1.5,tailR:.06});},
+  monkey(){return quad({c:0x8a5a33,belly:0xe8c9a0,L:1.1,H:.5,W:.4,leg:.55,legR:.055,neck:.24,tilt:.55,neckR:.13,head:.2,snout:.1,snoutW:.8,snoutC:0xe8c9a0,snoutV:.13,ear:.07,earX:.4,earY:.2,earOut:1.05,earC:0xe8c9a0,tail:1.5,tailR:.035});},
+  panda(){const g=new THREE.Group(),w=0xfafafa,b=0x1c1c1c,bm=smat(b);
+    g.add(skin([[-.1,.08,.4,.5],[0,.5,.62,.68],[.05,1.0,.58,.62],[.12,1.4,.42,.46],[.2,1.74,.43,.45],[.42,1.74,.36,.38],[.62,1.63,.2,.22],[.7,1.6,.03,.03]],furMat({c:w,ringC:b,ringV:[.42,.6],back:.03,seed:2}),0,20));
+    [1,-1].forEach(s=>{g.add(skin([[.1,1.25,.2,.18],[.4,.95,.15,.14],[.62,.82,.12,.12],[.7,.8,.03,.03]],bm,s*.5,10));g.add(skin([[0,.3,.25,.22],[.45,.26,.2,.18],[.78,.2,.16,.16],[.88,.2,.03,.03]],bm,s*.4,10));});
+    const head=grp(g,.25,1.74,0);ball(head,b,.07,.05,.09,.46,-.1,0);
+    [1,-1].forEach(s=>{ball(head,b,.14,.14,.09,-.05,.4,s*.33);ball(head,b,.07,.12,.09,.3,.06,s*.2).rotation.x=s*.5;ball(head,0xffffff,.03,.03,.03,.36,.08,s*.2);});
+    const bam=grp(g,.72,1.0,.25);tube(bam,0x5fae4a,.045,1.5,0,.3,0);ball(bam,0x3f8f3a,.2,.04,.08,.15,.8,0);ball(bam,0x3f8f3a,.2,.04,.08,-.15,.6,0);bam.rotation.z=-.4;
+    g.userData={head,anim:t=>{bam.rotation.x=Math.sin(t*1.2)*.12;bam.rotation.z=-.4+Math.sin(t*2.5)*.06;g.rotation.z=Math.sin(t*.7)*.02;}};return g;},
+  parrot(){const o=new THREE.Group();tube(o,0x7a5a3a,.07,2.2,0,1.1,0);const bar=tube(o,0x7a5a3a,.06,1.4,0,2.2,0);bar.rotation.x=Math.PI/2;
+    const b=bird({c:0xe23b2e,wingC:0x2b6cff,tipC:0xffc93c,beakC:0x2a2a2a,span:1.3,s:1.15,legC:0x444444});b.position.set(0,2.85,0);o.add(b);
+    ball(b,0xe23b2e,.6,.05,.1,-1.1,-.3,0).rotation.z=.5;ball(b.userData.head,0xffffff,.1,.12,.02,.12,.05,.24);ball(b.userData.head,0xffffff,.1,.12,.02,.12,.05,-.24);
+    o.userData={head:b.userData.head,anim:t=>{const fl=Math.sin(t*.9)>.75?Math.sin(t*14)*.6:0;b.userData.wings.forEach(w=>w.rotation.x=w.userData.d*(1.25-Math.abs(fl)*1.4));b.userData.head.rotation.x=Math.sin(t*2)*.25;b.position.y=2.85+Math.abs(fl)*.15;}};return o;},
+  kangaroo(){const g=new THREE.Group(),c=0xb47c4a,m=furMat({c,belly:0xe9cfa8,edge:.22,seed:7});
+    g.add(skin([[-2.0,.12,.03,.03],[-1.5,.2,.1,.1],[-.9,.5,.17,.16],[-.4,.85,.32,.3],[-.1,1.2,.42,.36],[.15,1.65,.34,.3],[.32,2.05,.22,.2],[.42,2.35,.14,.13],[.5,2.6,.17,.15],[.72,2.58,.12,.11],[.92,2.5,.07,.07],[.97,2.48,.02,.02]],m,0,18,.12));
+    [1,-1].forEach(s=>{g.add(skin([[-.15,1.0,.3,.16],[.15,.6,.2,.12],[-.2,.25,.1,.08],[0,.08,.07,.08],[.6,.05,.05,.09],[.75,.04,.02,.05]],m,s*.3,10));
+      g.add(skin([[.35,1.9,.08,.07],[.6,1.6,.06,.05],[.7,1.4,.05,.05]],m,s*.24,8));});
+    const head=grp(g,.5,2.6,0);ball(head,0x2a2a2a,.045,.04,.05,.46,-.1,0);
+    [1,-1].forEach(s=>{eye(head,.045,.17,.05,s*.12);earLeaf(head,smat(c),.4,.16,-.08,.1,s*.1,s*.3);});
+    const j=grp(g,.5,1.42,0);ball(j,c,.13,.12,.11,0,0,0);[1,-1].forEach(s=>{ball(j,c,.03,.11,.04,-.03,.15,s*.06);ball(j,0x17110d,.022,.022,.022,.1,.02,s*.06);});
+    g.userData={head,anim:t=>{g.position.y=Math.abs(Math.sin(t*2.5))*.5;g.rotation.z=Math.sin(t*2.5)*.06;j.rotation.y=Math.sin(t*1.7)*.5;}};return g;},
+  flamingo(){const g=new THREE.Group(),c=0xff8fa8,d=0xff6f91;
+    tube(g,d,.035,1.7,0,.85,.05);tube(g,d,.035,.8,-.15,1.5,-.08).rotation.z=1.2;
+    g.add(skin([[-.8,2.02,.03,.06],[-.5,2.0,.15,.15],[0,1.95,.4,.34],[.4,2.1,.25,.2],[.62,2.5,.09,.09],[.5,2.95,.075,.075],[.55,3.35,.075,.075],[.8,3.6,.1,.1],[.95,3.54,.07,.07],[1.02,3.45,.03,.03]],furMat({c,startC:d,startV:.25,back:.1,seed:4}),0,14));
+    ball(g,d,.45,.2,.28,-.25,2.05,0);
+    const head=grp(g,.8,3.6,0);cone(head,0xffe1e6,.07,.26,.22,-.14,0).rotation.z=-2.4;cone(head,0x222222,.045,.14,.33,-.27,0).rotation.z=-2.7;eye(head,.03,.08,.03,.09);eye(head,.03,.08,.03,-.09);
+    g.userData={head,anim:t=>{g.rotation.z=Math.sin(t*.8)*.03;g.rotation.x=Math.sin(t*.5)*.02;}};return g;},
+  owl(){const g=new THREE.Group(),c=0x8b6b4a,l=0xd9c2a0;tube(g,0x6b4a2f,.38,1.8,0,.9,0);
+    g.add(skin([[0,1.78,.15,.2],[0,2.0,.4,.44],[.02,2.4,.46,.48],[.03,2.75,.4,.42],[.02,2.95,.2,.22]],furMat({c,belly:l,edge:.28,pat:"spots",pc:0x5a4028,seed:11}),0,16));
+    [1,-1].forEach(s=>{ball(g,0x6f5338,.2,.5,.1,-.05,2.33,s*.45);ball(g,0xe0a030,.1,.05,.06,.2,1.84,s*.15);});
+    const head=grp(g,0,3.08,0);ball(head,c,.46,.4,.46,0,0,0);
+    [1,-1].forEach(s=>{ball(head,l,.1,.2,.2,.38,.02,s*.18);ball(head,0xffc93c,.06,.11,.11,.46,.02,s*.18);ball(head,0x111111,.04,.065,.065,.5,.02,s*.18);cone(head,c,.09,.26,-.05,.4,s*.28).rotation.x=s*.4;});
+    cone(head,0xe0a030,.05,.14,.48,-.1,0).rotation.z=Math.PI;
+    g.userData={head,anim:t=>{head.rotation.y=Math.sin(t*.6)*2.2;}};return g;},
+  eagle(){const o=new THREE.Group();ball(o,0x8a8478,1.6,1.1,1.4,0,.6,0);ball(o,0x7a5a3a,.8,.2,.8,0,1.7,0);
+    const b=bird({c:0x4a3524,headC:0xffffff,beakC:0xf2b01e,tailC:0xffffff,legC:0xf2b01e,span:2.8,s:1.5});o.add(b);
+    o.userData={head:b.userData.head,anim:t=>{const a=t*.6;b.position.set(Math.cos(a)*3.5,5+Math.sin(t)*.4,Math.sin(a)*3.5);b.rotation.y=-(a+Math.PI/2);b.rotation.x=.25;
+      const f=Math.sin(t*4)*.4;b.userData.wings.forEach(w=>w.rotation.x=-w.userData.d*f);}};return o;},
+  penguin(){const g=new THREE.Group(),b=0x1e2430,w=0xffffff,o=0xf59a23;
+    g.add(skin([[0,.02,.2,.25],[0,.3,.42,.46],[.02,.8,.46,.48],[.04,1.3,.34,.36],[.05,1.62,.28,.28],[.2,1.72,.24,.24],[.4,1.7,.1,.1],[.62,1.66,.025,.03]],furMat({c:b,belly:w,edge:.3,hard:1,endC:o,endV:.07,back:0,seed:3}),0,18));
+    const head=grp(g,.12,1.7,0);[1,-1].forEach(s=>{eye(head,.045,.14,.06,s*.2);ball(g,o,.2,.05,.13,.15,.04,s*.2);});
+    const fl=[1,-1].map(s=>{const p=grp(g,0,1.3,s*.44);p.add(skin([[0,0,.1,.05],[0,-.4,.12,.04],[.03,-.8,.06,.03],[.04,-.9,.01,.01]],smat(b),0,8));p.userData.d=s;return p;});
+    const ch=grp(g,.5,0,.95);ball(ch,0x9aa3ad,.25,.32,.25,0,.32,0);ball(ch,b,.17,.16,.17,0,.72,0);ball(ch,w,.1,.1,.12,.09,.72,0);cone(ch,0x333333,.03,.1,.2,.7,0).rotation.z=-Math.PI/2;
+    g.userData={head,anim:t=>{g.rotation.x=Math.sin(t*4)*.12;fl.forEach(p=>p.rotation.x=-p.userData.d*(.3+Math.sin(t*4)*.2));ch.rotation.x=Math.sin(t*5+1)*.15;}};return g;},
+  polarbear(){return quad({c:0xf7f5ec,belly:0xfffdf6,L:2.7,H:1.3,W:1.1,leg:.85,legR:.2,neck:.7,tilt:1.05,neckR:.36,head:.42,snout:.36,snoutW:.6,nose:0x1b1b1b,ear:.11,earX:.8,tail:.25,back:.06});},
+  turtle(){const g=new THREE.Group(),s=0x4f8f5a,k=0x8fbf7a;
+    ball(g,s,.9,.38,.75,0,.4,0);ball(g,0x3d7347,.6,.2,.5,0,.62,0);ball(g,0xe9d9a0,.8,.12,.66,0,.24,0);
+    const head=grp(g,1.0,.42,0);ball(head,k,.28,.22,.22,0,0,0);eye(head,.05,.17,.08,.15);eye(head,.05,.17,.08,-.15);
+    const fl=[[.5,1],[.5,-1],[-.6,1],[-.6,-1]].map(q=>{const fr=q[0]>0,p=grp(g,q[0],.25,q[1]*.6);ball(p,k,.22,.06,fr?.55:.32,0,0,q[1]*(fr?.45:.25)).rotation.y=q[1]*(fr?-.5:.5);return p;});
+    g.userData={head,anim:t=>{const a=t*.35;g.position.set(Math.cos(a)*2.2,Math.sin(t*.8)*.4,Math.sin(a)*2.2);g.rotation.y=-(a+Math.PI/2);fl.forEach((p,j)=>p.rotation.x=(j%2?-1:1)*Math.sin(t*2.5+(j>1?1:0))*.5);head.rotation.y=Math.sin(t*.7)*.2;}};return g;},
+  dolphin(){const o=new THREE.Group(),ds=[0,2.4].map((ph,k)=>{const f=fish({c:0x6f93ad,belly:0xeef3f5,L:3,H:.75,W:.7,dorsal:.55,beak:1});f.userData.ph=ph;f.userData.z=k?2.2:-1;o.add(f);return f;});
+    o.userData={anim:t=>ds.forEach(f=>{const b=t*.9+f.userData.ph;f.position.set(Math.cos(b)*3,Math.sin(b*2)*.9,Math.sin(b)*3+f.userData.z*.4);f.rotation.y=-(b+Math.PI/2);f.rotation.z=Math.cos(b*2)*.3;f.userData.tail.rotation.z=Math.sin(t*7+f.userData.ph)*.35;})};return o;},
+  shark(){const o=new THREE.Group(),f=fish({c:0x6b7b8c,belly:0xf2f4f6,L:4.2,H:1.0,W:.9,dorsal:1.1,vert:1});o.add(f);
+    for(let k=0;k<5;k++)cone(f,0xffffff,.05,.12,1.75-k*.09,-.3,(k%2?.12:-.12)).rotation.z=Math.PI;
+    o.userData={anim:t=>{const a=t*.5;f.position.set(Math.cos(a)*4,-.1,Math.sin(a)*4);f.rotation.y=-(a+Math.PI/2);f.userData.tail.rotation.y=Math.sin(t*5)*.4;}};return o;},
+  whale(){const o=new THREE.Group(),f=fish({c:0x3b5f8c,belly:0xc9d9e6,L:12,H:2.6,W:2.8,dorsal:.45,blunt:1});o.add(f);
+    const sp=[];for(let k=0;k<9;k++)sp.push(ball(f,0xffffff,.22,.22,.22,3,2,0));
+    o.userData={anim:t=>{f.position.y=Math.sin(t*.5)*.5;f.rotation.z=Math.sin(t*.5)*.04;f.userData.tail.rotation.z=Math.sin(t*.9)*.3;
+      const onn=(t%6)<2.6;sp.forEach((m,k)=>{const p=(t*.9+k/9)%1,sc=onn?.22*(1-p*.5):.0001;m.scale.set(sc,sc,sc);m.position.set(3+Math.sin(k*2.3)*p*.7,1.4+p*3,Math.cos(k*1.7)*p*.7);});}};return o;}
+};
+
+function tailChain(g,c,x,y,n,r,dx,dy){const st=[[x+dx*1.5,y,r*1.15,r*1.05]];for(let k=0;k<n;k+=2){const f=1-k/n*.85;st.push([x-k*dx,y+k*dy,r*f,r*f*.9]);}
+  const ex=x-(n-1)*dx,ey=y+(n-1)*dy;st.push([ex,ey,r*.14,r*.14]);g.add(skin(st,smat(c),0,10));return [ex,ey];}
+/* two-legged dinosaur facing +x */
+function biped(o){
+  const g=new THREE.Group(),c=o.c,s=o.s,hl=o.hl||1,bl=o.belly||c,m=furMat({c,belly:o.belly,pat:o.pat||"rough",pc:o.pc,back:.22,seed:Math.round(s*10)});
+  const S=q=>q.map(v=>v*s);
+  g.add(skin([[-4.7,1.45,.03,.03],[-3.4,1.55,.16,.14],[-2,1.7,.36,.3],[-.8,1.9,.68,.55],[.2,2.05,.74,.6],[.9,2.35,.52,.42],[1.3,2.8,.42,.36],[1.75,3.02,.44,.4],[1.85+.5*hl,2.98,.38,.36],[1.85+1.0*hl,2.92,.27,.28],[1.85+1.15*hl,2.9,.03,.03]].map(S),m,0,16));
+  const legs=[1,-1].map(d=>{const p=grp(g,-.15*s,1.95*s,d*.5*s);p.add(skin([[0,0,.55,.3],[.3,-.7,.42,.26],[-.15,-1.2,.2,.16],[.05,-1.75,.15,.14],[.45,-1.88,.13,.2],[.8,-1.91,.04,.12]].map(S),m,0,12));return p;});
+  const head=grp(g,1.55*s,3.0*s,0);
+  const jaw=grp(head,0,-.2*s,0);ball(jaw,bl,.6*s*hl,.12*s,.3*s,.4*s,-.1*s,0);
+  if(o.teeth)for(let k=0;k<5;k++)[1,-1].forEach(d=>{cone(head,0xffffff,.04*s,.14*s,(.45+k*.17)*s*hl,-.3*s,d*.22*s).rotation.z=Math.PI;});
+  eye(head,.08*s,.3*s,.2*s,.37*s);eye(head,.08*s,.3*s,.2*s,-.37*s);
+  const arms=[1,-1].map(d=>{const p=grp(g,1.0*s,1.95*s,d*.5*s);tube(p,c,.07*s,.45*s,.12*s,-.18*s,0).rotation.z=.9;return p;});
+  g.userData={head,jaw,legs,arms,legLen:1.9*s,anim:t=>{jaw.rotation.z=-Math.max(0,Math.sin(t*1.4))*.3;},gait:(ph,k)=>{legs[0].rotation.z=Math.sin(ph)*.5*k;legs[1].rotation.z=-Math.sin(ph)*.5*k;g.position.y=Math.abs(Math.sin(ph))*.06*s*k;g.rotation.z=Math.sin(ph*2)*.02*k;}};
+  return g;
+}
+const MOREB={
+  cheetah(){const g=quad({c:0xe6b45a,pat:"spots",pc:0x241a12,belly:0xf7ecd0,L:2.4,H:.8,W:.6,leg:1.05,legR:.085,neck:.45,tilt:.75,neckR:.2,head:.3,snout:.17,snoutW:.7,snoutC:0xf7ecd0,nose:0x2a1c14,ear:.1,tail:1.6,tailR:.05});
+    [1,-1].forEach(s=>box(g.userData.head,0x2a1c14,.04,.22,.03,.36,-.08,s*.17));return g;},
+  leopard(){return quad({c:0xdca748,pat:"rosettes",pc:0x2a1a10,belly:0xf7ecd0,L:2.5,H:.95,W:.78,leg:.78,legR:.12,neck:.48,tilt:.85,neckR:.27,head:.4,snout:.22,snoutW:.72,snoutC:0xf7ecd0,nose:0x2a1c14,ear:.13,tail:1.6,tailR:.055});},
+  snowleopard(){return quad({c:0xdcdfe0,pat:"rosettes",pc:0x55595e,belly:0xffffff,L:2.3,H:.95,W:.8,leg:.7,legR:.14,neck:.45,tilt:.85,neckR:.28,head:.4,snout:.2,snoutW:.72,snoutC:0xffffff,nose:0x8a6a6a,ear:.11,tail:1.9,tailR:.13,back:.05});},
+  gorilla(){const g=new THREE.Group(),c=0x2c2c30,m=furMat({c,backC:0xb4b8be,backV:[.28,.5],back:0,endC:0x3a3a40,endV:.06,seed:8});
+    g.add(skin([[-.9,.85,.04,.04],[-.75,.9,.38,.4],[-.3,1.1,.5,.52],[.2,1.4,.56,.56],[.55,1.62,.46,.48],[.82,1.78,.36,.34],[1.05,1.72,.3,.29],[1.24,1.6,.19,.22],[1.32,1.58,.03,.03]],m,0,16));
+    const lm=smat(c),legs=[];[1,-1].forEach(s=>{const a=grp(g,.4,1.6,s*.5);a.add(skin([[0,0,.28,.22],[.18,-.6,.2,.18],[.3,-1.15,.17,.16],[.36,-1.48,.16,.17],[.46,-1.6,.1,.13]],lm,0,12));legs.push(a);});
+    [1,-1].forEach(s=>{const a=grp(g,-.5,1.0,s*.36);a.add(skin([[0,0,.27,.22],[.16,-.45,.2,.18],[0,-.84,.15,.15],[.22,-.95,.1,.14],[.35,-1.0,.05,.1]],lm,0,12));legs.push(a);});
+    const head=grp(g,.85,1.75,0);ball(head,c,.26,.2,.26,-.02,.26,0);ball(head,0x111111,.06,.05,.09,.4,-.12,0);
+    [1,-1].forEach(s=>{eye(head,.05,.24,.06,s*.15);ball(head,c,.14,.05,.1,.2,.14,s*.14);ball(head,c,.05,.08,.03,-.02,.02,s*.33);});
+    g.userData={head,legLen:1.2,anim:t=>{},gait:(ph,k)=>{const q=Math.sin(ph)*.32*k;legs[0].rotation.z=legs[3].rotation.z=q;legs[1].rotation.z=legs[2].rotation.z=-q;g.position.y=Math.abs(Math.sin(ph))*.03*k;}};return g;},
+  orangutan(){const g=new THREE.Group(),c=0xc2602a,m=furMat({c,pat:"rough",endC:0x6a4a3a,endV:.07,seed:6});
+    g.add(skin([[0,.12,.3,.36],[0,.5,.42,.46],[.05,1.0,.4,.42],[.1,1.32,.28,.3],[.16,1.66,.3,.3],[.36,1.68,.26,.26],[.54,1.56,.15,.18],[.6,1.54,.02,.02]],m,0,18));
+    const arms=[1,-1].map(s=>{const p=grp(g,.05,1.3,s*.42);p.add(skin([[0,0,.15,.13],[.12,-.5,.1,.09],[.25,-1.0,.08,.08],[.32,-1.25,.07,.08],[.36,-1.3,.02,.03]],m,0,10));
+      g.add(skin([[0,.32,.17,.15],[.4,.3,.12,.11],[.6,.12,.08,.09],[.72,.08,.03,.05]],m,s*.3,10));return p;});
+    const head=grp(g,.2,1.66,0);ball(head,0x8a6450,.12,.2,.2,.3,-.04,0);[1,-1].forEach(s=>{eye(head,.04,.4,.05,s*.1);ball(head,0x6a4a3a,.07,.17,.1,.12,-.04,s*.27);});
+    g.userData={head,anim:t=>{arms[0].rotation.z=Math.max(0,Math.sin(t*.9))*(2.2+Math.sin(t*6)*.25);arms[1].rotation.z=Math.sin(t*1.2)*.15;g.rotation.z=Math.sin(t*.8)*.03;}};return g;},
+  mandrill(){const g=quad({c:0x6f6a50,belly:0xd9d2b8,L:1.3,H:.62,W:.5,leg:.6,legR:.07,neck:.26,tilt:.6,neckR:.17,head:.24,snout:.2,snoutW:.75,snoutC:0x4a7fe0,snoutV:.1,legC:0x6f6a50,ear:.06,earX:.4,earY:.3,earOut:1.0,tail:.25,tailR:.04}),h=g.userData.head;
+    ball(h,0xe23b2e,.2,.035,.05,.36,-.02,0);ball(h,0xf2c94a,.08,.08,.13,.14,-.24,0);return g;},
+  ostrich(){const g=new THREE.Group(),n=0xd9b0a8;
+    g.add(skin([[-.9,2.0,.05,.1],[-.6,2.15,.4,.4],[0,2.1,.6,.55],[.5,2.25,.35,.3],[.68,2.7,.1,.1],[.75,3.3,.075,.075],[.85,3.9,.075,.075],[1.0,4.2,.14,.13],[1.2,4.17,.09,.1],[1.38,4.12,.02,.04]],furMat({c:0x242424,pat:"rough",endC:n,endV:.52,startC:0xffffff,startV:.14,back:0,seed:5}),0,16));
+    [1,-1].forEach(s=>ball(g,0xffffff,.5,.25,.1,-.15,2.0,s*.52));
+    const legs=[1,-1].map(s=>{const p=grp(g,0,2.1,s*.22);p.add(skin([[0,0,.22,.14],[.1,-.7,.09,.08],[-.05,-1.4,.06,.06],[.05,-2.02,.05,.05],[.28,-2.07,.04,.09],[.4,-2.08,.01,.04]],smat(n),0,8));return p;});
+    const head=grp(g,1.0,4.2,0);eye(head,.06,.06,.04,.11);eye(head,.06,.06,.04,-.11);
+    g.userData={head,legLen:2.1,anim:t=>{},gait:(ph,k)=>{legs[0].rotation.z=Math.sin(ph)*.45*k;legs[1].rotation.z=-Math.sin(ph)*.45*k;g.position.y=Math.abs(Math.sin(ph))*.05*k;}};return g;},
+  peacock(){const o=new THREE.Group(),b=bird({c:0x1f5fd0,beakC:0xd9c9a0,span:.9,s:1.2,legC:0x777777});b.position.y=.8;o.add(b);b.userData.wings.forEach(w=>w.rotation.x=w.userData.d*1.25);
+    const fan=grp(o,-.5,1.0,0);for(let k=-5;k<=5;k++){const a=k*.3;ball(fan,0x2fa86a,.07,1.3,.2,0,Math.cos(a)*1.3,Math.sin(a)*1.3).rotation.x=a;ball(fan,0x1f3fb0,.09,.17,.17,.04,Math.cos(a)*2.25,Math.sin(a)*2.25);ball(fan,0xf2c94a,.1,.09,.09,.06,Math.cos(a)*2.25,Math.sin(a)*2.25);}
+    [-.1,0,.1].forEach(z=>ball(b.userData.head,0x1f5fd0,.04,.04,.04,0,.42,z));
+    o.userData={head:b.userData.head,anim:t=>{fan.rotation.z=.15+Math.sin(t*1.2)*.06;fan.scale.z=1+Math.sin(t*9)*.015;b.userData.head.rotation.x=Math.sin(t*1.5)*.2;}};return o;},
+  koala(){const o=new THREE.Group(),c=0x9a9a9a;tube(o,0xb8a890,.3,4.4,0,2.2,0);ball(o,0x8aa07a,1.7,1,1.7,0,4.8,0);ball(o,0x7c946e,1.1,.7,1.1,1,4.2,.5);tube(o,0xb8a890,.12,1.4,.6,1.75,0).rotation.z=-1.2;
+    const g=grp(o,0,0,0),m=furMat({c,belly:0xf2f2f2,edge:.22,seed:9});
+    g.add(skin([[.5,1.72,.05,.05],[.52,1.85,.34,.36],[.52,2.25,.4,.42],[.54,2.6,.33,.35],[.58,2.9,.35,.37],[.78,2.9,.27,.29],[.92,2.85,.1,.12],[.95,2.85,.02,.02]],m,0,16));
+    [1,-1].forEach(s=>{g.add(skin([[.5,2.5,.13,.12],[.25,2.35,.1,.1],[.1,2.3,.08,.09]],m,s*.36,8));g.add(skin([[.5,1.95,.15,.14],[.8,1.85,.11,.11],[.95,1.8,.07,.08]],m,s*.3,8));});
+    const head=grp(g,.6,2.9,0);ball(head,0x1c1c1c,.09,.14,.1,.33,-.03,0);
+    [1,-1].forEach(s=>{ball(head,c,.1,.2,.2,-.04,.24,s*.36);ball(head,0xf2f2f2,.07,.13,.13,.02,.24,s*.38);eye(head,.045,.28,.08,s*.17);});
+    o.userData={head,anim:t=>{g.rotation.z=Math.sin(t*.5)*.03;}};return o;},
+  crocodile(){const c=0x5c7240,g=quad({c,pat:"rough",belly:0xcfd3a0,L:3.4,H:.65,W:1.0,leg:.3,legR:.11,neck:.45,tilt:1.5,neckR:.3,head:.3,snout:.85,snoutW:.75,back:.25}),u=g.userData;
+    tailChain(g,c,-1.6,u.by,9,.3,.36,-.035);for(let i=0;i<9;i++)[1,-1].forEach(s=>cone(g,0x44582e,.08,.16,1.1-i*.3,u.by+.33,s*.14));return g;},
+  komodo(){const c=0x767062,g=quad({c,pat:"rough",belly:0xa39d8e,L:2.8,H:.65,W:.8,leg:.36,legR:.1,neck:.55,tilt:1.35,neckR:.24,head:.27,snout:.42,snoutW:.75,back:.2}),u=g.userData;
+    tailChain(g,c,-1.3,u.by,9,.26,.32,-.035);const tg=box(u.head,0xf2d24a,.5,.02,.05,1.0,-.1,0),base=u.anim;u.anim=t=>{base(t);const k=Math.max(0,Math.sin(t*3));tg.scale.x=.05+k*.5;tg.position.x=.78+k*.25;};return g;},
+  walrus(){const g=new THREE.Group(),c=0x8a5a44;
+    g.add(skin([[-2.3,.25,.05,.3],[-1.8,.4,.3,.5],[-1,.7,.6,.85],[0,.85,.8,1.0],[.8,1.0,.65,.8],[1.3,1.3,.5,.55],[1.6,1.45,.45,.45],[1.95,1.35,.36,.42],[2.12,1.25,.03,.1]],furMat({c,pat:"rough",belly:0xb08670,edge:.2,seed:12}),0,20,.2));
+    [1,-1].forEach(s=>{ball(g,c,.5,.08,.3,.9,.1,s*.95);ball(g,c,.4,.07,.25,-2.3,.1,s*.35);});
+    const head=grp(g,1.6,1.4,0);[1,-1].forEach(s=>{cone(head,0xfff4dc,.06,.85,.42,-.6,s*.17).rotation.z=Math.PI-.12;eye(head,.06,.3,.2,s*.3);ball(head,0xb08670,.16,.14,.18,.42,-.1,s*.16);});
+    g.userData={head,anim:t=>{g.rotation.z=Math.sin(t*.9)*.03;g.position.y=Math.sin(t*.9)*.03;}};return g;},
+  sealion(){const g=new THREE.Group(),c=0x6a4a34,m=furMat({c,belly:0x9a7a5c,edge:.2,seed:13});
+    g.add(skin([[-1.6,0,.03,.1],[-1.2,0,.15,.18],[-.4,0,.36,.36],[.3,.05,.38,.36],[.8,.2,.26,.24],[1.1,.4,.2,.19],[1.35,.38,.14,.13],[1.5,.34,.03,.03]],m,0,18));
+    const fl=[1,-1].map(s=>{const p=grp(g,.4,-.15,s*.3);ball(p,c,.5,.04,.2,-.2,-.1,s*.3).rotation.y=s*.6;return p;});
+    [1,-1].forEach(s=>{ball(g,c,.4,.03,.14,-1.75,0,s*.14).rotation.y=-s*.3;});
+    const head=grp(g,1.1,.4,0);ball(head,0x1c1c1c,.04,.035,.05,.4,-.05,0);[1,-1].forEach(s=>{eye(head,.045,.12,.06,s*.15);ball(head,c,.03,.05,.025,-.08,.06,s*.2);});
+    g.userData={head,anim:t=>{const a=t*.5;g.position.set(Math.cos(a)*3,Math.sin(t)*.7,Math.sin(a)*3);g.rotation.y=-(a+Math.PI/2);g.rotation.z=Math.cos(t)*.15;fl.forEach((p,k)=>p.rotation.x=(k?-1:1)*(.3+Math.sin(t*3)*.4));}};return g;},
+  octopus(){const g=new THREE.Group(),c=0xd9583a,m=furMat({c,pat:"spots",pc:0xf2a08a,belly:0xf5c8b4,edge:.2,seed:14});
+    const hd=skin([[-.95,1.25,.03,.03],[-.6,1.35,.5,.5],[0,1.2,.6,.6],[.4,.9,.42,.46],[.55,.55,.3,.36],[.55,.35,.1,.2]],m,0,18);g.add(hd);
+    [1,-1].forEach(s=>{ball(g,0xf2e2a0,.1,.1,.06,.62,1.0,s*.34);ball(g,0x17110d,.05,.03,.03,.69,1.0,s*.37);});
+    const arms=[];for(let j=0;j<8;j++){const p=grp(g,.25,.35,0);p.rotation.y=j*Math.PI/4+.39;p.add(skin([[.15,.15,.15,.15],[.8,-.12,.12,.12],[1.5,-.24,.085,.085],[2.1,-.2,.05,.05],[2.45,.02,.03,.03],[2.5,.22,.01,.01]],m,0,8));arms.push(p);}
+    g.userData={anim:t=>{arms.forEach((p,j)=>{p.rotation.z=Math.sin(t*1.3+j*1.1)*.1;p.rotation.y=j*Math.PI/4+.39+Math.sin(t*.8+j)*.12;});hd.scale.y=1+Math.sin(t*2)*.04;}};return g;},
+  orca(){const o=new THREE.Group(),f=fish({c:0x16181c,belly:0xffffff,L:6,H:1.5,W:1.4,dorsal:1.6,blunt:1});o.add(f);[1,-1].forEach(s=>ball(f,0xffffff,.4,.16,.08,1.9,.3,s*.6));
+    o.userData={anim:t=>{const a=t*.4;f.position.set(Math.cos(a)*5,-.3+Math.sin(t*1.2)*.3,Math.sin(a)*5);f.rotation.y=-(a+Math.PI/2);f.userData.tail.rotation.z=Math.sin(t*3)*.3;}};return o;}
+};
+const DINO={
+  trex(){return biped({c:0x6c7c3e,pat:"stripes",pc:0x4a5628,belly:0xd9d6a4,s:1.5,teeth:1,hl:1.1});},
+  triceratops(){const c=0xa8875c,g=quad({c,pat:"rough",belly:0xd9c49e,L:3.4,H:1.7,W:1.5,leg:.95,legR:.24,pillar:1,neck:.5,tilt:1.35,neckR:.55,head:.62,snout:.6,snoutW:.6,back:.22}),u=g.userData,h=u.head;
+    ball(h,0xb8744a,.12,1.0,1.1,-.42,.42,0).rotation.z=.4;
+    [1,-1].forEach(s=>{cone(h,0xf3ead6,.09,1.0,.5,.72,s*.3).rotation.z=-1.0;});cone(h,0xf3ead6,.08,.35,1.15,.02,0).rotation.z=-.4;
+    tailChain(g,c,-1.6,u.by,7,.5,.36,-.1);return g;},
+  stegosaurus(){const c=0x7c9450,g=quad({c,pat:"rough",belly:0xcdd3a0,L:3.6,H:1.8,W:1.2,leg:.85,legR:.2,pillar:1,neck:.9,tilt:1.5,neckR:.26,head:.26,snout:.3,snoutW:.6,back:.22}),u=g.userData;
+    for(let i=0;i<9;i++){const x=1.3-i*.37,f=Math.sqrt(Math.max(.1,1-Math.pow(2*x/3.6,2))),hg=.5+.6*Math.sin(i/8*Math.PI);cone(g,0xd9722e,.38,hg,x,u.by+.85*f+hg*.3,i%2?.12:-.12).scale.z=.06;}
+    const e=tailChain(g,c,-1.7,u.by,8,.42,.34,-.03);[0,1].forEach(j=>[1,-1].forEach(s=>{cone(g,0xf3ead6,.05,.6,e[0]+.3*j,e[1]+.2,s*.22).rotation.x=s*1.0;}));return g;},
+  brachiosaurus(){const c=0x7c94a0,g=quad({c,pat:"rough",belly:0xc8d4d8,L:4.2,H:2.3,W:1.8,leg:2.6,legR:.34,pillar:1,neck:5.4,tilt:.36,neckR:.42,head:.42,snout:.4,snoutW:.62,back:.2}),u=g.userData;
+    ball(u.head,c,.2,.26,.2,.12,.34,0);tailChain(g,c,-2.0,u.by-.2,9,.6,.42,-.2);return g;},
+  velociraptor(){const g=biped({c:0xc9793a,belly:0xf0dcb0,s:.55,teeth:1,hl:1.15}),u=g.userData,s=.55;
+    u.arms.forEach((p,k)=>{const d=k?-1:1;ball(p,0x3a6fa8,.5*s,.05*s,.3*s,-.1*s,-.2*s,d*.25*s).rotation.z=.6;});
+    [-.3,0,.3].forEach(a=>{cone(u.head,0xd9432e,.06*s,.5*s,-.2*s,.45*s,a*s).rotation.z=.6;});
+    ball(g,0x3a6fa8,.7*s,.05*s,.45*s,-4.6*s,1.5*s,0);
+    const base=u.anim;u.anim=t=>{base(t*2);u.arms.forEach((p,k)=>p.rotation.x=(k?1:-1)*Math.max(0,Math.sin(t*5))*.5);};return g;},
+  ankylosaurus(){const c=0x887850,g=quad({c,pat:"rough",belly:0xcbbb8c,L:3.4,H:1.2,W:1.9,leg:.5,legR:.2,pillar:1,neck:.5,tilt:1.45,neckR:.4,head:.42,snout:.3,snoutW:.75,back:.25}),u=g.userData;
+    for(let i=0;i<7;i++)for(let j=-2;j<=2;j++){const x=-1.25+i*.42,z=j*.34,f=1-Math.pow(2*x/3.4,2)-Math.pow(2*z/1.9,2);if(f>0)cone(g,0x665a3a,.11,.26,x,u.by+.6*Math.sqrt(f)+.05,z);}
+    [1,-1].forEach(s=>cone(u.head,0x665a3a,.07,.22,-.22,.28,s*.36));
+    const e=tailChain(g,c,-1.6,u.by,7,.3,.38,-.02);ball(g,0x665a3a,.42,.3,.45,e[0]-.2,e[1],0);return g;}
+};
+function buildZooYan(){
+  const g=new THREE.Group(),skin=0xf2c9a0,hair=0x1d1a22,shirt=0xd8b96a,shorts=0x4f7d57,shoe=0xc2452d,frame=0x2b5fd9;
+  const legs=[1,-1].map(d=>{const p=grp(g,0,.55,d*.14);tube(p,shorts,.1,.22,0,-.08,0);tube(p,skin,.075,.3,0,-.32,0);ball(p,shoe,.15,.08,.1,.04,-.5,0);return p;});
+  ball(g,shirt,.27,.33,.3,0,.82,0);box(g,0xc2452d,.16,.34,.36,-.27,.86,0);ball(g,0xe2452d,.2,.06,.22,.02,1.13,0);
+  const arms=[1,-1].map(d=>{const p=grp(g,0,1.0,d*.32);tube(p,shirt,.075,.2,0,-.08,0);tube(p,skin,.06,.24,0,-.28,0);ball(p,skin,.075,.075,.075,0,-.43,0);return p;});
+  const head=grp(g,0,1.52,0);
+  ball(head,skin,.42,.4,.42,0,0,0);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(1,20,12,0,Math.PI*2,0,Math.PI*.5),mat(hair));cap.scale.set(.455,.45,.455);cap.position.set(-.03,.02,0);cap.rotation.z=.3;head.add(cap);
+  [-.2,0,.2].forEach((z,k)=>ball(head,hair,.13,.07,.12,.27,.3-(k===1?0:.03),z));
+  cone(head,hair,.07,.2,-.05,.5,.03).rotation.z=-.3;
+  [1,-1].forEach(s=>{ball(head,skin,.07,.1,.05,0,-.02,s*.42);eyeToon(head,.085,.345,.02,s*.17);
+    const ring=new THREE.Mesh(G.rim,mat(frame));ring.rotation.y=Math.PI/2;ring.position.set(.435,.02,s*.17);head.add(ring);
+    const lens=new THREE.Mesh(G.lens,G.lensMat);lens.rotation.y=Math.PI/2;lens.position.set(.435,.02,s*.17);head.add(lens);
+    box(head,frame,.42,.022,.022,.22,.04,s*.365);ball(head,0xf59a9a,.05,.04,.06,.32,-.13,s*.26);});
+  tube(head,frame,.018,.07,.44,.03,0).rotation.x=Math.PI/2;
+  const smile=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,6,12,Math.PI),mat(0x8a2f2a));smile.rotation.set(Math.PI,Math.PI/2,0);smile.position.set(.4,-.13,0);head.add(smile);
+  g.userData={legs,arms,head};return g;
+}
+
+function ribbon(t0,t1,w,y,color){
+  const n=Math.max(8,Math.round((t1-t0)*500)),pos=[],idx=[];
+  for(let j=0;j<=n;j++){const t=t0+(t1-t0)*j/n,p=curve.getPoint(t),tn=curve.getTangent(t),px=-tn.z,pz=tn.x;
+    pos.push(p.x+px*w/2,y,p.z+pz*w/2,p.x-px*w/2,y,p.z-pz*w/2); if(j<n){const a=j*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));scene.add(m);return m;
+}
+function label(text,w,h,bg,fg,size){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+  x.fillStyle=bg;x.fillRect(0,0,w,h);x.strokeStyle=fg;x.lineWidth=8;x.strokeRect(4,4,w-8,h-8);x.fillStyle=fg;x.font="bold "+size+"px 'Baloo 2','Trebuchet MS',sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(text,w/2,h/2+4,w-28);
+  return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide});}
+
+const DECOR={
+  savanna(g,r){const k=r();if(k<.4){const h=3+r()*2;tube(g,0x7a5a3a,.18,h,0,h/2,0);ball(g,0x8a9a3a,2.2+r(),.5,2.2+r(),0,h+.2,0);ball(g,0x7a8c34,1.3,.4,1.3,.8,h+.6,.5);}
+    else if(k<.6)ball(g,0x9a8f7a,.8+r(),.5+r()*.5,.8+r(),0,.2,0);else for(let i=0;i<4;i++)cone(g,0xc2a548,.12,.7+r()*.5,r()-.5,.35,r()-.5);},
+  jungle(g,r){const k=r();if(k<.5){const h=4+r()*4;tube(g,0x5e4630,.3,h,0,h/2,0);ball(g,0x2f7a3f,2.2,1.6,2.2,0,h+.5,0);ball(g,0x3c9450,1.5,1.2,1.5,.9,h+1.5,.4);ball(g,0x256b35,1.4,1.1,1.4,-1,h+.2,-.6);}
+    else if(k<.75){const h=4+r()*2;const t=tube(g,0x8a6a44,.16,h,0,h/2,0);t.rotation.z=.1;for(let i=0;i<6;i++){const l=ball(g,0x3fa655,1.3,.08,.3,Math.cos(i*1.05)*1.1,h-.1,Math.sin(i*1.05)*1.1);l.rotation.y=-i*1.05;l.rotation.z=-.35*Math.cos(0);}}
+    else{ball(g,0x358a47,.9+r()*.5,.6,.9+r()*.5,0,.4,0);if(r()>.5)ball(g,[0xff5a7a,0xffc93c,0xffffff][Math.floor(r()*3)],.14,.14,.14,.3,.95,.2);}},
+  outback(g,r){const k=r();if(k<.3){const h=3+r()*2;tube(g,0xe8e2d6,.14,h,0,h/2,0).rotation.z=.12;ball(g,0x8aa07a,1.2,.7,1.2,-.2,h+.3,0);ball(g,0x7c946e,.8,.5,.8,.7,h-.2,.3);}
+    else if(k<.6)ball(g,0xa8552a,1+r()*1.5,.6+r(),1+r(),0,.2,0);else if(k<.8)cone(g,0xb5683a,.5+r()*.3,1.4+r(),0,.7,0);else for(let i=0;i<3;i++)cone(g,0xd9c27a,.12,.6,r()-.5,.3,r()-.5);},
+  birds(g,r){const k=r();if(k<.5){const h=3+r()*3;tube(g,0x6b4a2f,.18,1,0,.5,0);cone(g,0x2f7d57,1.3,h,0,1+h/2,0);cone(g,0x3a9468,1,h*.7,0,1.6+h*.62,0);}
+    else if(k<.75){for(let i=0;i<4;i++){tube(g,0x6fae5a,.03,1.4,r()-.5,.7,r()-.5);}ball(g,0x7a5a3a,.06,.2,.06,0,1.5,0);}
+    else{ball(g,0x69b06a,.8,.5,.8,0,.3,0);ball(g,[0xffffff,0xffc93c,0xc79bff][Math.floor(r()*3)],.12,.12,.12,.2,.8,.3);}},
+  polar(g,r){const k=r();if(k<.45){const h=1.5+r()*3;cone(g,0xd6ecfb,.8+r()*.6,h,0,h/2,0);cone(g,0xbfe0f7,.5,h*.6,.7,h*.3,.3);}
+    else if(k<.8)ball(g,0xffffff,1.5+r()*2,.6+r()*.6,1.5+r()*2,0,0,0);else box(g,0xcfe6f7,1+r(),.8+r(),1+r(),0,.4,0).rotation.y=r()*3;},
+  ocean(g,r){const k=r();if(k<.35){ball(g,0x7d8791,1+r()*1.5,.9+r()*.6,1+r()*1.5,0,-.3,0);cone(g,0x6d7781,1.6,15,0,-7.6,0).rotation.x=Math.PI;}
+    else if(k<.6){ball(g,0xe2452d,.35,.35,.35,0,-.2,0);tube(g,0xffffff,.04,1,0,.4,0);ball(g,0xffc93c,.1,.1,.1,0,.95,0);}
+    else if(k<.8){ball(g,0xf1dfa6,2.5,.5,2.5,0,-.35,0);cone(g,0x6d7781,2.4,15,0,-7.7,0).rotation.x=Math.PI;const t=tube(g,0x8a6a44,.14,2.6,.2,1.2,0);t.rotation.z=-.15;for(let i=0;i<6;i++){const l=ball(g,0x3fa655,1.1,.07,.26,.4+Math.cos(i*1.05)*.95,2.5,Math.sin(i*1.05)*.95);l.rotation.y=-i*1.05;}}
+    else for(let i=0;i<3;i++)ball(g,0xffffff,.5,.04,.12,r()*2-1,-.36,r()*2-1);},
+  dino(g,r){const k=r();if(k<.3){const h=1.2+r()*1.5;tube(g,0x6b5a3a,.35,h,0,h/2,0);for(let i=0;i<7;i++){const l=ball(g,0x3f8f3a,1.4,.07,.28,Math.cos(i*.9)*1.2,h+.1,Math.sin(i*.9)*1.2);l.rotation.y=-i*.9;}}
+    else if(k<.6){for(let i=0;i<5;i++){const l=ball(g,0x4fa04a,.9,.06,.25,Math.cos(i*1.26)*.7,.35,Math.sin(i*1.26)*.7);l.rotation.y=-i*1.26;}}
+    else if(k<.8)ball(g,0x8a7f72,1+r()*1.5,.7+r(),1+r(),0,.2,0);
+    else{const h=5+r()*4;tube(g,0x5e4630,.3,h,0,h/2,0);for(let i=0;i<8;i++){const l=ball(g,0x2f7a3f,1.9,.08,.35,Math.cos(i*.785)*1.6,h,Math.sin(i*.785)*1.6);l.rotation.y=-i*.785;}}}
+};
+
+function buildWorld(){
+  G.sph=new THREE.SphereGeometry(1,20,14);G.cyl=new THREE.CylinderGeometry(1,1,1,14);G.cone=new THREE.ConeGeometry(1,1,14);G.box=new THREE.BoxGeometry(1,1,1);
+  G.tor=new THREE.TorusGeometry(1,.06,6,22);G.rim=new THREE.TorusGeometry(.15,.024,8,22);G.lens=new THREE.CircleGeometry(.14,18);
+  G.lensMat=new THREE.MeshBasicMaterial({color:0xdff1ff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
+  const shadowMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18,depthWrite:false});
+  const disc=new THREE.CircleGeometry(1,24);
+  function flat(c,r,x,y,z,m){const d=new THREE.Mesh(disc,m||mat(c));d.rotation.x=-Math.PI/2;d.scale.set(r,r,1);d.position.set(x,y,z);scene.add(d);return d;}
+
+  const ctrl=[];for(let k=0;k<=N+1;k++)ctrl.push(new THREE.Vector3(Math.sin(k*.8)*12,0,-k*30));
+  curve=new THREE.CatmullRomCurve3(ctrl);
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x9a8a6a,.9));
+  const dl=new THREE.DirectionalLight(0xffffff,.65);dl.position.set(30,60,20);scene.add(dl);
+  sun=new THREE.Mesh(G.sph,new THREE.MeshBasicMaterial({color:0xfff2b0,fog:false}));sun.scale.set(9,9,9);scene.add(sun);
+
+  /* ground and trail, zone by zone */
+  const plane=new THREE.PlaneGeometry(1,1);
+  ZONES.forEach(z=>{
+    z.z0=z.from===0?60:-(z.from+.5)*30; z.z1=z.to===N-1?-(N+2.5)*30:-(z.to+1.5)*30;
+    z.t0=z.from===0?0:stopT(z.from)-.5/(N+1); z.t1=z.to===N-1?1:stopT(z.to)+.5/(N+1);
+    const m=new THREE.Mesh(plane,mat(z.ground));m.rotation.x=-Math.PI/2;m.scale.set(420,z.z0-z.z1,1);m.position.set(0,z.id==="ocean"?-.4:0,(z.z0+z.z1)/2);scene.add(m);
+    if(z.id==="ocean"){water=m; ribbon(z.t0-.004,z.t1,3.4,.2,z.path);
+}
+    else ribbon(z.t0,z.t1+.002,3.4,.06,z.path);
+  });
+
+  /* animals, signs, ponds */
+  ANIMALS.forEach((a,i)=>{
+    const st=curve.getPoint(stopT(i)),tn=curve.getTangent(stopT(i)),side=i%2?1:-1;
+    const n=new THREE.Vector3(-tn.z,0,tn.x).multiplyScalar(side),pos=st.clone().addScaledVector(n,a.d);
+    const g=(BUILD[a.id]||MOREB[a.id]||DINO[a.id])(),holder=grp(scene,pos.x,a.uy||0,pos.z),to=st.clone().sub(pos);
+    holder.rotation.y=Math.atan2(-to.z,to.x)+.55*side; if(a.s)holder.scale.set(a.s,a.s,a.s); holder.add(g);
+    a.pos=pos;a.n=n;a.stop=st;a.tan=tn;a.g=g;
+    if(a.pond)flat(0x4aa3d6,5.5,pos.x,.04,pos.z);
+    else if(a.island){flat(0xf1dfa6,4.5,pos.x,.03,pos.z);holder.position.y=.03;}
+    else if(!a.water)a.shadow=flat(0,a.v*.4+.4,pos.x,.03,pos.z,shadowMat);
+    const sp=st.clone().addScaledVector(n,2.6).addScaledVector(tn,2.4),sy=a.zone.id==="ocean"?.2:0;
+    tube(scene,0x7a5230,.07,1.3,sp.x,sy+.65,sp.z);
+    const bd=new THREE.Mesh(plane,label(a.name,256,96,"#fff8e0","#3a2a1a",a.name.length>8?40:52));bd.scale.set(1.9,.7,1);bd.position.set(sp.x,sy+1.45,sp.z);
+    const back=st.clone().addScaledVector(tn,-4).sub(sp);bd.rotation.y=Math.atan2(back.x,back.z);scene.add(bd);
+  });
+
+  /* scenery */
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  ZONES.forEach(z=>{const len=z.z0-z.z1,count=Math.round(len*(z.id==="ocean"?.22:.55));
+    for(let c=0;c<count;c++){const x=(rnd()*2-1)*(rnd()<.6?45:120),zz=z.z1+rnd()*len,px=Math.sin(-zz/30*.8)*12;
+      if(Math.abs(x-px)<6.5)continue;
+      if(ANIMALS.some(a=>Math.hypot(a.pos.x-x,a.pos.z-zz)<(a.water?a.d*.75:a.pond?8:6)))continue;
+      const g=grp(scene,x,0,zz);g.rotation.y=rnd()*6.28;const sc=.8+rnd()*.6;g.scale.set(sc,sc,sc);DECOR[z.id](g,rnd);}
+  });
+  for(let c=0;c<26;c++){const g=grp(scene,(rnd()*2-1)*140,34+rnd()*16,60-rnd()*(N+3)*30);for(let k=0;k<4;k++)ball(g,0xffffff,4+rnd()*3,2+rnd(),3+rnd()*2,k*4-6,rnd()*1.5,rnd()*2);}
+
+  /* gate and safari jeep */
+  const gp=curve.getPoint(.012);
+  [-1,1].forEach(s=>{tube(scene,0x7a5230,.3,5,gp.x+s*4,2.5,gp.z);ball(scene,0x3f8f4f,.6,.6,.6,gp.x+s*4,5.2,gp.z);});
+  const ban=new THREE.Mesh(plane,label("ZOOYAN'S ZOO SAFARI",768,128,"#1f6b4a","#ffc93c",62));ban.scale.set(8.6,1.4,1);ban.position.set(gp.x,4.6,gp.z);scene.add(ban);
+  const jeep=grp(scene,gp.x-6.5,0,gp.z+7);jeep.rotation.y=1.1;
+  box(jeep,0x4f7d57,3.2,.9,1.7,0,.95,0);box(jeep,0x4f7d57,1.5,.7,1.6,-.6,1.75,0);box(jeep,0xcfe9f5,.08,.6,1.5,.2,1.75,0);box(jeep,0xf3e2b5,1.7,.08,1.75,-.6,2.14,0);
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(q=>{tube(jeep,0x222222,.45,.3,q[0]*1.05,.45,q[1]*.9).rotation.x=Math.PI/2;});
+  ball(jeep,0xfff2b0,.14,.14,.08,1.6,1.05,.55);ball(jeep,0xfff2b0,.14,.14,.08,1.6,1.05,-.55);
+
+  zy=buildZooYan();scene.add(zy);
+  zy.userData.shadow=flat(0,.42,0,.07,0,shadowMat);
+}
+
+/* ---------------------------------------------------------------- flying birds */
+function flyer(o,extra){return()=>{const b=bird(o);if(extra)extra(b,b.userData.head,o.s||1);return b;};}
+const BIRDS=[
+ {id:"hornbill",name:"Hornbill",emoji:"🐦",at:"giraffe",R:12,h:6,sp:.45,flap:7,root:57,
+  make:flyer({c:0x222222,wingC:0x2b2b2b,tipC:0xffffff,beakC:0xf2b01e,beakR:.13,beakLen:.7,span:1.9,s:1.4},(b,h,s)=>{ball(b,0xffffff,.4*s,.3*s,.3*s,.1*s,-.1*s,0);ball(h,0xd9432e,.22*s,.09*s,.08*s,.3*s,.14*s,0);}),
+  hello:"Look up! A hornbill is flying over us!",
+  history:"Hornbills have flown over Africa and Asia for millions of years. You can spot one by its giant curved beak.",
+  powers:["Its big beak looks heavy, but it is light and full of tiny air spaces.","A mother hornbill hides in a tree hole to keep her eggs safe, and the father brings her food.","Hornbills spread fruit seeds and help new trees grow."]},
+ {id:"toucan",name:"Toucan",emoji:"🐦",at:"monkey",R:11,h:6.5,sp:.5,flap:8,root:60,
+  make:flyer({c:0x1c1c1c,beakC:0xff9a1f,beakR:.16,beakLen:.85,span:1.6,s:1.4},(b,h,s)=>{ball(b,0xfff2a8,.3*s,.3*s,.3*s,.3*s,.05*s,0);}),
+  hello:"What a colourful beak! Hello, toucan!",
+  history:"Toucans live in the rainforests of Central and South America. Their bright beaks can be almost as long as their bodies.",
+  powers:["A toucan's beak is light, a bit like a hard sponge.","The beak works like a cooler. It lets out heat on hot days.","A toucan tucks its beak under its wing to sleep."]},
+ {id:"cockatoo",name:"Cockatoo",emoji:"🐦",at:"kangaroo",R:10,h:5.5,sp:.5,flap:7,root:55,
+  make:flyer({c:0xffffff,beakC:0x333333,span:1.8,s:1.4},(b,h,s)=>{[-.2,0,.2].forEach(a=>{cone(h,0xffd92e,.06*s,.4*s,-.08*s-a*.3*s,.36*s,0).rotation.z=.5+a;});}),
+  hello:"A white bird with a yellow crown! Hello, cockatoo!",
+  history:"Cockatoos come from Australia and the islands nearby. They have lived there for millions of years.",
+  powers:["A cockatoo lifts the yellow crest on its head to show how it feels.","Cockatoos can live for more than sixty years.","Some cockatoos love music and dance to the beat."]},
+ {id:"kingfisher",name:"Kingfisher",emoji:"🐦",at:"flamingo",R:10,h:4.5,sp:.7,flap:12,root:62,
+  make:flyer({c:0x1f8fd6,beakC:0x2a2a2a,beakR:.07,beakLen:.6,span:1.3,s:1.3},(b,h,s)=>{ball(b,0xf2892e,.42*s,.3*s,.3*s,.08*s,-.1*s,0);}),
+  hello:"A flash of blue! Hello, kingfisher!",
+  history:"Kingfishers have fished in rivers and lakes for millions of years. People in many lands tell stories about this shiny blue bird.",
+  powers:["A kingfisher dives into the water like an arrow to catch fish.","Its beak slips into water with almost no splash.","Engineers in Japan copied its beak shape to make a fast train quieter."]},
+ {id:"hummingbird",name:"Hummingbird",emoji:"🐦",at:"owl",R:5,h:3,sp:.9,flap:45,root:64,
+  make:flyer({c:0x2fbf71,beakC:0x222222,beakR:.035,beakLen:.6,span:1.0,s:1.1},(b,h,s)=>{ball(b,0xe23b6e,.2*s,.2*s,.22*s,.38*s,.12*s,0);}),
+  hello:"So tiny and so fast! Hello, hummingbird!",
+  history:"Hummingbirds live in North and South America. They are the smallest birds in the world.",
+  powers:["A hummingbird can fly backwards. Almost no other bird can.","Its wings beat about fifty times every second and make a humming sound.","It drinks sweet nectar from flowers with its long beak."]},
+ {id:"tern",name:"Arctic Tern",emoji:"🐦",at:"penguin",R:12,h:6,sp:.6,flap:8,root:59,
+  make:flyer({c:0xffffff,wingC:0xdfe6ec,beakC:0xd9432e,beakR:.06,beakLen:.4,legC:0xd9432e,span:2.0,s:1.3},(b,h,s)=>{ball(h,0x1c1c1c,.26*s,.14*s,.25*s,-.03*s,.15*s,0);}),
+  hello:"A bird that loves the cold! Hello, Arctic tern!",
+  history:"Arctic terns nest near the North Pole. Sailors have watched them cross the oceans for hundreds of years.",
+  powers:["Every year it flies from the top of the world to the bottom and back again.","That is the longest trip of any animal.","It sees two summers every year, so it gets more daylight than any other animal."]},
+ {id:"seagull",name:"Seagull",emoji:"🐦",at:"dolphin",R:12,h:6,sp:.5,flap:6,root:57,
+  make:flyer({c:0xffffff,wingC:0xb8c0c8,tipC:0x222222,beakC:0xf2c21e,legC:0xf2a01e,span:2.2,s:1.4}),
+  hello:"I hear it calling! Hello, seagull!",
+  history:"Gulls have lived along the coasts for millions of years. They followed fishing boats long before there were engines.",
+  powers:["A seagull can drink salty sea water. A special part near its eyes takes the salt out.","Gulls are clever. They drop shells on rocks to crack them open.","Some gulls stamp their feet on the grass to bring worms up."]},
+ {id:"pelican",name:"Pelican",emoji:"🐦",at:"whale",R:13,h:7,sp:.35,flap:4,root:50,
+  make:flyer({c:0xffffff,tipC:0x333333,beakC:0xf2b01e,beakR:.12,beakLen:.95,legC:0xf2a01e,span:2.6,s:1.8},(b,h,s)=>{ball(h,0xf59a23,.35*s,.16*s,.1*s,.6*s,-.2*s,0);}),
+  hello:"What a huge beak! Hello, pelican!",
+  history:"Pelicans are very old birds. A pelican fossil thirty million years old looks almost the same as a pelican today.",
+  powers:["The pouch under its beak can hold more than its tummy can.","Pelicans work as a team to push fish into shallow water.","With its wide wings a pelican can glide for a long time without flapping."]}
+,
+ {id:"pteranodon",name:"Pteranodon",emoji:"🦅",kind:"Flying reptile",at:"triceratops",R:14,h:9,sp:.4,flap:3,root:45,
+  make:flyer({c:0xa8774a,wingC:0xc9955a,beakC:0xe8d9a0,beakR:.09,beakLen:.9,legC:0xa8774a,span:3.4,s:1.9},(b,h,s)=>{cone(h,0xd9432e,.08*s,.7*s,-.35*s,.25*s,0).rotation.z=1.2;}),
+  hello:"Look, a flying reptile! Hello, Pteranodon!",
+  history:"Pteranodon flew over the sea in the time of the dinosaurs. It was not a dinosaur and not a bird. It was a flying reptile.",
+  powers:["Its wings were wider than a car is long.","Its name means wing without teeth, because its long beak had no teeth.","It glided over the waves and scooped up fish."]}
+,
+ {id:"vulture",name:"Vulture",emoji:"🐦",at:"cheetah",R:13,h:9,sp:.3,flap:2.5,root:45,
+  make:flyer({c:0x4a3f38,headC:0xd9a0a0,beakC:0x555555,tipC:0x222222,span:3.0,s:1.6},(b,h,s)=>{ball(b,0xf2ead6,.28*s,.2*s,.3*s,.38*s,.2*s,0);}),
+  hello:"High in the sky! Hello, vulture!",
+  history:"Vultures have soared over Africa for millions of years. In ancient Egypt, the vulture was a sign of a caring mother.",
+  powers:["Vultures are nature's cleaning team. They tidy up the savanna.","One kind of vulture flies higher than any other bird, as high as a jet plane.","They float on warm air for hours without flapping."]},
+ {id:"kookaburra",name:"Kookaburra",emoji:"🐦",at:"koala",R:9,h:5,sp:.5,flap:8,root:55,
+  make:flyer({c:0x8a6a4a,headC:0xf2ead6,wingC:0x6a7fa8,beakC:0x3a3a3a,beakR:.1,beakLen:.5,span:1.6,s:1.4},(b,h,s)=>{ball(b,0xf2ead6,.42*s,.3*s,.3*s,.08*s,-.1*s,0);box(h,0x5a4030,.3*s,.07*s,.52*s,.02*s,.06*s,0);}),
+  hello:"Listen, it is laughing! Hello, kookaburra!",
+  history:"Kookaburras live in Australia. The first people of Australia tell that its laugh wakes everyone up in the morning.",
+  powers:["Its call sounds just like someone laughing out loud.","The kookaburra is a giant kingfisher.","The whole family sings together at sunrise and sunset."]},
+ {id:"puffin",name:"Puffin",emoji:"🐦",at:"walrus",R:10,h:5,sp:.7,flap:20,root:60,
+  make:flyer({c:0x1e2430,headC:0xf2f2f2,beakC:0xf2702e,beakR:.16,beakLen:.34,legC:0xf2702e,span:1.3,s:1.3},(b,h,s)=>{ball(b,0xffffff,.42*s,.3*s,.3*s,.08*s,-.1*s,0);ball(h,0x1e2430,.24*s,.12*s,.22*s,-.05*s,.18*s,0);}),
+  hello:"A little clown of the sea! Hello, puffin!",
+  history:"Puffins live on cold northern seas. They spend most of their lives far out on the ocean and come to land to raise their chicks.",
+  powers:["A puffin can carry ten little fish in its beak at once.","It flaps its wings very fast, about four hundred times a minute.","Under water it uses its wings to swim, like a penguin."]},
+ {id:"albatross",name:"Albatross",emoji:"🐦",at:"orca",R:15,h:8,sp:.3,flap:1.5,root:48,
+  make:flyer({c:0xffffff,wingC:0x3a3f48,beakC:0xf2c9a0,beakR:.08,beakLen:.6,span:3.6,s:1.5}),
+  hello:"What giant wings! Hello, albatross!",
+  history:"Albatrosses have crossed the southern oceans for millions of years. Sailors long ago believed an albatross brought good luck.",
+  powers:["It has the widest wings of any bird, wider than a car is long.","It can glide for hours without flapping once.","An albatross can stay at sea for years without touching land."]}
+];
+const spotted=new Set(),clickables=[],keys={},pathTab=[];
+const STILLS={koala:1,owl:1,parrot:1,eagle:1};
+const ROAM={lion:.5,elephant:.4,giraffe:.5,zebra:.6,rhino:.4,cheetah:.9,ostrich:.7,crocodile:.22,tiger:.55,monkey:.8,leopard:.5,gorilla:.35,mandrill:.5,komodo:.3,kangaroo:.9,peacock:.25,penguin:.3,polarbear:.45,snowleopard:.5,trex:.6,triceratops:.4,stegosaurus:.35,brachiosaurus:.4,velociraptor:1.0,ankylosaurus:.3};
+let marker,ray,wasKeys=false;
+
+function buildExtras(){
+  ANIMALS.forEach(a=>{if(ROAM[a.id]){const sc=a.s||1,R=(1.2+a.v*.28)/sc;a.roam={R,w:ROAM[a.id]/(1.3*R*sc),k:1.3*R/(1.6*(a.g.userData.legLen||1))*6.283,ext:(R*1.6+1)*sc};}
+    a.holder=a.g.parent;a.holder.userData.ai=a.i;clickables.push(a.holder);if(a.uw){const vd=5+a.v*1.2;a.view={x:a.pos.x-a.n.x*vd,z:a.pos.z-a.n.z*vd,y:Math.max(a.uy+.5,-12.8)};}});
+  for(let s=0;s<=3000;s++){const p=curve.getPoint(s/3000);pathTab[Math.max(0,Math.round(-p.z))]=p.x;}
+  for(let k=0,last=0;k<pathTab.length;k++){if(pathTab[k]==null)pathTab[k]=last;else last=pathTab[k];}
+  marker=new THREE.Mesh(new THREE.TorusGeometry(.6,.09,8,24),new THREE.MeshBasicMaterial({color:0xffc93c}));marker.rotation.x=Math.PI/2;marker.visible=false;scene.add(marker);
+  ray=new THREE.Raycaster();
+  const dz=ZONES[ZONES.length-1];[[-75,.25],[80,.6],[-95,.85]].forEach(q=>{const z=dz.z0+(dz.z1-dz.z0)*q[1];cone(scene,0x6a5448,22,26,q[0],13,z);ball(scene,0xff6a2a,5,1.2,5,q[0],25.6,z);ball(scene,0xbdb6b0,5,6,5,q[0]+2,33,z);});
+  const hitMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
+  BIRDS.forEach((b,k)=>{b.i=N+k;b.zone=ZONES[3];const a=byId(b.at);b.place=a.zone.name;b.cx=a.stop.x-a.n.x*5;b.cz=a.stop.z-a.n.z*5;
+    b.flock=[0,1].map(m=>{const g=b.make(),hit=new THREE.Mesh(G.sph,hitMat);hit.scale.set(1.8,1.8,1.8);g.add(hit);g.userData.bi=k;g.userData.ph=m*2.6+k;scene.add(g);clickables.push(g);return g;});
+    b.lead=b.flock[0];});
+}
+function pathX(z){return pathTab[Math.max(0,Math.min(pathTab.length-1,Math.round(-z)))];}
+function constrain(){
+  const P=S.pos,oz=OC;
+  if(S.dive){P.x=Math.max(-100,Math.min(100,P.x));P.z=Math.max(oz.z1+4,Math.min(oz.z0-4,P.z));return;}
+  P.x=Math.max(-125,Math.min(125,P.x));P.z=Math.max(-(N+2)*30+12,Math.min(50,P.z));
+  if(P.z<oz.z0&&P.z>oz.z1){if(!ANIMALS.some(a=>a.island&&Math.hypot(P.x-a.pos.x,P.z-a.pos.z)<5.3)){const px=pathX(P.z);P.x=Math.max(px-1.3,Math.min(px+1.3,P.x));}}
+  ANIMALS.forEach(a=>{if(a.water)return;const r=a.pond?3.2:a.roam?a.roam.ext+.6:a.v*.3+1.3,dx=P.x-a.pos.x,dz=P.z-a.pos.z,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){P.x=a.pos.x+dx/d*r;P.z=a.pos.z+dz/d*r;}});
+}
+const guided=()=>!!(S.dest&&S.dest.animal!=null);
+
+/* ---------------------------------------------------------------- frame loop */
+let zyAng=Math.PI/2;const look=[0,1.4,-6],tmpSky=[0,0,0];
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,P=S.pos;S.now=t;
+  let moving=false;
+  const kx=(keys.right?1:0)-(keys.left?1:0),kz=(keys.up?1:0)-(keys.down?1:0),kv=S.dive?(keys.rise?1:0)-(keys.sink?1:0):0;
+  if(S.started&&(kx||kz||kv)&&!guided()){
+    if(kv)S.py=Math.max(-12.8,Math.min(-1.2,S.py+kv*4*dt));
+    if(kx){const an=kx*2.2*dt,c=Math.cos(an),s=Math.sin(an),hx=S.hx*c-S.hz*s,hz=S.hx*s+S.hz*c;S.hx=hx;S.hz=hz;}
+    if(kz){P.x+=S.hx*kz*7*dt;P.z+=S.hz*kz*7*dt;constrain();}
+    if(S.bird||S.done){S.bird=null;S.done=false;}
+    S.dest=null;moving=true;wasKeys=true;
+  }else if(S.dest){
+    const D=S.dest,dx=D.x-P.x,dz=D.z-P.z,dy=(S.dive&&D.y!=null)?D.y-S.py:0,dist=Math.hypot(dx,dz,dy),step=Math.min(dist,D.speed*dt),ox=P.x,oz=P.z,oy=S.py;
+    if(dist>.01){P.x+=dx/dist*step;P.z+=dz/dist*step;S.py+=dy/dist*step;const hl=Math.hypot(dx,dz);if(hl>.05){S.hx=dx/hl;S.hz=dz/hl;}}
+    if(D.animal==null)constrain();
+    moving=true;
+    if(dist<.2||Math.hypot(P.x-ox,P.z-oz,S.py-oy)<step*.25){S.dest=null;moving=false;if(D.animal!=null)arrive(D);else autoFocus();}
+  }else if(wasKeys){wasKeys=false;autoFocus();}
+  if(moving){const k=Math.exp(-dt*1.2);S.yaw*=k;S.pitch*=k;}
+
+  const ozn=OC,lift=Math.max(0,Math.min(1,(ozn.z0-P.z)/1.2))*Math.max(0,Math.min(1,(P.z-ozn.z1)/1.2))*.2;
+  if(!S.dive)S.py+=(lift-S.py)*Math.min(1,dt*5);
+  const p={x:P.x,y:S.py,z:P.z},dir={x:S.hx,z:S.hz};
+  const a=(!moving&&S.i>=0&&!S.bird)?ANIMALS[S.i]:null,bd=S.bird?(S.bird.sea?S.bird.at():S.bird.lead.position):null;
+  const fx=bd?bd.x-p.x:a?a.pos.x-p.x:dir.x,fz=bd?bd.z-p.z:a?a.pos.z-p.z:dir.z;
+  let da=Math.atan2(-fz,fx)-zyAng;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;zyAng+=da*Math.min(1,dt*6);
+  const u=zy.userData;zy.rotation.y=zyAng;zy.position.set(p.x,p.y,p.z);u.shadow.position.set(p.x,p.y+.07,p.z);
+  zy.rotation.z+=((S.dive?-1.15:0)-zy.rotation.z)*Math.min(1,dt*4);
+  if(S.dive){const ph=t*(moving?9:4);u.legs[0].rotation.z=Math.sin(ph)*.45;u.legs[1].rotation.z=-Math.sin(ph)*.45;u.arms[0].rotation.z=2.8+Math.sin(ph*.5)*.25;u.arms[1].rotation.z=2.8-Math.sin(ph*.5)*.25;u.head.rotation.x=0;u.head.rotation.z=.7;zy.position.y+=Math.sin(t*1.5)*.08;if(a&&t<S.danceTo){const bt=t*Music.bpm()/60*Math.PI;zy.rotation.y=zyAng+Math.sin(bt*.5)*.5;zy.position.y+=Math.abs(Math.sin(bt))*.2;}}
+  else if(moving){const ph=t*9;u.legs[0].rotation.z=Math.sin(ph)*.7;u.legs[1].rotation.z=-Math.sin(ph)*.7;u.arms[0].rotation.z=-Math.sin(ph)*.6;u.arms[1].rotation.z=Math.sin(ph)*.6;zy.position.y+=Math.abs(Math.sin(ph))*.07;u.head.rotation.x=0;u.head.rotation.z=0;}
+  else if(a&&t<S.danceTo){const bt=t*Music.bpm()/60*Math.PI,q=Math.sin(bt);u.arms[0].rotation.z=2.6+q*.45;u.arms[1].rotation.z=2.6-q*.45;u.legs[0].rotation.z=q*.3;u.legs[1].rotation.z=-q*.3;zy.position.y+=Math.abs(q)*.2;zy.rotation.y=zyAng+Math.sin(bt*.5)*.55;u.head.rotation.x=0;u.head.rotation.z=Math.sin(bt*.5)*.15;}
+  else{u.legs[0].rotation.z=u.legs[1].rotation.z=0;const wave=(a||bd)&&t-S.arr<3.5;u.arms[0].rotation.z=wave?2.5+Math.sin(t*8)*.35:Math.sin(t*1.5)*.06;u.arms[1].rotation.z=-Math.sin(t*1.5)*.06;u.head.rotation.x=Math.sin(t*1.2)*.06;u.head.rotation.z=bd?.35:0;}
+  zy.visible=!S.eyes;u.shadow.visible=!S.eyes&&!S.dive&&S.py>-.5;
+
+  const dn=!!a&&t<S.danceTo,beat=t*Music.bpm()/60*Math.PI;
+  ANIMALS.forEach(b=>{if(Math.abs(b.pos.z-P.z)>110)return;const ud=b.g.userData;if(ud.anim)ud.anim(t+b.i);
+    if(b===a&&dn){const still=STILLS[b.id];b.holder.position.y=(b.uy||0)+(still?0:Math.abs(Math.sin(beat))*(.22+b.v*.05));b.holder.rotation.z=Math.sin(beat*.5)*(still?.035:.1);b.dn=1;}
+    else if(b.dn){b.dn=0;b.holder.position.y=b.uy||0;b.holder.rotation.z=0;}
+    if(b.roam){const U=t*b.roam.w+b.i*1.7,A=U-.75*Math.sin(U),sp=1-.75*Math.cos(U),R=b.roam.R,x=Math.cos(A)*R,z=Math.sin(A)*R*1.6;
+      b.g.position.x=x;b.g.position.z=z;b.g.rotation.y=Math.atan2(-1.6*Math.cos(A),-Math.sin(A));if(ud.gait)ud.gait(A*b.roam.k,Math.min(1,sp*.75));
+      if(b.shadow){const h=b.holder.rotation.y,sc=b.s||1;b.shadow.position.x=b.pos.x+(x*Math.cos(h)+z*Math.sin(h))*sc;b.shadow.position.z=b.pos.z+(-x*Math.sin(h)+z*Math.cos(h))*sc;}}});
+  BIRDS.forEach(b=>b.flock.forEach((g,m)=>{const an=t*b.sp+g.userData.ph,R=b.R*(m?.75:1);
+    g.position.set(b.cx+Math.cos(an)*R,b.h+m*1.3+Math.sin(an*2+m)*1.1,b.cz+Math.sin(an)*R*.8);g.rotation.y=-(an+Math.PI/2);
+    const f=Math.sin(t*b.flap+m)*.6;g.userData.wings.forEach(w=>w.rotation.x=-w.userData.d*f);}));
+  marker.visible=!!(S.dest&&S.dest.animal==null&&!S.dive);
+  if(marker.visible){const sc=1+Math.sin(t*6)*.15;marker.scale.set(sc,sc,1);marker.position.set(S.dest.x,(S.dest.z<ozn.z0&&S.dest.z>ozn.z1?.2:0)+.14,S.dest.z);}
+
+  /* camera */
+  let cx,cy,cz,lx,ly,lz;
+  if(bd){const dx=bd.x-p.x,dz=bd.z-p.z,dl=Math.hypot(dx,dz)||1;lx=bd.x;ly=bd.y;lz=bd.z;
+    if(S.eyes){cx=p.x;cy=p.y+(S.dive?.3:1.6);cz=p.z;}else{cx=p.x-dx/dl*6;cy=p.y+(S.dive?1.2:2.3);cz=p.z-dz/dl*6;
+      const ox=cx-lx,oz2=cz-lz,c=Math.cos(S.yaw),s=Math.sin(S.yaw);cx=lx+ox*c-oz2*s;cz=lz+ox*s+oz2*c;cy+=S.pitch*8;}}
+  else if(S.eyes){cx=p.x+dir.x*.2;cy=p.y+(S.dive?.3:1.6);cz=p.z+dir.z*.2;
+    if(a){lx=a.pos.x;ly=a.uw?a.uy+.2:a.v*.5+.3;lz=a.pos.z;}else{lx=p.x+dir.x*10;ly=p.y+(S.dive?.2:1.5);lz=p.z+dir.z*10;}
+    const ox=lx-cx,oz2=lz-cz,c=Math.cos(S.yaw),s=Math.sin(S.yaw);lx=cx+ox*c-oz2*s;lz=cz+ox*s+oz2*c;ly+=S.pitch*8;}
+  else{
+    if(a){let nx=a.pos.x-p.x,nz=a.pos.z-p.z;const d=Math.hypot(nx,nz)||1;nx/=d;nz/=d;let qx=-nz,qz=nx;if(qz<0){qx=-qx;qz=-qz;}
+      const back=4.5+a.v*.9;lx=p.x+nx*d*.62;ly=a.uw?a.uy+.2:a.v*.45+.6;lz=p.z+nz*d*.62;cx=p.x-nx*back+qx*2.5;cy=a.uw?a.uy+1.4+a.v*.25:2.6+a.v*.35;cz=p.z-nz*back+qz*2.5;}
+    else if(S.dive){cx=p.x-dir.x*6;cy=p.y+1.7;cz=p.z-dir.z*6;lx=p.x+dir.x*5;ly=p.y+.2;lz=p.z+dir.z*5;}
+    else{cx=p.x-dir.x*7.5;cy=p.y+3.6;cz=p.z-dir.z*7.5;lx=p.x+dir.x*5;ly=p.y+1.4;lz=p.z+dir.z*5;}
+    const ox=cx-lx,oz2=cz-lz,c=Math.cos(S.yaw),s=Math.sin(S.yaw);cx=lx+ox*c-oz2*s;cz=lz+ox*s+oz2*c;cy=S.dive?Math.max(-13.4,Math.min(-.8,cy+S.pitch*8)):Math.max(.8,cy+S.pitch*8);}
+  if(S.dive&&S.py<-1.5)cy=Math.max(-13.5,Math.min(-.7,cy));
+  const f=1-Math.exp(-dt*(S.eyes?8:3));
+  camera.position.x+=(cx-camera.position.x)*f;camera.position.y+=(cy-camera.position.y)*f;camera.position.z+=(cz-camera.position.z)*f;
+  look[0]+=(lx-look[0])*f;look[1]+=(ly-look[1])*f;look[2]+=(lz-look[2])*f;camera.lookAt(look[0],look[1],look[2]);
+
+  /* sky follows the zone */
+  const zn=ZONES.find(z=>P.z>z.z1)||ZONES[ZONES.length-1];
+  const under=camera.position.y<-.45,sky=under?0x1b7fae:zn.sky;
+  tmpSky[0]=(sky>>16&255)/255;tmpSky[1]=(sky>>8&255)/255;tmpSky[2]=(sky&255)/255;
+  if(under!==frame.under){frame.under=under;scene.background.setHex(sky);scene.fog.near=under?3:45;scene.fog.far=under?85:190;}
+  if(zn.id==="ocean"||S.dive){SEA.forEach(o=>{if(o.upd)o.upd(t);});
+    shoal.forEach(f=>{const o=f.userData.o,a=t*.35+o[3];f.position.set(o[0]+Math.cos(a)*o[4],o[1]+Math.sin(a*1.7)*.6,o[2]+Math.sin(a)*o[4]*.6);f.rotation.y=-(a+Math.PI/2);});
+    bubbles.forEach((b,k)=>{b.visible=under;if(under){const o=b.userData.o,f=(t*.25+o[1])%1;b.position.set(p.x+o[0],Math.min(-.5,p.y-4+f*10),p.z+o[2]);}});}
+  const dk=zn.id+S.dive;if(dk!==frame.dk){frame.dk=dk;const bd2=$("#bDive");bd2.hidden=!(zn.id==="ocean"||S.dive);bd2.textContent=S.dive?"⬆️ Back up":"🤿 Dive in";}
+  const bg=scene.background;bg.r+=(tmpSky[0]-bg.r)*dt*1.5;bg.g+=(tmpSky[1]-bg.g)*dt*1.5;bg.b+=(tmpSky[2]-bg.b)*dt*1.5;scene.fog.color.copy(bg);
+  if(zn.name!==frame.zn){frame.zn=zn.name;$("#zonechip").textContent=zn.name;}
+  if(water)water.position.y=-.4+Math.sin(t)*.05;
+  sun.position.set(camera.position.x-70,80,camera.position.z-170);
+  renderer.render(scene,camera);
+}
+function resize(){const st=$("#stage"),w=st.clientWidth||1,h=st.clientHeight||1;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?72:58;camera.updateProjectionMatrix();}
+
+/* ---------------------------------------------------------------- story flow */
+function nearest(){let best=0,bd=1e9;ANIMALS.forEach(a=>{const d=Math.hypot(a.stop.x-S.pos.x,a.stop.z-S.pos.z);if(d<bd){bd=d;best=a.i;}});return best;}
+function goTo(j){ if(guided())return; const a=ANIMALS[j];
+  if(S.dive&&!a.uw){S.dive=false;S.pos.x=pathX(S.pos.z);}
+  const sw=!!(S.dive&&a.uw),tg=sw?a.view:a.stop,d=Math.hypot(tg.x-S.pos.x,tg.z-S.pos.z);
+  S.done=false;S.bird=null;S.target=j;
+  if(d<.4&&(!a.uw||sw)){S.dest=null;focusAnimal(j);return;}
+  S.dest={x:tg.x,z:tg.z,y:sw?a.view.y:null,animal:j,speed:Math.max(6,d/3.6),uw:sw};S.yaw=0;S.pitch=0;render();
+  Voice.say("Let's go and find the "+a.name+"!"); }
+/* sea animals live under water: walk to their sign on the boardwalk, then jump in and swim down */
+function arrive(D){const a=ANIMALS[D.animal];
+  if(a.uw&&!D.uw){S.dive=true;S.py=Math.min(S.py,.2);S.dest={x:a.view.x,z:a.view.z,y:a.view.y,animal:a.i,speed:6,uw:true};Music.animal("shark");return;}
+  focusAnimal(D.animal,true);}
+function focusAnimal(j,force){ if(S.i===j&&!force){render();return;}
+  S.i=j;S.pg=0;S.arr=S.now;const a=ANIMALS[j];Music.set(a);render();
+  const w=Music.animal(a.id,a.root,true);S.danceTo=S.now+w+12;setTimeout(()=>{if(S.i===j&&S.pg===0&&!S.bird&&!guided()&&!S.done)Voice.say([song(a),{t:pageText()}]);},w*1000+200); }
+const song=a=>({t:a.poem.join(" "),p:a.vp,r:.88});
+function autoFocus(){ if(S.bird||S.dive){if(S.dive)render();return;} let best=-1,bd=7;
+  ANIMALS.forEach(a=>{if(a.uw)return;const d=Math.min(Math.hypot(a.stop.x-S.pos.x,a.stop.z-S.pos.z),Math.hypot(a.pos.x-S.pos.x,a.pos.z-S.pos.z)-a.d);if(d<bd){bd=d;best=a.i;}});
+  if(best>=0)focusAnimal(best);else{S.i=-1;render();} }
+function selectBird(k){const b=ALLF[k];if(guided())return;
+  if(b.sea){S.i=-1;if(!S.dive){if(!inOcean()){Voice.say("The sea is in Ocean Bay. Let's walk there first!");goTo(byId("dolphin").i);return;}S.dive=true;S.i=-1;S.py=Math.min(S.py,.2);}
+    const L=b.at();let vx=S.pos.x-L.x,vz=S.pos.z-L.z;const vl=Math.hypot(vx,vz)||1,far=b.id==="wreck"?11:b.still?6:4.5;
+    S.bird=b;S.dest={x:L.x+vx/vl*far,z:L.z+vz/vl*far,y:Math.max(-12.6,Math.min(-1.5,L.y+1.2)),animal:null,speed:7};}
+  else{if(S.dive)surface();S.bird=b;S.dest=null;}
+  S.done=false;S.arr=S.now;spotted.add(b.id);Music.set(b);render();const w=Music.animal(b.sea?"octopus":b.id,b.root,true);setTimeout(()=>{if(S.bird===b)readPage();},w*1000+200);}
+function pageText(){ if(S.done)return "You did it! You walked the whole safari with Baby ZooYan and won "+stars.size+" stars. Well done, explorer!";
+  if(S.bird){const b=S.bird;return b.hello+" "+b.history+" "+b.powers.join(" ");}
+  if(S.i<0||guided())return ""; const a=ANIMALS[S.i];
+  if(S.pg===0)return a.hello+" "+a.history;
+  if(S.pg===1)return "The "+a.name+"'s super powers. One. "+a.powers[0]+" Two. "+a.powers[1]+" Three. "+a.powers[2];
+  return "Quiz time! "+a.quiz.q+" Is it: "+a.quiz.opts.join(", or ")+"?"; }
+function readPage(){Voice.say(pageText());}
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function render(){
+  const el=$("#page"),back=$("#bBack"),next=$("#bNext"),read=$("#bRead");let h="";
+  $("#stars").textContent="★ "+stars.size+" / "+N;const nb=BIRDS.filter(b=>spotted.has(b.id)).length,ns=SEA.filter(b=>spotted.has(b.id)).length;$("#feathers").textContent="🪶 "+nb+" / "+BIRDS.length;$("#fishes").textContent="🐠 "+ns+" / "+SEA.length;
+  if(S.done){
+    h='<span class="zone">The end</span><h2>You finished the safari!</h2><p class="say"><small>ZooYan says</small>We met all '+N+' animals. Thank you for walking with me!</p><p>You won <strong>'+stars.size+' of '+N+'</strong> stars and spotted <strong>'+nb+' of '+BIRDS.length+'</strong> flying birds and <strong>'+ns+' of '+SEA.length+'</strong> sea friends. Tap the ground to keep exploring, or walk the trail from the start.</p>';
+    back.hidden=true;read.hidden=false;next.textContent="Walk again ▶";$("#pageno").textContent="";
+  }else if(S.bird){const b=S.bird;
+    h='<span class="zone">'+(b.kind||"Flying bird")+' · '+b.place+'</span><h2><span class="emo">'+b.emoji+'</span>'+esc(b.name)+'</h2>'+(b.sea?"":'<button class="btn snd" data-snd="1">🔈 Hear the '+esc(b.name.toLowerCase())+'</button>')+'<p class="say"><small>ZooYan says</small>'+esc(b.hello)+'</p><p>'+esc(b.history)+'</p><ol class="powers">'+b.powers.map(p=>'<li><span>'+esc(p)+'</span></li>').join("")+'</ol>';
+    back.hidden=true;read.hidden=false;next.textContent=b.sea?"Find the next sea friend ▶":"Keep exploring ▶";$("#pageno").textContent=b.sea?"Sea friend "+ns+" of "+SEA.length:"Bird "+nb+" of "+BIRDS.length;
+  }else if(S.dive&&S.i<0&&!guided()){
+    h='<span class="zone">Under the sea · Ocean Bay</span><h2>Swimming with ZooYan</h2><p class="say"><small>ZooYan says</small>Blub blub! Look at all the sea life!</p><p>Tap where you want to swim, and drag to turn and look around. Tap a sea friend or a big sea animal to learn about it. Keys: arrows to swim, E and Q to go up and down.</p><p class="found">'+SEA.map(o=>'<span class="'+(spotted.has(o.id)?"got":"")+'">'+o.emoji+" "+esc(o.name)+'</span>').join("")+'</p>';
+    back.hidden=true;read.hidden=true;next.textContent=ns<SEA.length?"Find the next sea friend ▶":"Back to the boardwalk ▶";$("#pageno").textContent=ns+" of "+SEA.length+" found";
+  }else if(guided()){
+    const a=ANIMALS[S.target];
+    h='<span class="zone">On the trail · '+a.zone.name+'</span><h2>Next stop: '+esc(a.name)+'</h2><p class="say"><small>ZooYan says</small>Let\'s go and find the '+esc(a.name.toLowerCase())+'!</p><p>Drag the picture to look around while ZooYan walks.</p>';
+    back.hidden=true;read.hidden=true;next.textContent="Walking…";$("#pageno").textContent="Stop "+(S.target+1)+" of "+N;
+  }else if(S.i<0){
+    h='<span class="zone">Free walk</span><h2>Exploring the zoo</h2><p class="say"><small>ZooYan says</small>Where shall we go?</p><ol class="powers"><li><span>Tap the ground and ZooYan walks there. The arrow keys work too.</span></li><li><span>Tap an animal to walk over and meet it.</span></li><li><span>Tap a flying bird to learn about it.</span></li></ol>';
+    back.hidden=true;read.hidden=true;next.textContent="Walk to the "+ANIMALS[nearest()].name+" ▶";$("#pageno").textContent="";
+  }else{
+    const a=ANIMALS[S.i];
+    h='<span class="zone">'+a.zone.name+' · Stop '+(S.i+1)+' of '+N+'</span><h2><span class="emo">'+a.emoji+'</span>'+esc(a.name)+'</h2><button class="btn snd" data-snd="1">🔈 Hear the '+esc(a.name)+'</button><div class="tabs">'+
+      ["Story","Super powers","Quiz"].map((n,k)=>'<button class="tab" data-pg="'+k+'" aria-current="'+(S.pg===k)+'">'+n+'</button>').join("")+'</div>';
+    if(S.pg===0)h+='<div class="song"><small>🎵 The '+esc(a.name.toLowerCase())+"'s song</small>"+a.poem.map(esc).join("<br>")+'<br><button class="btn" data-sing="1">🎵 Sing and dance again</button></div><p class="say"><small>ZooYan says</small>'+esc(a.hello)+'</p><p>'+esc(a.history)+'</p>';
+    else if(S.pg===1)h+='<ol class="powers">'+a.powers.map(p=>'<li><span>'+esc(p)+'</span></li>').join("")+'</ol>';
+    else{const done=stars.has(a.id),w=wrong[a.id]||[];
+      h+='<p class="q">'+esc(a.quiz.q)+'</p><div class="opts">'+a.quiz.opts.map((o,k)=>'<button class="opt'+(done&&k===a.quiz.a?" right":"")+(w.includes(k)?" wrong":"")+'" data-opt="'+k+'"'+(done||w.includes(k)?" disabled":"")+'>'+esc(o)+'</button>').join("")+
+        '</div><p class="fb" id="fb">'+(done?"★ Yes! "+esc(a.quiz.why):w.length?"Not quite. Try another one!":"")+'</p>';}
+    back.hidden=S.pg===0;read.hidden=false;
+    next.textContent=S.pg<2?"Next page ▶":(S.i<N-1?"Walk on to the "+ANIMALS[S.i+1].name+" ▶":"Finish the safari ▶");
+    $("#pageno").textContent="Page "+(S.i*3+S.pg+1)+" of "+N*3;
+  }
+  next.disabled=guided();el.innerHTML=h;el.scrollTop=0;
+  document.querySelectorAll(".mbtn").forEach(b=>b.classList.toggle("done",stars.has(b.dataset.id)));
+}
+function next(){ if(guided()||!S.started)return;
+  if(S.dive&&(S.i<0||S.bird)){Voice.stop();if(SEA.some(o=>!spotted.has(o.id))||S.bird&&false)nextSea();else{if(S.bird){S.bird=null;render();}else surface();}return;}
+  if(S.bird){S.bird=null;Voice.stop();autoFocus();return;}
+  if(S.done){goTo(0);return;}
+  if(S.i<0){goTo(nearest());return;}
+  if(S.pg<2){S.pg++;render();readPage();return;}
+  if(S.i<N-1)goTo(S.i+1);else finish(); }
+function finish(){S.done=true;render();readPage();Music.chime();
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)for(let k=0;k<36;k++){const d=document.createElement("div");d.className="confetti";d.textContent=["⭐","🎉","🦁","🐘","🐬","🦒","🐧"][k%7];d.style.left=Math.random()*100+"vw";d.style.animationDuration=2.5+Math.random()*2.5+"s";d.style.animationDelay=Math.random()*1.2+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),6500);} }
+function answer(k){const a=ANIMALS[S.i];if(stars.has(a.id))return;
+  if(k===a.quiz.a){stars.add(a.id);Music.chime();render();Voice.say("Yes! "+a.quiz.why+" You win a star!");}
+  else{(wrong[a.id]=wrong[a.id]||[]).push(k);Music.buzz();render();Voice.say("Not quite. Try another one!");} }
+
+/* ---------------------------------------------------------------- natural habitats: props around each animal, ground patches, far hills */
+const PAL={savanna:{rk:0x9a8f7a,gr:0xc2a548,g2:0xd9bb5a,hill:0xc9b060,pt:[0xcfb65e,0xe6d27c,0xb9a652]},jungle:{rk:0x6f7a6a,gr:0x3fa655,g2:0x2f8a45,hill:0x2f7a42,pt:[0x378546,0x4a9c58,0x2f7a3f]},
+  outback:{rk:0xa8552a,gr:0xd9c27a,g2:0xc9a85a,hill:0xb5562e,pt:[0xbf6634,0xd58045,0xb85c30]},birds:{rk:0x8a8f86,gr:0x6fae5a,g2:0x5c9a4c,hill:0x5fa060,pt:[0x79b862,0x93cf7c,0x6fae5a]},
+  polar:{rk:0xcfe6f7,gr:0xffffff,g2:0xe6f1fa,hill:0xe1eef8,pt:[0xe6f0f8,0xffffff,0xd9e8f3]},ocean:{rk:0x7d8791,gr:0x3fa655,g2:0x3fa655,hill:0x7d8791,pt:[]},dino:{rk:0x8a7f72,gr:0x4fa04a,g2:0x3f8f3a,hill:0x587a40,pt:[0x64904a,0x7aa858,0x5a8442]}};
+function prop(g,ty,x,z,s,P){s=s||1;const q=grp(g,x,0,z);q.scale.set(s,s,s);q.rotation.y=(x*7.3+z*3.1)%6.28;
+  const leaves=(c,y,n,l)=>{for(let i=0;i<n;i++){const a=i*6.283/n,b=ball(q,c,l,.07,l*.22,Math.cos(a)*l*.8,y,Math.sin(a)*l*.8);b.rotation.y=-a;b.rotation.z=-.35;}};
+  if(ty==="rk"){ball(q,P.rk,1,.7,.9,0,.3,0);ball(q,P.rk,.6,.45,.6,.8,.15,.4);}
+  else if(ty==="gr")for(let i=0;i<7;i++)cone(q,i%2?P.gr:P.g2,.09,.7+(i%3)*.25,Math.cos(i*2.4)*.35,.4,Math.sin(i*2.4)*.35).rotation.z=Math.cos(i)*.2;
+  else if(ty==="ac"){tube(q,0x7a5a3a,.18,4,0,2,0);tube(q,0x7a5a3a,.1,1.6,.6,4,.2).rotation.z=-.7;ball(q,0x8a9a3a,2.6,.45,2.6,0,4.4,0);ball(q,0x7a8c34,1.5,.35,1.5,1.2,4.9,.4);}
+  else if(ty==="pa"){tube(q,0x8a6a44,.16,4,0,2,0).rotation.z=.08;leaves(0x3fa655,4,7,1.4);}
+  else if(ty==="bb")for(let i=0;i<6;i++){const bx=Math.cos(i*2.4)*.5,bz=Math.sin(i*2.4)*.5,h=3.5+(i%3)*.8;tube(q,0x6fae4a,.06,h,bx,h/2,bz);ball(q,0x4f9a3a,.45,.05,.12,bx+.3,h*.8,bz).rotation.z=.4;ball(q,0x4f9a3a,.45,.05,.12,bx-.3,h*.6,bz).rotation.z=-.4;}
+  else if(ty==="fn")leaves(P.gr===0xffffff?0x4fa04a:0x3f9a4a,.3,7,.8);
+  else if(ty==="rd"){for(let i=0;i<6;i++)tube(q,0x6fae5a,.03,1.5,Math.cos(i*2.4)*.3,.75,Math.sin(i*2.4)*.3);ball(q,0x7a5a3a,.06,.2,.06,0,1.6,0);ball(q,0x7a5a3a,.06,.2,.06,.25,1.5,.1);}
+  else if(ty==="ly"){ball(q,0x4fa655,.5,.02,.5,0,.07,0);ball(q,0xf5a0c8,.12,.08,.12,.1,.14,0);}
+  else if(ty==="lg"){tube(q,0x6b4a2f,.3,2.6,0,.3,0).rotation.z=Math.PI/2;ball(q,0x4f8f3a,.3,.08,.25,.3,.6,0);}
+  else if(ty==="ic"){box(q,0xcfe6f7,1.6,1.1,1.4,0,.5,0).rotation.z=.12;cone(q,0xbfe0f7,.6,1.6,1,.8,.6);}
+  else if(ty==="sn"){ball(q,0xffffff,1.6,.6,1.4,0,0,0);}
+  else if(ty==="pd"){ball(q,0x4aa3d6,2.6,.03,2.2,0,.05,0);}
+  else if(ty==="md"){ball(q,0x6a4f38,2.2,.03,1.8,0,.05,0);}
+  else if(ty==="tr"){tube(q,0x5e4630,.35,5,0,2.5,0);ball(q,0x2f7a3f,2.4,1.6,2.4,0,5.6,0);ball(q,0x3c9450,1.5,1.1,1.5,1.2,6.4,.5);for(let i=0;i<4;i++)tube(q,0x4a7a3a,.025,2.2+i*.4,Math.cos(i*1.7)*1.6,4.4-i*.2,Math.sin(i*1.7)*1.6);}
+  else if(ty==="pn"){tube(q,0x6b4a2f,.18,1,0,.5,0);cone(q,0x2f7d57,1.3,3,0,2.5,0);cone(q,0x3a9468,1,2.2,0,3.9,0);}
+  else if(ty==="gm"){tube(q,0xe8e2d6,.15,4,0,2,0).rotation.z=.1;ball(q,0x8aa07a,1.3,.8,1.3,-.2,4.3,0);ball(q,0x7c946e,.9,.6,.9,.8,3.7,.3);}
+  else if(ty==="fl"){ball(q,0x4f9a4a,.7,.5,.7,0,.35,0);for(let i=0;i<6;i++)ball(q,[0xff5a7a,0xffc93c,0xffffff,0xc79bff][i%4],.1,.1,.1,Math.cos(i*2.4)*.5,.6+(i%2)*.2,Math.sin(i*2.4)*.5);}
+  else if(ty==="tm"){cone(q,0xb5683a,.7,2.4,0,1.2,0);cone(q,0xa85c32,.4,1.3,.6,.65,.2);}
+  else if(ty==="ns"){ball(q,0x8a6a3a,.8,.15,.8,0,.1,0);[[0,0],[.3,.2],[-.25,.25]].forEach(e=>ball(q,0xf7f2e2,.16,.22,.16,e[0],.3,e[1]));}
+  else if(ty==="cy"){tube(q,0x6b5a3a,.35,1.6,0,.8,0);leaves(0x3f8f3a,1.7,8,1.4);}
+  else if(ty==="dt"){tube(q,0x8a7a66,.14,3,0,1.5,0);tube(q,0x8a7a66,.07,1.4,.4,2.6,0).rotation.z=-.9;tube(q,0x8a7a66,.06,1.1,-.35,2.2,.1).rotation.z=.8;}
+  else if(ty==="cr"){ball(q,P.rk,1.8,1.6,1.6,0,1,0);ball(q,P.rk,1.2,1.2,1.2,1.2,2.4,.3);ball(q,P.rk,1.3,.9,1.3,-1.4,.5,.6);if(P.gr===0xffffff)ball(q,0xffffff,1,.2,1,1.2,3.5,.3);}
+}
+/* props are listed as [kind, away-from-trail, along-trail, size] */
+const HABS={
+  lion:[["cr",5,0,1],["rk",2.5,3,1.3],["gr",1,-3],["gr",3,4],["ac",8,-4],["gr",-1,3.5]],elephant:[["pd",2,6,1.5],["ac",8,0,1.2],["gr",4,-4],["gr",0,-5],["rk",6,5]],
+  giraffe:[["ac",3.5,3.5,1.5],["ac",5,-4,1.3],["gr",1,5],["gr",2,-2]],zebra:[["gr",2,2],["gr",3,-2],["gr",1,-4],["gr",4,3.5],["gr",-1,4],["ac",8,1]],
+  rhino:[["md",3,2,1.3],["rk",5,-3],["gr",2,-4],["dt",6,3]],hippo:[["rd",5,2],["rd",4.5,-3],["rd",-4,4],["ly",2,3],["ly",-2,-3],["ly",3,-1],["gr",6.5,0]],
+  cheetah:[["tm",4,2],["gr",2,-3],["gr",1,4],["dt",6,-3],["gr",4,5]],ostrich:[["ns",2.5,2.5],["gr",3,-2],["gr",1,-4],["ac",8,2]],
+  crocodile:[["pd",5,0,1.7],["rd",8,3],["rd",7,-4],["lg",2,4],["gr",2,-4]],
+  tiger:[["bb",4,3],["fn",2,-3],["fn",1,3],["lg",4,-3],["tr",8,0],["gr",-1,-4]],monkey:[["tr",3.5,2],["lg",1.5,-3],["fn",2.5,-1.5],["fl",4,-4]],
+  panda:[["bb",3,2],["bb",3.5,-2.5],["bb",5,0],["bb",1.5,4],["fn",1,-3.5]],parrot:[["pa",3,2],["fl",2,-3],["fl",4,-1],["fn",1.5,3.5]],
+  leopard:[["tr",4,0,1.1],["rk",2,3.5],["fn",2,-3.5],["lg",5,4]],gorilla:[["fn",2.5,2.5],["fn",2,-3],["fn",4,0],["tr",7,2],["bb",5,-4]],
+  orangutan:[["tr",3.5,-2,1.2],["tr",6,3],["fn",2,3]],mandrill:[["rk",3,2],["fn",2,-3],["fl",4,-2],["tr",7,0]],komodo:[["rk",3,3,1.2],["dt",5,-2],["pa",7,2],["gr",2,-4]],
+  kangaroo:[["rk",4,2,1.5],["rk",5,-3],["gr",2,-3.5],["gr",1.5,4],["gm",8,0]],koala:[["gm",3.5,2.5],["gm",4,-3],["gr",2,4.5]],
+  flamingo:[["rd",5,1.5],["rd",4.5,-2.5],["ly",2.5,2.5],["ly",-2,3],["ly",2,-3.5],["fl",7,0]],owl:[["pn",3.5,2.5],["pn",4.5,-2.5,1.3],["fn",1.5,3.5]],
+  eagle:[["cr",4,-2,1.2],["pn",6,4],["rk",2,4]],peacock:[["fl",3,2],["fl",3.5,-2.5],["fl",1,4],["pn",7,0]],
+  penguin:[["ic",3,2],["sn",3,-3],["pd",-1.5,4.5,.8],["ic",5,-1,.8]],polarbear:[["ic",4,2,1.3],["pd",1,-5.5],["sn",5,-3],["ic",-1,5,.7]],
+  snowleopard:[["cr",5,0,1.2],["rk",2.5,3.5],["sn",2,-4],["pn",8,3]],walrus:[["ic",4,2.5],["pd",1,5.5],["sn",4,-3.5],["ic",5.5,-1,.7]],
+  octopus:[["rk",2.2,1,.7],["rk",-1,2.4,.5]],
+  trex:[["cy",5,4],["rk",4,-4,1.4],["fn",2,5],["fn",1,-5.5],["dt",8,0,1.5]],triceratops:[["ns",3,3],["fn",2.5,-3.5],["cy",6,0],["fn",5,4]],
+  stegosaurus:[["fn",3,3],["fn",3.5,-3],["fn",1.5,-5],["cy",6.5,1]],brachiosaurus:[["tr",6,5,1.6],["tr",7,-5,1.4],["fn",3,6],["cy",9,0]],
+  velociraptor:[["ns",2.5,2],["fn",2,-3],["rk",4,-1],["cy",5,3.5]],ankylosaurus:[["rk",4,3],["fn",3,-3],["fn",1.5,4.5],["cy",7,-1]]
+};
+function buildHabitat(){
+  ANIMALS.forEach(a=>{const L=HABS[a.id];if(!L)return;const P=PAL[a.zone.id],g=grp(scene,a.pos.x,a.uw?-14:0,a.pos.z);g.rotation.y=Math.atan2(-a.n.z,a.n.x);const rr=a.roam?a.roam.ext+1.2:0;L.forEach(q=>{let x=q[1],z=q[2];const d=Math.hypot(x,z)||1,need=rr+(q[0]==='cr'||q[0]==='tr'||q[0]==='ac'?1.8:q[0]==='pd'||q[0]==='md'?2.6:.4);if(a.roam&&d<need){x*=need/d;z*=need/d;}prop(g,q[0],x,z,q[3],P);});});
+  let seed=4242;const r=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const disc=new THREE.CircleGeometry(1,20);
+  ZONES.forEach(z=>{const P=PAL[z.id],len=z.z0-z.z1;if(z.id==="ocean")return;
+    for(let k=0;k<Math.round(len/5);k++){const d=new THREE.Mesh(disc,mat(P.pt[k%3]));d.rotation.x=-Math.PI/2;d.scale.set(4+r()*8,3+r()*6,1);d.rotation.z=r()*3;d.position.set((r()*2-1)*90,.012+k%5*.002,z.z1+r()*len);scene.add(d);}
+    for(let k=0;k<Math.round(len/26);k++)[1,-1].forEach(sd=>{const w=30+r()*30,h=14+r()*22,x=sd*(135+r()*40),zz=z.z1+(k+.5)*len/Math.round(len/26)+(r()-.5)*10;
+      ball(scene,P.hill,w,h,w*.8,x,-2,zz);if(z.id==="polar"||z.id==="dino"&&k%2)ball(scene,z.id==="polar"?0xffffff:0x6a5448,w*.5,h*.35,w*.4,x,h*.72,zz);});
+    for(let k=0;k<Math.round(len/3);k++){const x=(r()*2-1)*70,zz=z.z1+r()*len;if(Math.abs(x-pathX(zz))<3||ANIMALS.some(a=>Math.hypot(a.pos.x-x,a.pos.z-zz)<5))continue;prop(scene,z.id==="polar"?"sn":z.id==="jungle"||z.id==="dino"?"fn":k%4===0&&z.id==="birds"?"fl":"gr",x,zz,.6+r()*.6,P);}
+  });
+}
+/* ---------------------------------------------------------------- under the sea */
+const SEAB={
+  clownfish(){return fish({c:0xf2781e,L:.9,H:.42,W:.2,pat:"bands",pc:0xffffff,dorsal:.16});},
+  angelfish(){return fish({c:0xf7d94a,L:.8,H:.85,W:.14,pat:"zebra",pc:0x2a2a40,dorsal:.45});},
+  tang(){return fish({c:0x1f5fd0,L:.9,H:.55,W:.16,tailC:0xf7d94a,pat:"stripes",pc:0x10183a,dorsal:.18});},
+  puffer(){const g=new THREE.Group(),c=0xd9c98a;ball(g,c,.5,.45,.45,0,0,0);ball(g,0xfaf6e6,.44,.36,.4,.02,-.1,0);
+    const up=new THREE.Vector3(0,1,0);for(let i=0;i<46;i++){const y=1-2*(i+.5)/46,rr=Math.sqrt(1-y*y),a=i*2.4,d=new THREE.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr);if(d.x>.75)continue;const s=cone(g,0xf3ead6,.03,.16,d.x*.5,d.y*.46,d.z*.46);s.quaternion.setFromUnitVectors(up,d);}
+    eye(g,.07,.36,.14,.26);eye(g,.07,.36,.14,-.26);ball(g,0x8a5a3a,.05,.04,.08,.5,-.05,0);
+    ball(g,c,.16,.2,.03,-.55,0,0);[1,-1].forEach(s=>ball(g,c,.12,.03,.14,.05,0,s*.5));
+    g.userData={anim:t=>{const k=1+Math.max(0,Math.sin(t*.8))*.4;g.scale.set(k,k,k);}};return g;},
+  seahorse(){const g=new THREE.Group(),c=0xf2b01e;
+    g.add(skin([[.2,-.72,.02,.02],[.3,-.8,.04,.04],[.38,-.68,.05,.05],[.24,-.55,.06,.06],[.05,-.35,.09,.08],[0,0,.2,.15],[.05,.3,.17,.13],[.03,.55,.11,.1],[.1,.74,.13,.11],[.3,.7,.06,.05],[.5,.66,.04,.04],[.53,.66,.01,.01]],furMat({c,pat:"rough",belly:0xf7dc8a,seed:5}),0,10));
+    ball(g,0xf7dc8a,.03,.16,.12,-.2,.1,0);[0,1,2].forEach(k=>cone(g,c,.03,.1,.02+k*.05,.86-k*.01,0));eye(g,.04,.14,.76,.1);eye(g,.04,.14,.76,-.1);
+    g.scale.set(1.6,1.6,1.6);return g;},
+  squid(){const g=new THREE.Group(),c=0xe2604a,m=furMat({c,pat:"spots",pc:0xb8402e,belly:0xf5c2b0,seed:9});
+    g.add(skin([[-1.35,0,.02,.02],[-1.0,0,.14,.14],[-.4,0,.26,.24],[.2,0,.24,.22],[.45,0,.17,.17],[.7,0,.2,.2],[.92,0,.12,.12]],m,0,12));
+    [1,-1].forEach(s=>{ball(g,c,.3,.03,.22,-.95,0,s*.22);ball(g,0x17110d,.08,.08,.05,.7,.04,s*.19);ball(g,0xffffff,.025,.025,.02,.73,.07,s*.23);});
+    const arms=[];for(let j=0;j<8;j++){const a=j*Math.PI/4,cy=Math.cos(a),p=grp(g,.88,cy*.05,Math.sin(a)*.08);p.add(skin([[0,0,.05,.05],[.5,cy*.1,.04,.04],[1.0,cy*.12,.015,.015]],m,0,6));arms.push(p);}
+    [1,-1].forEach(s=>{const p=grp(g,.88,0,s*.04);p.add(skin([[0,0,.03,.03],[.9,-.05,.02,.02],[1.7,0,.02,.02]],m,0,6));ball(p,c,.14,.04,.06,1.8,0,0);arms.push(p);});
+    g.userData={anim:t=>arms.forEach((p,j)=>{p.rotation.z=Math.sin(t*3+j)*.12;p.rotation.y=Math.sin(t*2.2+j*1.3)*.1;})};return g;},
+  star(c){const g=new THREE.Group(),m=furMat({c:c||0xe8552e,pat:"rough",seed:3});
+    for(let k=0;k<5;k++){const a=skin([[-.05,0,.07,.16],[.3,0,.07,.13],[.6,0,.05,.08],[.85,0,.02,.03]],m,0,8);a.rotation.y=k*Math.PI*2/5;g.add(a);}
+    ball(g,c||0xe8552e,.22,.09,.22,0,.01,0);return g;},
+  ray(){const g=new THREE.Group(),c=0x8a7f6a;
+    g.add(skin([[-.25,0,.02,.25],[.2,0,.09,.75],[.7,0,.14,.95],[1.2,0,.12,.6],[1.5,0,.07,.25],[1.64,0,.02,.05]],furMat({c,pat:"spots",pc:0xb5ab95,belly:0xfaf6ee,edge:.25,hard:1,seed:4}),0,18));
+    g.add(skin([[-.1,0,.05,.05],[-1.2,.02,.03,.03],[-2.3,.06,.01,.01]],smat(c),0,6));eye(g,.05,1.2,.12,.2);eye(g,.05,1.2,.12,-.2);
+    g.userData={anim:t=>{g.rotation.x=Math.sin(t*2)*.12;}};return g;},
+  jelly(c){const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:c||0xf5a0c8,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false});
+    const bell=new THREE.Mesh(G.dome,m);bell.scale.set(.6,.5,.6);g.add(bell);ball(g,0xffffff,.25,.18,.25,0,.12,0).material=m;
+    for(let j=0;j<8;j++){const a=j*Math.PI/4,t=skin([[0,0,.03,.03],[.06,-.6,.025,.025],[-.06,-1.2,.02,.02],[0,-1.75,.01,.01]],m,0,5);t.position.set(Math.cos(a)*.4,0,Math.sin(a)*.4);t.rotation.y=a;g.add(t);}
+    g.userData={bell};return g;},
+  crab(){const g=new THREE.Group(),c=0xd9432e;ball(g,c,.3,.18,.42,0,.3,0);ball(g,0xf2a08a,.26,.1,.38,0,.22,0);
+    [1,-1].forEach(s=>{for(let k=0;k<4;k++)tube(g,c,.035,.5,-.2+k*.13,.18,s*.55).rotation.x=s*1.0;
+      tube(g,c,.05,.35,.3,.3,s*.4).rotation.z=-1.1;ball(g,c,.16,.1,.1,.52,.4,s*.42);ball(g,0xb8301e,.1,.04,.05,.6,.48,s*.42);
+      tube(g,c,.02,.16,.25,.5,s*.15);ball(g,0x17110d,.04,.04,.04,.25,.6,s*.15);});return g;},
+  kelp(h,seed){const p=new THREE.Group(),w=.25+((seed*7)%5)*.05;
+    p.add(skin([[0,0,.07,.06],[w,h*.25,.06,.05],[-w,h*.5,.05,.05],[w*.7,h*.75,.04,.04],[0,h,.02,.02]],smat(seed%2?0x4f7a2a:0x6a8a2e),0,6));
+    for(let k=1;k<7;k++){const y=h*k/7.5,l=ball(p,seed%2?0x5c8a30:0x7a9a36,.55,.05,.14,(k%2?1:-1)*.5+Math.sin(k*1.7)*w*.6,y,0);l.rotation.z=(k%2?1:-1)*.5;}
+    return p;},
+  rock(g,r,x,z){ball(g,0x6d7781,r,r*.7,r*.9,x,r*.3,z);ball(g,0x5c666f,r*.6,r*.5,r*.7,x+r*.7,r*.2,z+r*.3);},
+  coralBit(g,k,x,z){const cs=[0xf28aa0,0xf2922e,0x9a5fd0,0xf2d24a,0xe2553a],c=cs[k%5];
+    if(k%3===0){ball(g,c,.6,.45,.6,x,.3,z);}
+    else if(k%3===1){for(let i=0;i<6;i++){const t=tube(g,c,.07,.9+(i%3)*.3,x+Math.cos(i)*.2,.5,z+Math.sin(i)*.2);t.rotation.z=Math.cos(i*2.1)*.6;t.rotation.x=Math.sin(i*1.7)*.6;}}
+    else{const f=ball(g,c,.7,.8,.05,x,.8,z);f.rotation.y=k;tube(g,c,.06,.4,x,.2,z);}}
+};
+const SEA=[
+ {id:"clownfish",name:"Clownfish",emoji:"🐠",f:.14,off:-14,y:-12.3,
+  hello:"Orange and white stripes! Hello, clownfish!",
+  history:"Clownfish live on warm coral reefs. Each family makes its home inside a sea anemone, a soft animal that looks like a flower.",
+  powers:["The anemone stings other fish, but a slimy coat keeps the clownfish safe.","The clownfish cleans its anemone, and the anemone hides it from danger.","Clownfish talk to each other with little pops and clicks."]},
+ {id:"coral",name:"Coral Reef",emoji:"🪸",f:.14,off:-17,y:-13.2,still:1,
+  hello:"Look at all the colours! This is a coral reef.",
+  history:"Coral looks like rock or plants, but it is made by tiny animals called polyps. A reef takes thousands of years to grow.",
+  powers:["Each tiny polyp builds a hard little cup to live in.","Millions of cups joined together make a whole reef.","About one in four kinds of sea fish makes its home on a coral reef."]},
+ {id:"angelfish",name:"Angelfish",emoji:"🐠",f:.24,off:16,y:-8,
+  hello:"So flat and so pretty! Hello, angelfish!",
+  history:"Angelfish swim around coral reefs in warm seas all over the world.",
+  powers:["Its thin, flat body slips between the corals where big fish cannot follow.","Many angelfish stay with one partner for life.","Young angelfish often look completely different from their parents."]},
+ {id:"starfish",name:"Starfish",emoji:"⭐",f:.3,off:9,y:-13,still:1,
+  hello:"A star under the sea! Hello, starfish!",
+  history:"A starfish is not really a fish. It is a sea star, and its family has lived on the sea floor for hundreds of millions of years.",
+  powers:["If a sea star loses an arm, it can grow a new one.","It has no brain and no blood.","It has a tiny eye at the tip of each arm."]},
+ {id:"tang",name:"Blue Tang",emoji:"🐟",f:.36,off:-20,y:-7,
+  hello:"Bright blue with a yellow tail! Hello, blue tang!",
+  history:"Blue tangs live on coral reefs in warm oceans. They belong to a family called surgeonfish.",
+  powers:["It has a sharp little spine near its tail to keep hunters away.","It nibbles weeds off the coral and keeps the reef clean.","Baby blue tangs are bright yellow."]},
+ {id:"puffer",name:"Pufferfish",emoji:"🐡",f:.42,off:12,y:-9,
+  hello:"Watch it blow up like a balloon! Hello, pufferfish!",
+  history:"Pufferfish live in warm seas around the world. They swim slowly, so they need a clever trick to stay safe.",
+  powers:["When it is scared, it gulps water and puffs up into a spiky ball.","Its spikes make it very hard to swallow.","Some pufferfish dads draw beautiful circles in the sand."]},
+ {id:"kelp",name:"Seaweed Forest",emoji:"🌿",f:.5,off:-15,y:-9,still:1,
+  hello:"An underwater forest! This is giant seaweed, called kelp.",
+  history:"Kelp looks like a plant, but it is a kind of algae. Kelp forests grow along cool coasts and shelter thousands of animals.",
+  powers:["Giant kelp can grow half a metre in one day.","Little balloons full of gas hold it up toward the sunlight.","Fish, crabs and seahorses hide among its leaves."]},
+ {id:"seahorse",name:"Seahorse",emoji:"🐴",f:.5,off:-11.5,y:-10.5,
+  hello:"A tiny horse in the sea! Hello, seahorse!",
+  history:"A seahorse is a fish, even though it swims standing up. Seahorses live among seaweed and sea grass.",
+  powers:["The seahorse dad carries the babies in a pouch on his tummy.","It holds on to seaweed with its curly tail.","Its two eyes can look in different directions at the same time."]},
+ {id:"squid",name:"Squid",emoji:"🦑",f:.58,off:22,y:-6,
+  hello:"Whoosh, it shot backwards! Hello, squid!",
+  history:"Squid have jetted through the oceans for hundreds of millions of years. They are cousins of the octopus.",
+  powers:["A squid has eight arms and two extra-long tentacles.","It squirts water to zoom along like a little rocket.","It hides in a cloud of dark ink. The giant squid has eyes as big as dinner plates."]},
+ {id:"crab",name:"Crab",emoji:"🦀",f:.63,off:-8,y:-13.9,
+  hello:"Click, click! Hello, crab!",
+  history:"Crabs have scuttled along the sea floor since the time of the dinosaurs. There are thousands of kinds.",
+  powers:["A crab walks sideways.","It has ten legs. The two at the front are claws.","When its shell gets too tight, it climbs out and grows a new one."]},
+ {id:"stingray",name:"Stingray",emoji:"🐟",f:.7,off:-18,y:-12.6,
+  hello:"It flies under water! Hello, stingray!",
+  history:"Stingrays are cousins of sharks. Like sharks, they have no bones, only bendy cartilage.",
+  powers:["A stingray flaps its body like wings to glide through the water.","It hides flat under the sand with only its eyes showing.","It finds hidden food by feeling tiny electric signals."]},
+ {id:"jellyfish",name:"Jellyfish",emoji:"🪼",f:.76,off:14,y:-5.5,
+  hello:"They float like umbrellas! Hello, jellyfish!",
+  history:"Jellyfish have drifted in the sea for more than five hundred million years. That is long before the dinosaurs.",
+  powers:["A jellyfish has no brain, no heart and no bones.","Its body is almost all water.","Some jellyfish glow in the dark."]},
+ {id:"algae",name:"Blue-Green Algae",emoji:"🫧",f:.82,off:-12,y:-13.2,still:1,
+  hello:"See the blue-green carpet on the rocks? That is blue-green algae.",
+  history:"Blue-green algae are some of the oldest living things on Earth. They have lived in water for more than three billion years.",
+  powers:["Each one is too tiny to see, but together they make a slimy carpet.","They use sunlight to make their food, like plants do.","Long ago they made the oxygen in the air that we breathe today."]},
+ {id:"wreck",name:"Shipwreck",emoji:"⚓",f:.9,off:22,y:-11.5,still:1,
+  hello:"A broken ship on the sea floor! This is a shipwreck.",
+  history:"Long ago this wooden ship sank in a storm. The oldest shipwrecks ever found are thousands of years old.",
+  powers:["A sunken ship slowly turns into a reef full of sea life.","Fish, crabs and corals move in and make it their home.","Divers study old wrecks to learn how people lived long ago."]}
+];
+let ALLF=[],seabed=null,bubbles=[];const shoal=[];
+const inOcean=()=>S.pos.z<OC.z0-1&&S.pos.z>OC.z1+1;
+function buildSea(){
+  const len=OC.z0-OC.z1,zc=(OC.z0+OC.z1)/2,B=-14;
+  water.material=new THREE.MeshLambertMaterial({color:0x2f8fc4,side:THREE.DoubleSide});
+  seabed=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat(0xd9c79a));seabed.rotation.x=-Math.PI/2;seabed.scale.set(420,len,1);seabed.position.set(0,B,zc);scene.add(seabed);
+  G.dome=new THREE.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI*.5);
+  /* stilts under the boardwalk and rock under each island, so nothing floats when seen from below */
+  for(let t=OC.t0;t<OC.t1;t+=.006){const p=curve.getPoint(t),tn=curve.getTangent(t);[1,-1].forEach(s=>tube(scene,0x6a4a2c,.13,14,p.x-tn.z*s*1.6,-7.2,p.z+tn.x*s*1.6));}
+  ANIMALS.forEach(a=>{if(a.island)cone(scene,0x6d7781,5,14.2,a.pos.x,-7.05,a.pos.z).rotation.x=Math.PI;});
+  /* scattered sea floor */
+  let seed=99;const r=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(let k=0;k<170;k++){const x=(r()*2-1)*95,z=OC.z1+4+r()*(len-8),g=grp(scene,x,B,z),q=r();g.rotation.y=r()*6.28;
+    if(q<.3)SEAB.rock(g,.6+r()*1.6,0,0);
+    else if(q<.55){g.add(SEAB.kelp(3+r()*5,k));if(r()>.5){const s2=SEAB.kelp(2+r()*4,k+1);s2.position.x=.7;g.add(s2);}}
+    else if(q<.8)SEAB.coralBit(g,k,0,0);
+    else if(q<.9){const s=SEAB.star([0xe8552e,0x8a4fc0,0xf2a02e][k%3]);s.position.y=.06;s.scale.set(.6,.6,.6);g.add(s);}
+    else{ball(g,0x1f9a8a,.9+r(),.12,.8+r(),0,.06,0);ball(g,0x2fb5a0,.5,.1,.5,.6,.1,.3);}}
+  const cols=[0xf2c21e,0xe8552e,0x4ab0e0,0xc0c8d0,0xf28aa0,0x7ad06a];
+  for(let sc=0;sc<14;sc++){const cx=(r()*2-1)*45,cz=OC.z1+10+r()*(len-20),cy=-3-r()*8,c=cols[sc%6];
+    for(let i=0;i<7;i++){const f=grp(scene,cx,cy,cz);ball(f,c,.3,.13,.07,0,0,0);cone(f,c,.13,.22,-.36,0,0).rotation.z=-Math.PI/2;f.children[1].scale.z=.03;f.userData.o=[cx,cy,cz,sc+i*.9,3+r()*4];shoal.push(f);}}
+  const at=o=>{const z=OC.z0+(OC.z1-OC.z0)*o.f;return [pathX(z)+o.off,o.y,z];};
+  const school=(o,make,n,R)=>{const g=grp(scene,...at(o)),fs=[];for(let i=0;i<n;i++){const f=make();f.userData.ph=i*6.283/n+i*.3;g.add(f);fs.push(f);}
+    o.upd=t=>fs.forEach((f,i)=>{const a=t*.5+f.userData.ph,rr=R*(.6+.4*((i*37)%10)/10);f.position.set(Math.cos(a)*rr,Math.sin(a*2+i)*.5,Math.sin(a)*rr*.7);f.rotation.y=-(a+Math.PI/2);if(f.userData.tail)f.userData.tail.rotation.y=Math.sin(t*9+i)*.4;if(f.userData.anim)f.userData.anim(t+i);});
+    o.lead=fs[0];o.leadWorld=true;return g;};
+  const M={
+    clownfish(o){const g=school(o,SEAB.clownfish,5,1.8);for(let j=0;j<22;j++){const a=j*.9,rr=.15+(j%4)*.14;const t=tube(g,j%2?0xf5a0c8:0xe87aa8,.05,.7,Math.cos(a)*rr,-1.2,Math.sin(a)*rr);t.rotation.z=Math.cos(a)*.35;t.rotation.x=-Math.sin(a)*.35;}tube(g,0xb85a8a,.4,.3,0,-1.6,0);return g;},
+    coral(o){const g=grp(scene,...at(o));g.position.y=B;for(let k=0;k<14;k++)SEAB.coralBit(g,k,Math.cos(k*2.4)*(.8+k*.28),Math.sin(k*2.4)*(.8+k*.28));SEAB.rock(g,1.6,0,0);return g;},
+    angelfish(o){return school(o,SEAB.angelfish,4,2.4);},
+    tang(o){return school(o,SEAB.tang,6,3);},
+    puffer(o){return school(o,SEAB.puffer,1,2);},
+    starfish(o){const g=grp(scene,...at(o));g.position.y=B;SEAB.rock(g,1.1,0,0);[[0,1.12,0,0xe8552e,.1],[1.9,.12,.9,0x8a4fc0,0],[-1.7,.12,-.9,0xf2a02e,0]].forEach(q=>{const s=SEAB.star(q[3]);s.position.set(q[0],q[1],q[2]);s.rotation.z=q[4];s.scale.set(1.4,1.4,1.4);g.add(s);});return g;},
+    kelp(o){const g=grp(scene,...at(o)),ks=[];g.position.y=B;for(let k=0;k<9;k++){const s=SEAB.kelp(7+(k%4)*1.3,k);s.position.set(Math.cos(k*2.4)*(1+k*.4),0,Math.sin(k*2.4)*(1+k*.4));g.add(s);ks.push(s);}
+      o.upd=t=>ks.forEach((s,k)=>{s.rotation.z=Math.sin(t*.7+k)*.07;s.rotation.x=Math.cos(t*.5+k)*.05;});return g;},
+    seahorse(o){const g=grp(scene,...at(o)),s=SEAB.seahorse();g.add(s);o.upd=t=>{s.position.y=Math.sin(t*1.2)*.3;s.rotation.y=Math.sin(t*.4)*.8;s.rotation.z=Math.sin(t*1.2)*.08;};return g;},
+    squid(o){const g=grp(scene,...at(o)),s=SEAB.squid();g.add(s);o.upd=t=>{const a=t*.35;s.position.set(Math.cos(a)*5,Math.sin(t*.8)*.8,Math.sin(a)*3);s.rotation.y=-(a+Math.PI/2)+Math.PI;s.userData.anim(t);};o.lead=s;o.leadWorld=true;return g;},
+    crab(o){const g=grp(scene,...at(o)),s=SEAB.crab();g.add(s);o.upd=t=>{s.position.z=Math.sin(t*.6)*2.5;s.position.y=Math.abs(Math.sin(t*7))*.04;};o.lead=s;o.leadWorld=true;return g;},
+    stingray(o){const g=grp(scene,...at(o)),s=SEAB.ray();g.add(s);o.upd=t=>{const a=t*.3;s.position.set(Math.cos(a)*6,Math.sin(t*.9)*.3,Math.sin(a)*6);s.rotation.y=-(a+Math.PI/2);s.rotation.x=Math.sin(t*2)*.12;};o.lead=s;o.leadWorld=true;return g;},
+    jellyfish(o){const g=grp(scene,...at(o)),js=[[0,0,0,0xf5a0c8],[2,1,1.2,0xa8c8f5],[-1.6,-.8,-1.4,0xd0a8f5]].map(q=>{const j=SEAB.jelly(q[3]);j.userData.o=q;g.add(j);return j;});
+      o.upd=t=>js.forEach((j,k)=>{const q=j.userData.o,p=Math.sin(t*1.6+k*2);j.position.set(q[0],q[1]+Math.sin(t*.4+k)*1.2,q[2]);j.userData.bell.scale.set(.6-p*.08,.5+p*.08,.6-p*.08);});return g;},
+    algae(o){const g=grp(scene,...at(o)),bs=[];g.position.y=B;SEAB.rock(g,1.8,0,0);SEAB.rock(g,1.2,2,1);
+      [[0,1.25,0,1.3],[.9,.9,.5,.9],[-.8,.8,-.4,.8],[2.1,.82,1,.9],[1,.12,-1.6,1.4],[-1.6,.1,1.2,1.2]].forEach((q,k)=>ball(g,[0x1f9a8a,0x2fb5a0,0x1a7f9a][k%3],q[3],.12,q[3]*.8,q[0],q[1],q[2]));
+      for(let k=0;k<10;k++)bs.push(ball(g,0xffffff,.06,.06,.06,Math.cos(k*2.4)*1.5,1,Math.sin(k*2.4)*1.2));
+      o.upd=t=>bs.forEach((b,k)=>{b.position.y=1+((t*.8+k*.37)%1)*5;});return g;},
+    wreck(o){const g=grp(scene,...at(o)),w=0x5a4030,w2=0x4a5a40;g.position.y=B;g.rotation.y=.6;
+      const half=(x0,n,tiltZ,tiltX)=>{const h=grp(g,x0,.3,0);h.rotation.z=tiltZ;h.rotation.x=tiltX;box(h,w,n*1.1+.6,.4,.5,n*.55,0,0);
+        for(let k=0;k<n;k++)[1,-1].forEach(s=>{const rb=tube(h,w,.1,2.6,k*1.1+.3,1.2,s*1.15);rb.rotation.x=s*.5;});
+        for(let lv=0;lv<3;lv++)[1,-1].forEach(s=>{if((lv+n+(s>0?1:0))%4===0)return;const pl=box(h,lv%2?w2:w,n*1.1*(.75+lv*.1),.42,.1,n*.5,.55+lv*.75,s*(.8+lv*.42));pl.rotation.x=s*.5;});return h;};
+      const bow=half(.6,6,.12,.25);cone(bow,w,1.3,2.6,7.3,1.2,0).rotation.z=-Math.PI/2;half(-7.5,5,-.2,-.35);
+      const mast=tube(g,w,.16,6.5,1.5,2.6,1.8);mast.rotation.x=1.15;mast.rotation.z=.2;tube(g,w,.2,1.6,2.2,1.1,0);
+      const sail=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.8),new THREE.MeshLambertMaterial({color:0xd9d2c0,side:THREE.DoubleSide,transparent:true,opacity:.8}));sail.position.set(1.6,2.4,3.6);sail.rotation.x=1.2;g.add(sail);
+      box(g,0x7a5a30,1,.7,.7,-1.5,.35,2.4);box(g,0x5a3f20,1.05,.25,.75,-1.5,.82,2.2).rotation.x=-.5;for(let k=0;k<6;k++)ball(g,0xf2c21e,.1,.1,.1,-1.8+k*.13,.75+(k%2)*.06,2.4);
+      const an=new THREE.Mesh(G.tor,mat(0x3a3f44));an.scale.set(.5,.5,2);an.position.set(8.5,.5,2);g.add(an);tube(g,0x3a3f44,.06,1.4,8.5,1.2,2);
+      [0,1,2].forEach(k=>tube(g,0x7a5a30,.35,.8,-4+k*.9,.4,-2.6).rotation.z=k?0:1.57);return g;}
+  };
+  SEA.forEach((o,k)=>{o.sea=1;o.kind="Under the sea";o.place="Ocean Bay";o.zone=OC;o.i=N+BIRDS.length+k;o.root=50+(k%5)*2;
+    const g=M[o.id](o),hit=new THREE.Mesh(G.sph,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+    const hr=o.id==="wreck"?5:o.id==="kelp"?3:o.still?2:1.2;
+    if(o.leadWorld){hit.scale.set(hr,hr,hr);o.lead.add(hit);o.lead.userData.bi=BIRDS.length+k;clickables.push(o.lead);o.grp=g;}
+    else{hit.scale.set(hr,hr,hr);hit.position.y=o.id==="kelp"?4:o.id==="wreck"?2:1;g.add(hit);g.userData.bi=BIRDS.length+k;clickables.push(g);o.grp=g;o.lead=g;}
+    o.at=()=>{const L=o.lead.position;return o.leadWorld?{x:o.grp.position.x+L.x,y:o.grp.position.y+L.y,z:o.grp.position.z+L.z}:{x:o.grp.position.x,y:o.y,z:o.grp.position.z};};});
+  ALLF=BIRDS.concat(SEA);
+  const bm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthWrite:false});
+  for(let k=0;k<28;k++){const b=new THREE.Mesh(G.sph,bm),s=.04+(k%4)*.025;b.scale.set(s,s,s);b.userData.o=[Math.cos(k*2.4)*(2+k%7),k*.618%1,Math.sin(k*2.4)*(2+k%5)];b.visible=false;scene.add(b);bubbles.push(b);}
+}
+function dive(){ if(guided()||S.dive||!S.started)return;
+  if(!inOcean()){Voice.say("The sea is in Ocean Bay. Let's walk there first!");goTo(byId("dolphin").i);return;}
+  const sd=S.pos.x>=pathX(S.pos.z)?1:-1;
+  S.dive=true;S.i=-1;S.bird=null;S.done=false;S.py=Math.min(S.py,.2);S.yaw=0;S.pitch=0;
+  S.dest={x:S.pos.x+sd*6,z:S.pos.z,y:-6,animal:null,speed:6};Music.animal("shark");render();
+  Voice.say("Splash! Let's swim under the sea. Tap where you want to swim."); }
+function surface(){ if(!S.dive||guided())return; S.dive=false;S.bird=null;S.dest=null;S.i=-1;S.pos.x=pathX(S.pos.z);Voice.stop();autoFocus(); }
+function nextSea(){ const todo=SEA.filter(o=>!spotted.has(o.id)),list=todo.length?todo:SEA;let best=list[0],bd=1e9;
+  list.forEach(o=>{const p=o.at(),d=Math.hypot(p.x-S.pos.x,p.z-S.pos.z);if(d<bd&&o!==S.bird){bd=d;best=o;}});selectBird(ALLF.indexOf(best)); }
+
+/* spoken commands (the microphone comes from the page's dictation capability, where the viewer's app offers it) */
+const norm=x=>" "+x.toLowerCase().replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim()+" ";
+let WORDS=null;
+function words(){ if(WORDS)return WORDS; WORDS=[];
+  const alias={kelp:["seaweed","kelp","weeds"],algae:["algae"],wreck:["ship","wreck"],coral:["coral","reef"],stingray:["sting ray","ray"],starfish:["star fish","sea star"],clownfish:["clown fish"],puffer:["puffer fish","puffer"],tang:["tang"],trex:["t rex","trex","tyrannosaurus","rex"],komodo:["komodo","dragon"],whale:["whale"],turtle:["turtle"],sealion:["sealion"],tern:["tern"],polarbear:["polarbear"]};
+  ANIMALS.forEach(a=>[a.name].concat(alias[a.id]||[]).forEach(w=>WORDS.push({w:norm(w),f:()=>goTo(a.i)})));
+  ALLF.forEach((b,k)=>[b.name].concat(alias[b.id]||[]).forEach(w=>WORDS.push({w:norm(w),f:()=>selectBird(k)})));
+  WORDS.sort((x,y)=>y.w.length-x.w.length); return WORDS; }
+function turnWalk(an,dist){ if(guided())return; const c=Math.cos(an),s=Math.sin(an),hx=S.hx*c-S.hz*s,hz=S.hx*s+S.hz*c;S.hx=hx;S.hz=hz;
+  const ch=S.bird||S.done;S.bird=null;S.done=false;S.dest={x:S.pos.x+hx*dist,z:S.pos.z+hz*dist,animal:null,speed:7};if(ch)render(); }
+function command(raw){
+  const t=norm(raw),has=w=>t.includes(" "+w+" ");
+  if(!S.started||t.trim()==="")return false;
+  if(Voice.busy&&t.trim().split(" ").length>4)return false;          /* most likely the story voice, not the child */
+  const a=(!guided()&&S.i>=0&&!S.bird&&!S.done)?ANIMALS[S.i]:null;
+  if(a&&S.pg===2&&!stars.has(a.id)){const nums=[["one","1","first"],["two","2","second"],["three","3","third"]];
+    for(let k=0;k<3;k++)if(t.includes(norm(a.quiz.opts[k]))){answer(k);return true;}
+    for(let k=0;k<3;k++)if(nums[k].some(has)){answer(k);return true;}}
+  if(has("stop")){S.dest=null;Voice.stop();return true;}
+  if(has("dive")||has("swim")||has("underwater")||t.includes(" jump in ")){dive();return true;}
+  if(S.dive&&(has("surface")||has("boardwalk")||t.includes(" get out ")||t.includes(" climb out ")||t.includes(" go back up "))){surface();return true;}
+  if(S.dive&&(has("up")||has("down"))){S.bird=null;S.dest={x:S.pos.x+S.hx*3,z:S.pos.z+S.hz*3,y:Math.max(-12.8,Math.min(-1.2,S.py+(has("up")?4:-4))),animal:null,speed:6};return true;}
+  if(has("next")||has("continue")||t.includes(" walk on ")||t.includes(" keep exploring ")){next();return true;}
+  if(!guided()){const m=words().find(x=>t.includes(x.w));if(m){m.f();return true;}}
+  if(a&&has("quiz")){S.pg=2;render();readPage();return true;}
+  if(a&&has("story")){S.pg=0;render();readPage();return true;}
+  if(a&&(has("powers")||has("power"))){S.pg=1;render();readPage();return true;}
+  if(has("back")||has("previous")){$("#bBack").click();return true;}
+  if(has("read")||has("again")){$("#bRead").click();return true;}
+  if(a&&(has("sing")||has("song")||has("dance")||has("poem"))){S.danceTo=S.now+11;S.arr=S.now;Voice.say([song(a)]);return true;}
+  if(has("hear")||has("sound")||has("voice")){const o=S.bird||a;if(o){Voice.stop();Music.animal(o.id,o.root);}return true;}
+  if(has("around")){turnWalk(Math.PI,8);return true;}
+  if(has("left")){turnWalk(-1.05,7);return true;}
+  if(has("right")){turnWalk(1.05,7);return true;}
+  if(has("forward")||has("straight")||has("walk")||has("go")){turnWalk(0,14);return true;}
+  return false;
+}
+function wireMic(){
+  const btn=$("#bMic"),cap=$("#heard");let dict=null,on=false,tries=0;
+  const hint="<small>Try: next · go to the lion · forward · left · right · quiz · hear it · dive · stop</small>";
+  const show=(text,ok)=>{cap.innerHTML=hint;const d=document.createElement("div");d.textContent=text?(ok===false?"🤔 ":"🎤 ")+text:"🎤 Listening…";cap.insertBefore(d,cap.firstChild);};
+  function look(){ if(dict||tries++>8)return; if(!(window.claude&&window.claude.use)){setTimeout(look,800);return;}
+    window.claude.use("dictation").then(d=>{ if(!d)return; dict=d;btn.hidden=false;
+      d.onPartial(e=>{if(on)show(e.text);});
+      d.onFinal(e=>{if(!on)return;show(e.text,command(e.text));});
+      d.onState(e=>{on=e.state==="listening";btn.setAttribute("aria-pressed",on);cap.hidden=!on;if(on)show("");});
+    }).catch(()=>{}); }
+  btn.addEventListener("click",()=>{ if(!dict)return;
+    if(on){dict.stop().catch(()=>{});return;}
+    Voice.stop();dict.start().catch(e=>{if(e&&e.code==="not_granted")btn.hidden=true;}); });
+  look();
+}
+
+/* tap in the picture: a bird, an animal, or a spot on the ground to walk to */
+function tap(e){
+  if(!S.started||guided())return;
+  const cv=renderer.domElement,r=cv.getBoundingClientRect();
+  ray.setFromCamera({x:((e.clientX-r.left)/r.width)*2-1,y:-((e.clientY-r.top)/r.height)*2+1},camera);
+  const hits=ray.intersectObjects(clickables,true);
+  const hit=hits.find(h=>{let o=h.object;while(o&&o.userData.ai==null&&o.userData.bi==null)o=o.parent;if(!o)return false;const fr=o.userData.bi!=null?ALLF[o.userData.bi]:null,an=fr?null:ANIMALS[o.userData.ai],sea=fr?fr.sea:an.uw;
+    if(fr&&fr===S.bird||an&&an.i===S.i&&S.dive)return false;      /* already here: let the tap through so we can swim on */
+    if(S.dive&&h.distance>30)return false;return S.dive?!!sea:!sea;});
+  if(hit&&hit.distance<130){let o=hit.object;while(o&&o.userData.ai==null&&o.userData.bi==null)o=o.parent;
+    if(o&&o.userData.bi!=null){selectBird(o.userData.bi);return;}
+    if(o){goTo(o.userData.ai);return;}}
+  const O=ray.ray.origin,D=ray.ray.direction;
+  if(S.dive){const was=S.bird||S.i>=0;S.bird=null;S.i=-1;S.dest={x:O.x+D.x*17,z:O.z+D.z*17,y:Math.max(-12.8,Math.min(-1.2,O.y+D.y*17)),animal:null,speed:6};if(was){Voice.stop();render();}return;}
+  const s=Math.min(70,D.y<-.02?-O.y/D.y:70);
+  const changed=S.bird||S.done;S.bird=null;S.done=false;
+  S.dest={x:O.x+D.x*s,z:O.z+D.z*s,animal:null,speed:7};
+  if(changed){Voice.stop();render();}
+}
+
+function wire(){
+  $("#page").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+    if(t.dataset.sing){const a=ANIMALS[S.i];if(a){S.danceTo=S.now+11;S.arr=S.now;const was=Voice.on;Voice.on=true;Voice.say([song(a)]);Voice.on=was;}}
+    else if(t.dataset.snd){const o=S.bird||ANIMALS[S.i];Voice.stop();if(o)Music.animal(o.id,o.root);}
+    else if(t.dataset.pg!=null){S.pg=+t.dataset.pg;render();readPage();}else if(t.dataset.opt!=null)answer(+t.dataset.opt);});
+  $("#bNext").addEventListener("click",next);
+  $("#bBack").addEventListener("click",()=>{if(!guided()&&S.pg>0){S.pg--;render();readPage();}});
+  $("#bRead").addEventListener("click",()=>{const was=Voice.on;Voice.on=true;readPage();Voice.on=was;});
+  $("#bMusic").addEventListener("click",e=>{const v=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",v);Music.toggle(v);});
+  $("#bVoice").addEventListener("click",e=>{Voice.on=!Voice.on;e.currentTarget.setAttribute("aria-pressed",Voice.on);if(!Voice.on)Voice.stop();else readPage();});
+  $("#bView").addEventListener("click",e=>{S.eyes=!S.eyes;S.yaw=0;S.pitch=0;e.currentTarget.setAttribute("aria-pressed",S.eyes);});
+  const map=$("#map"),grid=$("#mapgrid");
+  ZONES.forEach(z=>{grid.insertAdjacentHTML("beforeend",'<div class="mzone">'+z.name+'</div>');
+    for(let i=z.from;i<=z.to;i++)grid.insertAdjacentHTML("beforeend",'<button class="mbtn" data-go="'+i+'" data-id="'+ANIMALS[i].id+'"><span>'+ANIMALS[i].emoji+'</span>'+ANIMALS[i].name+'</button>');});
+  $("#bMap").addEventListener("click",()=>map.classList.toggle("open"));
+  $("#bDive").addEventListener("click",()=>{if(S.dive)surface();else dive();});
+  grid.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;map.classList.remove("open");if(S.started&&!guided())goTo(+b.dataset.go);});
+  const KEY={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right",W:"up",S:"down",A:"left",D:"right",e:"rise",E:"rise",q:"sink",Q:"sink",PageUp:"rise",PageDown:"sink"};
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")map.classList.remove("open");const k=KEY[e.key];if(k&&S.started){keys[k]=true;if(e.key.indexOf("Arrow")===0)e.preventDefault();}});
+  document.addEventListener("keyup",e=>{const k=KEY[e.key];if(k)keys[k]=false;});
+  window.addEventListener("blur",()=>{keys.up=keys.down=keys.left=keys.right=keys.rise=keys.sink=false;});
+  $("#bStart").addEventListener("click",()=>{$("#start").style.display="none";S.started=true;Music.start();Music.set(ANIMALS[0]);Voice.pick();
+    Voice.say("Hello! I am Baby ZooYan. Come and walk in the zoo with me!");
+    setTimeout(()=>{if(S.i<0&&!S.dest){goTo(0);if(S.dest)S.dest.speed=5.5;}},Voice.ok&&Voice.on?2600:300);});
+  /* drag to look around, tap to walk */
+  const cv=renderer.domElement;let drag=null,moved=0;
+  cv.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];moved=0;try{cv.setPointerCapture(e.pointerId);}catch(x){}});
+  cv.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);
+    if(moved>8){S.yaw+=dx*(S.eyes?-.005:.007);S.pitch=Math.max(-.25,Math.min(.6,S.pitch+dy*.004));}drag=[e.clientX,e.clientY];});
+  cv.addEventListener("pointerup",e=>{if(drag&&moved<=8)tap(e);
+    else if(drag&&S.i<0&&!S.bird&&!S.dest&&!guided()){const c=Math.cos(S.yaw),s=Math.sin(S.yaw),hx=S.hx*c-S.hz*s,hz=S.hx*s+S.hz*c;S.hx=hx;S.hz=hz;S.yaw=0;}   /* free roaming: keep facing where you looked */
+    drag=null;});
+  cv.addEventListener("pointercancel",()=>{drag=null;});
+  window.addEventListener("resize",resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($("#stage"));
+}
+
+function init(){
+  try{
+    if(!window.THREE)throw new Error("no three");
+    renderer=new THREE.WebGLRenderer({antialias:true});
+  }catch(e){$("#fail").style.display="grid";$("#page").innerHTML="<h2>The safari could not start</h2><p>3D graphics are not available in this browser.</p>";$("#nav").style.display="none";$("#bStart").disabled=true;return;}
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  $("#stage").insertBefore(renderer.domElement,$("#stage").firstChild);
+  scene=new THREE.Scene();scene.background=new THREE.Color(ZONES[0].sky);scene.fog=new THREE.Fog(ZONES[0].sky,45,190);
+  camera=new THREE.PerspectiveCamera(58,1,.5,260);camera.position.set(-2,4,9);
+  clock=new THREE.Clock();
+  buildWorld();buildExtras();buildHabitat();buildSea();wire();wireMic();resize();
+  const t0=curve.getTangent(0);S.hx=t0.x;S.hz=t0.z;
+  render();
+  $("#page").innerHTML='<span class="zone">Welcome</span><h2>ZooYan is ready to go</h2><p class="say"><small>ZooYan says</small>Hello! Come and walk in the zoo with me!</p><p>Press <strong>Start the safari</strong> to begin.</p>';
+  $("#bNext").textContent="Start ▶";$("#bNext").disabled=false;$("#pageno").textContent="";
+  $("#bNext").addEventListener("click",()=>{if(!S.started)$("#bStart").click();});
+  frame();
+}
+init();
+</script>
+</body>
+</html>

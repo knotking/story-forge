@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Story Book</title>
+<style>
+/* Story book template. Layout: a full 3D stage; a start card; the page's words low and centred; page buttons along the bottom.
+   Everything the story says and shows is in STORY below. Change STORY first; change the code only for things STORY cannot say. */
+:root { --ink:#22343c; --paper:#fffdf4; --accent:#f2603c; --soft:#56707a; --font:"Trebuchet MS", system-ui, sans-serif; }
+* { box-sizing:border-box; } html, body { height:100%; margin:0; }
+body { font-family:var(--font); color:var(--ink); background:#bfe6ff; overflow:hidden; font-size:17px; line-height:1.45; }
+canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+button { font:inherit; color:inherit; cursor:pointer; border:2px solid var(--ink); border-radius:14px; background:var(--paper); min-height:44px; padding:6px 14px; font-weight:700; box-shadow:0 3px 0 var(--ink); }
+button:active { transform:translateY(2px); box-shadow:0 1px 0 var(--ink); } button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+button.go { background:var(--accent); color:#fff; } button[aria-pressed="false"] { background:#d9dfe0; color:var(--soft); } [hidden] { display:none !important; }
+#top { position:fixed; left:12px; right:12px; top:12px; display:flex; gap:8px; align-items:center; pointer-events:none; } #top > * { pointer-events:auto; }
+#where { background:var(--paper); border:2px solid var(--ink); border-radius:999px; padding:4px 14px; font-weight:700; box-shadow:0 3px 0 var(--ink); } .sp { flex:1; }
+#words { position:fixed; left:50%; transform:translateX(-50%); bottom:84px; width:min(720px, calc(100vw - 24px)); background:var(--paper); border:2px solid var(--ink); border-radius:16px; padding:12px 18px; box-shadow:0 4px 0 var(--ink); }
+#words h2 { margin:0 0 4px; font-size:22px; } #words p { margin:0; } #words .fact { margin-top:8px; padding-top:8px; border-top:2px dashed #c9d3cf; color:var(--soft); font-weight:700; }
+#nav { position:fixed; left:50%; transform:translateX(-50%); bottom:16px; display:flex; gap:8px; align-items:center; }
+.card { position:fixed; inset:0; display:flex; align-items:flex-end; padding:clamp(16px, 5vw, 56px); background:linear-gradient(180deg, rgba(19,68,49,0) 0%, rgba(19,68,49,.3) 40%, rgba(19,68,49,.92) 100%); }
+.card .in { max-width:560px; color:#fff; display:flex; flex-direction:column; gap:12px; align-items:flex-start; } .card h1 { margin:0; font-size:clamp(36px, 7vw, 64px); line-height:1.05; } .card p { margin:0; }
+#quiz .in { background:var(--paper); color:var(--ink); border:2px solid var(--ink); border-radius:16px; padding:18px; box-shadow:0 4px 0 var(--ink); } #quiz .opts { display:flex; flex-direction:column; gap:8px; align-self:stretch; }
+#quiz .opts button { text-align:left; } #quiz .right { background:#bfe9c9; } #quiz .wrong { background:#f6d0c6; color:var(--soft); text-decoration:line-through; box-shadow:none; }
+#fail { position:fixed; inset:0; display:none; place-items:center; padding:24px; text-align:center; font-weight:700; background:var(--paper); }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="The story's 3D world"></canvas>
+<div id="top" hidden><span id="where"></span><span class="sp"></span><button id="bVoice" aria-pressed="true">🗣️ Voice</button></div>
+<div id="words" hidden aria-live="polite"><h2 id="wTitle"></h2><p id="wSay"></p><p class="fact" id="wFact" hidden></p></div>
+<div id="nav" hidden><button id="bBack">◀ Back</button><button id="bRead">🔊 Read it to me</button><button class="go" id="bNext">Next ▶</button></div>
+<div class="card" id="start"><div class="in"><h1 id="sTitle"></h1><p id="sIntro"></p><button class="go" id="bStart">Start ▶</button>
+  <p style="font-size:14px;opacity:.85">Turn your sound on. Drag to look around. Tap anything in the picture to hear about it.</p></div></div>
+<div class="card" id="quiz" hidden><div class="in"><h2 id="qQ" style="margin:0"></h2><div class="opts" id="qOpts"></div><p id="qWhy" style="font-weight:700;min-height:1.5em"></p>
+  <button class="go" id="qNext" hidden>Next ▶</button></div></div>
+<div id="fail">This story book needs 3D graphics (WebGL), and they did not start in this browser. Try Chrome, Edge, Safari or Firefox.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ------------------------------------------------------------------ the story: change this first
+   pages  one stop each. `say` is read aloud and shown. `things` are what stands at that stop:
+          kind  ball | box | cone | tube      color  0xRRGGBB      size [x, y, z] in metres      at [x, y, z] from the stop's middle (y is up)
+          name and fact (optional) are spoken when the reader taps the thing; bob:true makes it gently move.
+   quiz   asked after the last page. `answer` is the position of the right option, counting from 0. */
+const STORY = {
+  title: "My Story Book",
+  intro: "A short story you can walk through, look around in, and take part in.",
+  sky: 0xbfe6ff, ground: 0x86c46f, path: 0xf3e2b5,
+  pages: [
+    { name: "The meadow", say: "One sunny morning, a little red ball rolled into the meadow, looking for a friend.",
+      things: [ { kind: "ball", color: 0xe2452d, size: [1, 1, 1], at: [0, .5, 0], name: "The red ball", fact: "I can roll faster than you can run!", bob: true },
+                { kind: "tube", color: 0x7a5230, size: [.4, 3, .4], at: [-4, 1.5, -3] }, { kind: "ball", color: 0x2f8f4f, size: [3, 2.4, 3], at: [-4, 3.6, -3], name: "The tree", fact: "I have stood here for a hundred years." } ] },
+    { name: "The pond", say: "By the pond it met a blue box, who was very good at standing still.",
+      things: [ { kind: "box", color: 0x2b5fd9, size: [1.2, 1.2, 1.2], at: [1.5, .6, 0], name: "The blue box", fact: "Standing still is harder than it looks." },
+                { kind: "ball", color: 0xe2452d, size: [1, 1, 1], at: [-1.5, .5, 0], bob: true }, { kind: "tube", color: 0x6fc3e8, size: [6, .06, 6], at: [0, .03, -5], name: "The pond", fact: "Splash!" } ] },
+    { name: "The hill", say: "Together they climbed the hill, and from the top they could see the whole wide world.",
+      things: [ { kind: "cone", color: 0x9aa56a, size: [8, 3, 8], at: [0, 1.5, -6], name: "The hill", fact: "It is a long way up, and a quick roll down." },
+                { kind: "ball", color: 0xe2452d, size: [1, 1, 1], at: [-.8, .5, 0], bob: true }, { kind: "box", color: 0x2b5fd9, size: [1.2, 1.2, 1.2], at: [.9, .6, 0] } ] }
+  ],
+  quiz: [ { q: "Who did the red ball meet by the pond?", options: ["A blue box", "A green frog", "A yellow duck"], answer: 0, why: "The blue box, who was good at standing still." } ]
+};
+
+/* ------------------------------------------------------------------ the engine */
+const $ = id => document.getElementById(id), GAP = 18, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let renderer, scene, camera, page = -1, yaw = 0, pitch = 0, voiceOn = true, bobbers = [], picks = [], asked = 0;
+const eye = new THREE.Vector3(0, 3.2, 10), aim = new THREE.Vector3(0, 1.2, 0);
+function say(text) { try { speechSynthesis.cancel(); if (!voiceOn || !text) return; const u = new SpeechSynthesisUtterance(text); u.rate = .92; u.pitch = 1.1; speechSynthesis.speak(u); } catch (e) {} }
+function build() {
+  try { renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true }); } catch (e) { $("fail").style.display = "grid"; return false; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  scene = new THREE.Scene(); scene.background = new THREE.Color(STORY.sky); scene.fog = new THREE.Fog(STORY.sky, 30, 90);
+  camera = new THREE.PerspectiveCamera(55, 1, .1, 300);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a7a, .9)); const sun = new THREE.DirectionalLight(0xfff1dc, .8); sun.position.set(6, 12, 8); scene.add(sun);
+  const mat = c => new THREE.MeshLambertMaterial({ color: c }), n = STORY.pages.length, len = GAP * (n - 1);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(len + 300, 300), mat(STORY.ground)); ground.rotation.x = -Math.PI / 2; ground.position.x = len / 2; scene.add(ground);
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(len + 16, 2.4), mat(STORY.path)); path.rotation.x = -Math.PI / 2; path.position.set(len / 2, .02, 3); scene.add(path);
+  const geo = { ball: new THREE.SphereGeometry(.5, 28, 18), box: new THREE.BoxGeometry(1, 1, 1), cone: new THREE.ConeGeometry(.5, 1, 28), tube: new THREE.CylinderGeometry(.5, .5, 1, 28) };
+  STORY.pages.forEach((p, i) => (p.things || []).forEach(t => { const m = new THREE.Mesh(geo[t.kind] || geo.ball, mat(t.color));
+    m.scale.set(...t.size); m.position.set(i * GAP + t.at[0], t.at[1], t.at[2]); m.userData = { t, y: t.at[1], page: i }; scene.add(m);
+    if (t.name) picks.push(m); if (t.bob) bobbers.push(m); }));
+  addEventListener("resize", size); size(); return true;
+}
+function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 72 : 55; camera.updateProjectionMatrix(); }
+function show(i) {
+  page = Math.max(0, Math.min(STORY.pages.length - 1, i)); yaw = pitch = 0; const p = STORY.pages[page];
+  $("where").textContent = `${p.name} · ${page + 1} of ${STORY.pages.length}`; $("wTitle").textContent = p.name; $("wSay").textContent = p.say; $("wFact").hidden = true;
+  $("bBack").disabled = page === 0; $("bNext").textContent = page === STORY.pages.length - 1 ? (STORY.quiz && STORY.quiz.length ? "Quiz ▶" : "The end") : "Next ▶"; say(p.say);
+}
+function quiz(k) { asked = k; const Q = STORY.quiz || [];
+  if (k >= Q.length) { $("qQ").textContent = "The end. Well done!"; $("qOpts").textContent = ""; $("qWhy").textContent = ""; $("qNext").hidden = false; $("qNext").textContent = "Read it again ▶"; say("The end. Well done!"); return; }
+  const q = Q[k]; $("qQ").textContent = q.q; $("qWhy").textContent = ""; $("qNext").hidden = true; $("qNext").textContent = "Next ▶"; $("qOpts").textContent = ""; say(q.q);
+  q.options.forEach((o, j) => { const b = document.createElement("button"); b.textContent = o; b.onclick = () => { if (j === q.answer) { b.className = "right"; $("qWhy").textContent = "Yes! " + (q.why || ""); say("Yes! " + (q.why || "")); $("qNext").hidden = false; } else { b.className = "wrong"; b.disabled = true; say("Try again."); } }; $("qOpts").appendChild(b); }); }
+function tick(ms) { requestAnimationFrame(tick); const t = ms / 1000, x = Math.max(0, page) * GAP;
+  eye.lerp(new THREE.Vector3(x + Math.sin(yaw) * 10, 3.2 + pitch * 6, Math.cos(yaw) * 10), .06); aim.lerp(new THREE.Vector3(x, 1.2, 0), .06);
+  camera.position.copy(eye); camera.lookAt(aim); if (!still) bobbers.forEach((m, k) => { m.position.y = m.userData.y + Math.abs(Math.sin(t * 2 + k)) * .35; }); renderer.render(scene, camera); }
+
+$("sTitle").textContent = STORY.title; $("sIntro").textContent = STORY.intro; document.title = STORY.title;
+if (window.THREE && build()) {
+  requestAnimationFrame(tick);
+  $("bStart").onclick = () => { $("start").hidden = true; ["top", "words", "nav"].forEach(k => $(k).hidden = false); show(0); };
+  $("bBack").onclick = () => show(page - 1); $("bRead").onclick = () => say(STORY.pages[page].say);
+  $("bNext").onclick = () => { if (page < STORY.pages.length - 1) return show(page + 1); if (STORY.quiz && STORY.quiz.length) { $("quiz").hidden = false; quiz(0); } };
+  $("qNext").onclick = () => { if (asked >= (STORY.quiz || []).length) { $("quiz").hidden = true; show(0); } else quiz(asked + 1); };
+  $("bVoice").onclick = () => { voiceOn = !voiceOn; $("bVoice").setAttribute("aria-pressed", String(voiceOn)); if (!voiceOn) say(""); };
+  /* drag to look around; a tap that did not move picks the thing under it */
+  let down = null; const c = $("gl"), ray = new THREE.Raycaster();
+  c.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.abs(dx) + Math.abs(dy) > 6) down.moved = true;
+    yaw = Math.max(-1.2, Math.min(1.2, down.yaw - dx * .005)); pitch = Math.max(-.25, Math.min(.6, down.pitch + dy * .003)); };
+  c.onpointerup = e => { const d = down; down = null; if (!d || d.moved || page < 0) return;
+    ray.setFromCamera({ x: e.clientX / innerWidth * 2 - 1, y: -(e.clientY / innerHeight) * 2 + 1 }, camera); const hit = ray.intersectObjects(picks)[0]; if (!hit) return;
+    const t = hit.object.userData.t, line = t.fact ? `${t.name}: ${t.fact}` : t.name; $("wFact").textContent = line; $("wFact").hidden = false; say(t.fact || t.name); };
+  addEventListener("keydown", e => { if ($("start").hidden === false || !$("quiz").hidden) return; if (e.key === "ArrowRight") $("bNext").click(); if (e.key === "ArrowLeft") $("bBack").click(); });
+} else if (!window.THREE) $("fail").style.display = "grid";
+</script>
+</body>
+</html>

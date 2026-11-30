@@ -45,7 +45,7 @@ Press **Create story**. You land on the new story's board, and the chat shows th
 
 | Area | What it is for |
 |---|---|
-| **Top bar** | ← Stories (back to home), Undo, Story book, Immersive 3D, Before / after, Play, Rebuild preview, Share, Render video, and 🎨 Colours at the far right (also on the home screen) |
+| **Top bar** | ← Stories (back to home), Undo, Immersive 3D, Before / after, Play, Rebuild preview, Share, Render video, and 🎨 Colours at the far right (also on the home screen) |
 | **Left menu, Studio** | People (characters built from a photo, video or camera), Skills |
 | **Left menu, This story** | Script, Characters, Sound, Share, Usage, Code |
 | **Middle** | Progress bar, the film or a preview frame, the strip of frames, the timeline |
@@ -89,14 +89,26 @@ Each request runs the same steps, shown as a bar above the film and a checklist 
 
 **Immersive 3D** plays the story inside its set, in the browser, with voices and music. You can orbit the camera or follow the film's own camera. **Move characters** lets you drag a character to a new spot on the ground; the studio then rebuilds the scene with that character moved.
 
-## 4b. Story book
+## 4b. The two kinds of story
 
-**📖 Story book** (top bar, or "Read as a book" on a story's card) turns the story into a 3D book the reader takes part in:
+Every story is one of two kinds. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
 
-- **Pages:** each spoken line is a page. It is read aloud inside the 3D set while the words light up, then the book waits. Turn pages with the buttons or the arrow keys; "turn pages for me" does it for you.
-- **Play a part:** choose a character and the book stops reading that character's lines. On those pages it says "Your turn" and waits for you to read them aloud.
-- **Tap a character** to hear what they last said. Switch the film camera off (top) to look around the set yourself.
-- **The end:** if a local helper model is downloaded (see Models), the last page asks three questions about the story.
+| Kind | What it is | Its template skill | Where it lives |
+|---|---|---|---|
+| **Film** | A narrated 3D animated film you watch, rendered by Blender | `film-story` | `stories/<name>/story.json` and `scene.py` |
+| **Story book** | An interactive 3D web page you steer, tap and take part in | `story-book`, with the starter page `storyforge/template_book/index.html` | `stories/<name>/page/`, starting at `index.html` |
+
+The skills are in `.claude/skills/` and show in the Skills list. Edit them there, or ask in the chat, to change how every future story of that kind is made.
+
+**Story books**
+
+- **Make one:** press ＋ Add story, choose Story book, and say what happens. The studio copies the starter page and the agent writes your story into it.
+- **Bring in a finished one:** in the same form, choose the page's `.html` file (with any `.js` files it uses) under "Or bring in a finished story book". Only bring in pages you trust.
+- **Play it:** the story board shows only the story book and the chat. ⛶ Full screen fills the screen. A story book has no film, script or timeline.
+- **Change it:** ask in the chat. The agent edits the page itself, and Undo puts it back.
+- **Card picture:** an optional `poster.jpg` in the page folder.
+
+Pages are served from their own address (the studio's port plus one), separate from the studio. A page that loads its 3D library or fonts from the internet needs a connection to run. `python3 -m storyforge look <name> --press "#bStart"` opens a story book unseen, saves a picture of it and lists its errors; the agent uses it to check its work.
 
 ## 4c. Models
 

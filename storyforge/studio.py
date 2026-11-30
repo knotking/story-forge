@@ -252,7 +252,9 @@ def snapshot(name):
     """Keep a copy of the story's files and preview frames so a chat change can be undone and compared."""
     d = sdir(name); h = os.path.join(d, "build", "history"); os.makedirs(h, exist_ok=True)
     n = 1 + max([int(x) for x in os.listdir(h) if x.isdigit()] or [0]); dst = os.path.join(h, f"{n:03d}"); os.makedirs(dst)
-    for f in ("story.json", "scene.py"): shutil.copy(os.path.join(d, f), dst)
+    for f in ("story.json", "scene.py"):
+        if os.path.isfile(os.path.join(d, f)): shutil.copy(os.path.join(d, f), dst)
+    if has_page(name): shutil.copytree(page_dir(name), os.path.join(dst, "page"))       # the interactive page can be undone too
     before = os.path.join(d, "build", "stills_before"); shutil.rmtree(before, ignore_errors=True)
     if os.path.isdir(os.path.join(d, "build", "stills")): shutil.copytree(os.path.join(d, "build", "stills"), before)
     return n
@@ -264,7 +266,10 @@ def undo(name):
     for m in reversed(c["messages"]):
         if m.get("snapshot") and not m.get("undone"):
             src = os.path.join(d, "build", "history", f"{m['snapshot']:03d}")
-            for f in ("story.json", "scene.py"): shutil.copy(os.path.join(src, f), d)
+            book = os.path.isdir(os.path.join(src, "page")) or has_page(name)
+            for f in ("story.json", "scene.py"):
+                if os.path.isfile(os.path.join(src, f)) and not (book and f == "scene.py"): shutil.copy(os.path.join(src, f), d)
+            if os.path.isdir(os.path.join(src, "page")): shutil.rmtree(page_dir(name), ignore_errors=True); shutil.copytree(os.path.join(src, "page"), page_dir(name))
             m["undone"] = True; c["messages"].append({"role": "note", "text": f"Undid: {m['text'][:120]}", "time": time.time()})
             json.dump(c, open(chat_path(name), "w"), indent=1)
             return True
@@ -355,30 +360,38 @@ def lib_delete(data):
         if os.path.isfile(f): os.remove(f)
 
 
-def book_quiz(name):
-    """Three questions about the story for the reader at the end of the story book, written by the local helper model.
-    Kept in build/book_quiz.json until the words of the story change. Returns [] when no local model is available."""
-    import hashlib
-    d = sdir(name); cfg = json.load(open(os.path.join(d, "story.json"))); text = "\n".join(f"{l.get('voice', '')}: {l.get('text', '')}" for l in cfg.get("lines", []))
-    tag = hashlib.sha256(text.encode()).hexdigest()[:16]; path = os.path.join(d, "build", "book_quiz.json")
-    if os.path.isfile(path):
-        try:
-            kept = json.load(open(path))
-            if kept.get("tag") == tag: return kept["questions"]
-        except ValueError: pass
-    if not models.helper() or not text.strip(): return []
-    raw = models.ask("Here is a short story, line by line:\n\n" + text[:6000] + "\n\nWrite 3 friendly questions a child could answer after hearing it, each about something that clearly happens "
-                     "in the story. Answer with one JSON object: {\"questions\": [{\"q\": \"...\", \"choices\": [\"...\", \"...\", \"...\"], \"answer\": 0}]} where \"answer\" is the "
-                     "position (0, 1 or 2) of the right choice. Mix up where the right choice sits. Keep every question and choice short.", as_json=True)
-    out = []
-    try:
-        for q in json.loads(raw).get("questions", [])[:3]:
-            ch = [str(c)[:80] for c in q.get("choices", [])][:3]; a = q.get("answer")
-            if len(ch) == 3 and isinstance(a, int) and 0 <= a < 3 and str(q.get("q") or "").strip(): out.append({"q": str(q["q"])[:160], "choices": ch, "answer": a})
-    except (ValueError, AttributeError): pass
-    if out:
-        os.makedirs(os.path.dirname(path), exist_ok=True); json.dump({"tag": tag, "questions": out}, open(path, "w"), indent=1)
-    return out
+PAGE_PORT = 8766                 # interactive pages are served from their own address, so a page cannot reach the studio's own data
+PAGE_FILE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(html|js|css|json|png|jpg|jpeg|webp|gif|svg|woff2|mp3|wav|ogg|glb|txt)$")
+
+
+def page_dir(name):
+    return os.path.join(STORIES, name, "page")
+
+
+def has_page(name):
+    return os.path.isfile(os.path.join(page_dir(name), "index.html"))
+
+
+def save_page(name, files):
+    """Keep an interactive web page (its .html and the files it needs) inside a story. The page then plays in the story board as it is."""
+    import base64
+    items = []; total = 0
+    for f in (files or [])[:60]:
+        fn = os.path.basename(str(f.get("name") or "")).replace(" ", "_"); url = f.get("data") or ""
+        if not PAGE_FILE.match(fn) or "," not in url: raise ValueError(f"'{fn or 'a file'}' cannot be part of a page (use .html with its .js, .css, pictures and sounds)")
+        raw = base64.b64decode(url.split(",", 1)[1]); total += len(raw)
+        if total > 60_000_000: raise ValueError("the page is too large (60 MB at most)")
+        items.append((fn, raw))
+    pages = [fn for fn, _ in items if fn.endswith(".html")]
+    if not pages: raise ValueError("choose the page's .html file")
+    entry = "index.html" if "index.html" in pages else pages[0]
+    d = page_dir(name); os.makedirs(d, exist_ok=True)
+    for fn, raw in items: open(os.path.join(d, "index.html" if fn == entry else fn), "wb").write(raw)
+
+
+def page_signature(name):
+    d = sdir(name)
+    return tuple(os.path.getmtime(os.path.join(d, f)) if os.path.isfile(os.path.join(d, f)) else 0 for f in ("story.json", "scene.py"))
 
 
 def story_cards():
@@ -392,8 +405,9 @@ def story_cards():
         sd = os.path.join(d, "build", "stills"); stills = sorted(x for x in os.listdir(sd) if x.endswith(".png")) if os.path.isdir(sd) else []
         changed = max(os.path.getmtime(f), os.path.getmtime(os.path.join(d, "scene.py")) if os.path.isfile(os.path.join(d, "scene.py")) else 0)
         out.append({"name": n, "title": cfg.get("title") or n.replace("_", " "), "lines": len(cfg.get("lines") or []), "cast": len(cfg.get("cast") or []),
-                    "thumb": f"/file/{n}/stills/{stills[len(stills) // 2]}" if stills else None, "changed": changed,
-                    "video": playable(os.path.join(d, "build", n + ".mp4")), "book": os.path.isfile(os.path.join(d, "build", n + ".glb"))})
+                    "thumb": f"/poster/{n}" if os.path.isfile(os.path.join(d, "page", "poster.jpg")) else f"/file/{n}/stills/{stills[len(stills) // 2]}" if stills else None,
+                    "changed": max(changed, os.path.getmtime(os.path.join(d, "page", "index.html")) if has_page(n) else 0), "page": has_page(n),
+                    "video": playable(os.path.join(d, "build", n + ".mp4"))})
     return sorted(out, key=lambda c: -c["changed"])
 
 
@@ -425,6 +439,11 @@ def claude_reader(state):
 
 def load(name):
     d = sdir(name); b = os.path.join(d, "build"); cfg = json.load(open(os.path.join(d, "story.json")))
+    if has_page(name):                                  # a story book: the interactive page is the whole story, there is no film
+        msgs = chat_load(name)["messages"]
+        return dict(name=name, cfg=cfg, book=True, page=f"{name}/index.html", page_port=PAGE_PORT, page_mtime=os.path.getmtime(os.path.join(page_dir(name), "index.html")),
+                    scene="", fps=24, timeline=[], sfx=[], music=False, end=0, sounds=[], audio=[], chat=msgs, usage=usage(msgs), exports={}, portraits=[], stills=[],
+                    stills_before=[], video=False, video_mtime=0, previs=None, model="", model_mtime=0, draft=False, draft_mtime=0, voices_stale=False)
     mpath = os.path.join(b, "audio", "manifest.json"); manifest = json.load(open(mpath)) if os.path.exists(mpath) else []
     xpath = os.path.join(b, "audio", "mix.json"); mix = json.load(open(xpath)) if os.path.exists(xpath) else {}
     T, D, END = timing.timeline(manifest, cfg) if manifest else ({}, {}, 0.0)
@@ -451,6 +470,7 @@ def load(name):
                 model=(name + ".glb") if os.path.exists(os.path.join(b, name + ".glb")) else "",
                 model_mtime=os.path.getmtime(os.path.join(b, name + ".glb")) if os.path.exists(os.path.join(b, name + ".glb")) else 0,
                 draft=done(draft), draft_mtime=os.path.getmtime(draft) if done(draft) else 0,
+                book=False, page="",
                 voices_stale=[l["text"] for l in cfg.get("lines", [])] != [m["text"] for m in manifest])
 
 
@@ -559,6 +579,8 @@ def start_job(title, story, steps, on_done=None, step_list=None):
         code = 0; outputs = []; times = []
         for i, cmd in enumerate(steps):
             on_line = None; st = stages[i]
+            if isinstance(cmd, dict) and cmd.get("skip") and cmd["skip"]():          # nothing this step depends on has changed
+                st.update(state="done", seconds=0); outputs.append(""); times.append(0.0); continue
             if isinstance(cmd, dict): on_line = cmd.get("on_line"); cmd = cmd["cmd"]
             cmd = cmd() if callable(cmd) else cmd; text = ""; t0 = time.time()
             if st["key"] == "stills": st["total"] = cmd[-1].count(",") + 1
@@ -611,6 +633,13 @@ def ask(name, prompt, shown=None, agent_id=None, attachments=None):
     agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
     if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
     c = chat_load(name); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
+    paged = has_page(name)
+    if paged: prompt = (f"(This story is a story book: the interactive web page in stories/{name}/page/, starting at index.html. That page is the whole story; "
+                        f"it plays in the story board exactly as it is. There is no film, no script and no scene.py for it, so ignore anything said about "
+                        f"story.json lines, scene.py, voices, stills or rendering, and do not run those commands. Follow the story-book skill "
+                        f"(.claude/skills/story-book/SKILL.md). Make what the person asks for by editing the page with small exact edits, keep it working as one "
+                        f"self-contained page, check it with `python3 -m storyforge look {name} --press \"<buttons to press>\"` and look at the picture, "
+                        f"and say what you changed.)\n") + prompt
     state = agents.new_state(); text = agents.request_text(agent, name, prompt, c["messages"], first)
 
     def done(outputs, code, times, name=name):
@@ -623,6 +652,7 @@ def ask(name, prompt, shown=None, agent_id=None, attachments=None):
         chat_add(name, "claude", reply[-4000:], meta={"agent": agent.id, "metrics": m})
     steps = [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}, sf("voices", name), sf("cast", name),
              sf("build", name), later("stills", lambda: sf("stills", name, preview_frames(name))), sf("draft", name), sf("model", name)]
+    if paged: steps = steps[:1]                         # a story book has no film to rebuild
     snap = snapshot(name)
     if not start_job(agent.id, name, steps, done, state["steps"]): return False
     sessions[agent.id] = session
@@ -709,6 +739,9 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/story/([^/]+)", path)
             if m:
                 return self.send(load(m.group(1)))
+            m = re.fullmatch(r"/poster/([^/]+)", path)
+            if m and NAME.match(m.group(1)):
+                return self.file(os.path.join(page_dir(m.group(1)), "poster.jpg"))
             if path.startswith("/attach/") and ATT_NAME.match(path[8:]):
                 return self.file(os.path.join(ATTACH, path[8:]))
             m = re.fullmatch(r"/sound/([^/]+)/([A-Za-z0-9_]{1,64}\.wav)", path)
@@ -774,6 +807,17 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/queue/remove":
                 with LOCK: QUEUE[:] = [q for q in QUEUE if q["id"] != data.get("id")]; save_queue()
                 return self.send({"ok": True})
+            if path == "/api/import-page":                 # a new story made from an interactive web page, kept exactly as it is
+                title = re.sub(r"\s+", " ", data.get("title") or "").strip()[:80]; name = slug(title) if title else ""
+                if not NAME.match(name): return self.send({"error": "give the story a title first"}, 400)
+                if os.path.exists(os.path.join(STORIES, name)): return self.send({"error": "a story with that name exists"}, 400)
+                os.makedirs(os.path.join(STORIES, name))
+                try:
+                    save_page(name, data.get("files"))
+                    json.dump({"title": title, "kind": "book"}, open(os.path.join(STORIES, name, "story.json"), "w"), indent=2)
+                except Exception:
+                    shutil.rmtree(os.path.join(STORIES, name), ignore_errors=True); raise
+                return self.send({"ok": True, "name": name})
             if path == "/api/new":
                 idea = (data.get("idea") or "").strip()[:4000]; title = re.sub(r"\s+", " ", data.get("title") or "").strip()[:80]
                 name = data.get("name") or (slug(title or idea) if (title or idea) else "")
@@ -782,6 +826,21 @@ class Handler(BaseHTTPRequestHandler):
                 if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
                 if os.path.exists(os.path.join(STORIES, name)): return self.send({"error": "a story with that name exists"}, 400)
                 if idea and len(QUEUE) >= 20: return self.send({"error": "twenty requests are already waiting; let some finish first"}, 409)
+                book = data.get("kind") == "book"
+                if book and not idea: return self.send({"error": "say what happens in the story book first"}, 400)
+                if book:                                    # a story book starts from the template page; the agent then writes the story into it
+                    from . import cli
+                    os.makedirs(os.path.join(STORIES, name)); cli.new_book(os.path.join(STORIES, name), title or name.replace("_", " ").title())
+                    brief = (f"Make a complete new story book from this idea: {idea}\n" + (f"Its title is: {title}\n" if title else "") + "".join(m + "\n" for m in more) +
+                             f"\nThe page was just copied from the template and still holds the template's sample story; replace all of it with this story, "
+                             f"following every step of the story-book skill, and look at every stop before you finish.")
+                    note, kept = attachments_for(name, data.get("attachments"))
+                    shown = f"New story book: {title + ' — ' if title else ''}{idea}" + "".join("\n" + m for m in more)
+                    with LOCK:
+                        busy = JOB["running"]
+                        if busy: QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": note + brief, "shown": shown, "agent": data.get("agent"), "attachments": kept}); save_queue()
+                    if not busy: ask(name, note + brief, shown=shown, agent_id=data.get("agent"), attachments=kept)
+                    return self.send({"ok": True, "name": name, "queued": busy})
                 shutil.copytree(os.path.join(os.path.dirname(__file__), "template"), os.path.join(STORIES, name))
                 if title:                                   # the card on the home screen shows the title straight away
                     try:
@@ -807,9 +866,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True, "trash": delete_story(m.group(1))})
             if path == "/api/trash/restore":
                 return self.send({"ok": True, "name": restore_story(data.get("id"))})
-            m = re.fullmatch(r"/api/story/([^/]+)/quiz", path)
-            if m:
-                return self.send({"ok": True, "questions": book_quiz(m.group(1))})
             m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo|sound|sound-delete)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
@@ -878,7 +934,21 @@ class Handler(BaseHTTPRequestHandler):
             self.send({"error": str(e)}, 500)
 
 
+class PageHandler(Handler):
+    """Serves only the interactive pages kept inside stories, on their own port (a different web origin from the studio)."""
+    def do_GET(self):
+        m = re.fullmatch(r"/([A-Za-z0-9_-]{1,64})/([A-Za-z0-9_][A-Za-z0-9_.-]{0,79})", self.path.split("?")[0].split("#")[0])
+        if not m or not PAGE_FILE.match(m.group(2)): return self.send({"error": "not found"}, 404)
+        self.file(os.path.join(page_dir(m.group(1)), m.group(2)))
+
+    def do_POST(self):
+        self.send({"error": "not found"}, 404)
+
+
 def serve(port=8765):
+    global PAGE_PORT
+    PAGE_PORT = port + 1
+    threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", PAGE_PORT), PageHandler).serve_forever, daemon=True).start()
     threading.Thread(target=lambda: (models.start(), models.learn_sizes()), daemon=True).start()      # the local model runner, if installed
     load_queue(); threading.Thread(target=run_queue, daemon=True).start()          # requests that were waiting when the studio last stopped
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)

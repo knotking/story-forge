@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inner Swim</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: full-bleed 3D view; a quiet instrument HUD pinned to the edges, captions low and centred. Single dark theme by choice. */
+:root{
+  color-scheme: dark;
+  --bg:#120406;
+  --ink:#f6ebe5;
+  --dim:rgba(246,235,229,.66);
+  --line:rgba(246,235,229,.2);
+  --panel:rgba(20,6,9,.58);
+  --accent:#ffb48c;
+  --f-display:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center, transparent 45%, rgba(8,1,2,.72) 100%)}
+#fade{position:fixed;inset:0;background:#0a0203;opacity:0;pointer-events:none;transition:opacity .35s ease}
+#fade.on{opacity:1}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s ease}
+#hud.on{opacity:1}
+#hud > *{pointer-events:auto}
+.loc{position:absolute;left:20px;top:18px;max-width:min(360px,62vw);text-shadow:0 1px 12px rgba(0,0,0,.6)}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.loc h1{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,4.4vw,44px);line-height:1.04;margin:4px 0 10px;text-wrap:balance}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:0;padding:0}
+.stats div{display:flex;flex-direction:column;gap:1px}
+.stats dt{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.stats dd{margin:0;font-family:var(--f-mono);font-size:14px;font-variant-numeric:tabular-nums}
+.tools{position:absolute;right:16px;top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:46vw}
+.tool{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap}
+.tool[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.tool:hover{border-color:var(--ink)}
+
+#cap{position:absolute;left:50%;bottom:140px;transform:translateX(-50%);width:min(680px,calc(100vw - 32px));text-align:center;opacity:0;transition:opacity .35s ease;pointer-events:none}
+#cap.on{opacity:1}
+#cap .who{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;min-height:14px}
+#cap p{margin:0;display:inline;font-size:clamp(16px,2.1vw,20px);line-height:1.5;background:rgba(14,4,6,.72);padding:4px 10px;border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;text-wrap:balance}
+
+.route{position:absolute;left:16px;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.track{position:relative;width:min(900px,100%);height:2px;background:var(--line);border-radius:2px}
+.track i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);border-radius:2px}
+.stops{width:min(900px,100%);display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:2px}
+.stops::-webkit-scrollbar{display:none}
+.stop{flex:1 0 auto;scroll-snap-align:center;font-family:var(--f-mono);font-size:11px;letter-spacing:.04em;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stop b{font-weight:500;color:var(--accent);margin-right:5px}
+.stop:hover{color:var(--ink);border-color:var(--ink)}
+.stop.on{color:var(--ink);border-color:var(--accent)}
+.views{display:flex;gap:0;border:1px solid var(--line);border-radius:999px;background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:3px}
+.view{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.05em;padding:6px 14px;border-radius:999px;color:var(--dim);white-space:nowrap}
+.view:hover{color:var(--ink)}
+.view[aria-pressed="true"]{background:var(--accent);color:#2a0d08}
+#pip{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:150px;height:236px;border:1px solid var(--line);border-radius:10px;background:transparent;padding:0;overflow:hidden;box-shadow:0 6px 30px rgba(0,0,0,.45)}
+#pip:hover{border-color:var(--accent)}
+#pip span{position:absolute;left:0;right:0;bottom:0;padding:5px 6px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-align:center;background:rgba(14,4,6,.72);color:var(--ink)}
+#blabs{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.blab{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .3s ease;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.05em;background:rgba(8,10,16,.74);border:1px solid var(--line);padding:5px 9px;border-radius:4px;white-space:nowrap;will-change:transform}
+.blab b{color:var(--accent);font-weight:500;margin-right:6px}
+.blab.on{opacity:1;pointer-events:auto}
+.blab.cur{border-color:var(--accent)}
+.blab:hover{border-color:var(--ink)}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,90px);font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--dim);background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:999px;transition:opacity .6s ease;pointer-events:none;text-align:center;max-width:calc(100vw - 32px)}
+#hint.off{opacity:0}
+
+/* points of interest */
+#pois{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.poi{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;pointer-events:auto;opacity:0;transition:opacity .3s ease;will-change:transform;padding:6px}
+.poi.on{opacity:1}
+.poi span.ring{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink);box-shadow:0 0 0 4px rgba(255,180,140,.18), inset 0 0 8px rgba(255,180,140,.5);flex:none;margin-left:-17px}
+.poi span.tag{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;background:rgba(14,4,6,.72);border:1px solid var(--line);padding:4px 8px;border-radius:4px;white-space:nowrap}
+.poi:hover span.tag,.poi:focus-visible span.tag{border-color:var(--accent);color:var(--accent)}
+
+/* info card + atlas drawer */
+#card{position:absolute;left:16px;top:176px;width:min(330px,calc(100vw - 32px));background:rgba(12,6,9,.86);border:1px solid var(--line);border-radius:10px;padding:14px 16px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 360px);overflow-y:auto}
+#card[hidden]{display:none}
+#card h3{font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1.1;margin:0;padding-right:26px;text-wrap:balance}
+#card p{margin:0;color:var(--ink);font-size:14.5px}
+#cardx{position:absolute;right:8px;top:6px;font-size:20px;line-height:1;padding:6px 8px;color:var(--dim)}
+#cardx:hover{color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.act{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.04em;padding:7px 11px;border:1px solid var(--line);border-radius:999px}
+.act:hover{border-color:var(--ink)}
+.act.pri{background:var(--accent);border-color:var(--accent);color:#2a0d08}
+.act.pri:hover{background:#ffd0b5}
+#atlas{position:fixed;right:0;top:0;bottom:0;width:min(430px,100vw);background:#12070a;border-left:1px solid var(--line);transform:translateX(102%);transition:transform .35s ease,visibility .35s;visibility:hidden;display:flex;flex-direction:column;z-index:5}
+#atlas.open{transform:none;visibility:visible}
+.ahead{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.ahead h2{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;flex:1}
+.ahead button{font-size:22px;line-height:1;padding:6px 10px;color:var(--dim)}
+#asearch{margin:12px 16px 4px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit}
+#asearch:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#abody{overflow-y:auto;padding:6px 16px 28px;display:flex;flex-direction:column;gap:6px}
+#abody h3{font-family:var(--f-mono);font-weight:500;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:14px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-mono);font-size:11.5px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink)}
+.chip b{color:var(--accent);font-weight:500;margin-right:5px}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.chip[aria-pressed="false"]{color:var(--dim)}
+.procb{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.procb:hover{border-color:var(--accent)}
+.procb strong{font-weight:600}
+.procb span{font-size:13px;color:var(--dim)}
+#abody details{border:1px solid var(--line);border-radius:8px}
+#abody summary{cursor:pointer;padding:10px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+#abody summary small{font-family:var(--f-mono);font-weight:400;font-size:11px;color:var(--dim)}
+.ent{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.ent h4{margin:0;font-size:15px;font-weight:600;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ent h4 small{font-family:var(--f-mono);font-weight:400;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ent p{margin:0;font-size:13.5px;color:var(--dim)}
+.ent .acts{margin-top:4px}
+.nohit{display:none !important}
+
+/* start + end cards */
+.card{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:24px clamp(16px,6vw,84px);background:linear-gradient(90deg, rgba(12,3,5,.88) 0%, rgba(12,3,5,.6) 46%, rgba(12,3,5,0) 78%);transition:opacity .7s ease, visibility .7s}
+.card.gone{opacity:0;visibility:hidden;pointer-events:none}
+.card .in{max-width:470px;display:flex;flex-direction:column;gap:16px}
+.card h2{font-family:var(--f-display);font-weight:400;font-size:clamp(52px,9vw,96px);line-height:.94;margin:0;letter-spacing:-.01em}
+.card h2 em{color:var(--accent)}
+.card p{margin:0;color:var(--dim);max-width:44ch}
+.card ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--f-mono);font-size:12px;color:var(--ink)}
+.card ol li b{color:var(--accent);font-weight:500;margin-right:5px}
+.go{align-self:flex-start;font-weight:600;font-size:16px;padding:14px 26px;border-radius:999px;background:var(--accent);color:#2a0d08}
+.go:hover{background:#ffd0b5}
+.small{font-size:12.5px;color:var(--dim)}
+.keys{font-family:var(--f-mono);font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 16px}
+.keys kbd{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-right:5px}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--bg)}
+
+@media (max-width:640px){
+  .stop{font-size:10.5px;padding:8px 9px}
+  .stats{gap:12px}
+  .tools{max-width:44vw}
+  #card{top:150px;max-height:calc(100% - 330px)}
+  .tool{padding:7px 9px;font-size:10.5px}
+  #cap{bottom:156px}
+  #pip{width:96px;height:152px;right:10px}
+  .view{padding:6px 11px;font-size:11px}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition-duration:.01s !important}
+}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="3D view from inside the human body"></canvas>
+<div class="vignette"></div>
+
+<div id="pois"></div>
+<div id="blabs"></div>
+
+<div id="hud">
+  <div class="loc">
+    <div class="eyebrow" id="stopno">Stop 1 of 6</div>
+    <h1 id="locname">Inferior vena cava</h1>
+    <dl class="stats" id="stats"></dl>
+  </div>
+  <div class="tools">
+    <button class="tool" id="bAtlas" aria-expanded="false" aria-controls="atlas">Atlas ☰</button>
+    <button class="tool" id="bVoice" aria-pressed="true">Voice on</button>
+    <button class="tool" id="bSound" aria-pressed="true">Sound on</button>
+    <button class="tool" id="bDrift" aria-pressed="true">Current on</button>
+  </div>
+  <div id="hint">Hold W or press and hold to swim · move the pointer to steer · tap a ring to learn more</div>
+  <div id="card" hidden><button id="cardx" type="button" aria-label="Close">×</button><div class="eyebrow" id="cardk"></div><h3 id="cardn"></h3><p id="cardt"></p><div class="acts" id="carda"></div></div>
+  <div id="cap" aria-live="polite"><div class="who" id="capwho"></div><p id="captext"></p></div>
+  <button id="pip" type="button" aria-label="Switch to outside view"><span id="piplab">Outside view</span></button>
+  <div class="route">
+    <div class="views" role="group" aria-label="Camera view">
+      <button class="view" type="button" data-v="inside" aria-pressed="true">Inside</button>
+      <button class="view" type="button" data-v="follow" aria-pressed="false">Follow</button>
+      <button class="view" type="button" data-v="body" aria-pressed="false">Outside</button>
+    </div>
+    <div class="track"><i id="prog"></i></div>
+    <div class="stops" id="stops"></div>
+  </div>
+</div>
+
+<aside id="atlas" aria-label="Body atlas">
+  <div class="ahead"><h2>Body atlas</h2><button type="button" id="aclose" aria-label="Close atlas">×</button></div>
+  <input id="asearch" type="search" placeholder="Search organs, cells, genes, processes" aria-label="Search the atlas">
+  <div id="abody"></div>
+</aside>
+
+<div class="card" id="start">
+  <div class="in">
+    <div class="eyebrow">A narrated dive through a living body</div>
+    <h2>Inner <em>Swim</em></h2>
+    <p>Start outside a see-through body with its skeleton, organs, vessels and nerves. Tap any part, then swim inside: through blood, heart, lungs, brain, gut, bone and muscle, down into a single cell and its DNA.</p>
+    <ol>
+      <li><b>11</b>places to dive</li><li><b>6</b>body processes</li><li><b>55</b>atlas entries</li><li><b>3</b>cameras</li>
+    </ol>
+    <button class="go" id="go">Dive in</button>
+    <div class="keys"><span><kbd>W</kbd>or hold to swim</span><span><kbd>S</kbd>swim back</span><span><kbd>Pointer</kbd>steer and look</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>change camera</span></div>
+    <p class="small">Turn your sound on. Scale and colour are stylised so you can see: a real vein is thousands of times wider than a blood cell.</p>
+  </div>
+</div>
+
+<div class="card gone" id="end">
+  <div class="in">
+    <div class="eyebrow">Journey complete</div>
+    <h2>Back to <em>full size</em></h2>
+    <p>You went from a vein all the way down to the letters of your DNA. Open the Atlas to watch a process such as digestion or healing, or tap any part of the body in the outside view.</p>
+    <button class="go" id="again">Swim again</button>
+  </div>
+</div>
+
+<div id="fade"></div>
+<div id="err"><p>This page needs WebGL and could not start it. Try a recent desktop or mobile browser with hardware acceleration turned on.</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+function fail(){ $('err').style.display='flex'; }
+if(!window.THREE){ fail(); return; }
+var THREE = window.THREE;
+var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------- helpers ---------------- */
+function clamp(x,a,b){ return x<a?a:(x>b?b:x); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function sm(a,b,x){ var t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }
+function damp(a,b,k,dt){ return lerp(a,b,1-Math.exp(-k*dt)); }
+function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+var rnd = mulberry(20261129);
+function h3(x,y,z){ var n=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177); n=Math.imul(n^(n>>>13),1103515245); return ((n^(n>>>16))>>>0)/4294967296; }
+function vnoise(x,y,z){
+  var xi=Math.floor(x), yi=Math.floor(y), zi=Math.floor(z);
+  var fx=x-xi, fy=y-yi, fz=z-zi;
+  fx=fx*fx*(3-2*fx); fy=fy*fy*(3-2*fy); fz=fz*fz*(3-2*fz);
+  var a=lerp(lerp(h3(xi,yi,zi),h3(xi+1,yi,zi),fx), lerp(h3(xi,yi+1,zi),h3(xi+1,yi+1,zi),fx), fy);
+  var b=lerp(lerp(h3(xi,yi,zi+1),h3(xi+1,yi,zi+1),fx), lerp(h3(xi,yi+1,zi+1),h3(xi+1,yi+1,zi+1),fx), fy);
+  return lerp(a,b,fz);
+}
+function fbmJS(x,y,z,oct){ var a=.5,s=0,n=0; for(var i=0;i<oct;i++){ s+=a*vnoise(x,y,z); n+=a; x=x*2.03+3.1; y=y*2.03+1.7; z=z*2.03+5.3; a*=.5; } return s/n; }
+var VOR={f1:0,f2:0};
+function voronoi(x,y,z){
+  var xi=Math.floor(x), yi=Math.floor(y), zi=Math.floor(z), f1=9, f2=9;
+  for(var i=-1;i<=1;i++)for(var j=-1;j<=1;j++)for(var k=-1;k<=1;k++){
+    var cx=xi+i, cy=yi+j, cz=zi+k;
+    var dx=cx+h3(cx,cy,cz)-x, dy=cy+h3(cx+17,cy-5,cz+3)-y, dz=cz+h3(cx-9,cy+11,cz+29)-z;
+    var d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+    if(d<f1){ f2=f1; f1=d; } else if(d<f2){ f2=d; }
+  }
+  VOR.f1=f1; VOR.f2=f2;
+}
+
+/* ---------------- the six stops ---------------- */
+var ZONES = [
+ { name:'Inferior vena cava', short:'Vein', u0:0, u1:.16,
+   col:[.46,.055,.07], fog:[.15,.012,.018], fogD:.034, amb:[.11,.02,.025], dust:[1,.6,.5], P:[0,.8,0,0],
+   stats:[['Real width','≈ 2 cm'],['Blood speed','10–15 cm/s']],
+   lines:[
+    "Welcome. You've been shrunk smaller than a single cell, and released into the inferior vena cava, the largest vein in your body.",
+    "Everything flowing around you is blood on its way back to the heart.",
+    "Those dimpled discs are red blood cells. You carry around twenty-five trillion of them, and each one lives for about four months.",
+    "They look dark because they have already handed their oxygen over to your tissues.",
+    "Look for the pale, ruffled spheres. Those are white blood cells, patrolling for infection.",
+    "Hold W, or press and hold, to swim. The current will carry you towards the heart either way."
+   ]},
+ { name:'Right side of the heart', short:'Heart', u0:.16, u1:.32,
+   col:[.56,.11,.1], fog:[.2,.02,.022], fogD:.021, amb:[.12,.025,.025], dust:[1,.6,.5], P:[1,.45,0,0],
+   stats:[['Each beat','≈ 70 mL'],['Beats per day','≈ 100,000']],
+   lines:[
+    "That thumping is getting louder. We are entering the right side of the heart.",
+    "Ahead is the tricuspid valve. Three flaps open to let blood in, then snap shut so it cannot flow backwards.",
+    "The lub-dub of a heartbeat is the sound of valves closing.",
+    "Now you are inside the right ventricle. Those rope-like ridges are muscle, and every squeeze pushes about seventy millilitres of blood onward.",
+    "Your heart does this around a hundred thousand times a day, and never takes a rest.",
+    "Through the pulmonary valve ahead, and we are off to the lungs."
+   ]},
+ { name:'Lungs', short:'Lungs', u0:.32, u1:.50,
+   col:[.86,.56,.53], fog:[.34,.13,.125], fogD:.029, amb:[.2,.09,.09], dust:[.75,.95,1], P:[0,.12,1,0],
+   stats:[['Air sacs','≈ 480 million'],['Blood–air barrier','< 0.001 mm']],
+   lines:[
+    "Welcome to the lungs. The vessels here are woven around tiny air sacs called alveoli. You have roughly four hundred and eighty million of them.",
+    "Spread flat, their walls would cover about seventy square metres.",
+    "The barrier between blood and air is less than a thousandth of a millimetre thick. Oxygen slips across in a fraction of a second, while carbon dioxide leaves the other way.",
+    "Watch the red cells. As their haemoglobin picks up oxygen, they turn from dark maroon to bright scarlet.",
+    "Each red cell carries about two hundred and seventy million haemoglobin molecules, and each of those can hold four molecules of oxygen."
+   ]},
+ { name:'Carotid artery', short:'Artery', u0:.50, u1:.605,
+   col:[.78,.13,.11], fog:[.3,.03,.025], fogD:.036, amb:[.16,.03,.03], dust:[1,.7,.55], P:[0,.3,0,1],
+   stats:[['Real width','≈ 6 mm'],['Peak speed','60–100 cm/s']],
+   lines:[
+    "Loaded with oxygen, the blood returns to the left side of the heart, which launches it into the arteries. We have skipped ahead, into a carotid artery in your neck.",
+    "Feel that surge? Arteries have thick, elastic walls that stretch with every heartbeat and spring back. That is the pulse you can feel under your jaw.",
+    "This artery feeds the brain, which is only two percent of your body weight, but uses about a fifth of your oxygen."
+   ]},
+ { name:'Brain', short:'Brain', u0:.605, u1:.82,
+   col:[.05,.045,.11], fog:[.022,.02,.065], fogD:.0155, amb:[.05,.05,.1], dust:[.6,.75,1], P:[0,0,0,0],
+   stats:[['Neurons','≈ 86 billion'],['Fastest signals','≈ 120 m/s']],
+   lines:[
+    "We have slipped out of the bloodstream and into the brain itself. In real life, a tight seal called the blood-brain barrier keeps almost everything in the blood out.",
+    "Each of these branching cells is a neuron. Your brain holds about eighty-six billion of them.",
+    "The fine branches are dendrites, which receive signals. The single long cable is the axon, which sends them on.",
+    "Those flashes are electrical impulses. The fastest travel at around a hundred and twenty metres per second.",
+    "Each neuron connects to thousands of others, roughly a hundred trillion connections in all. Every thought and memory you have is a pattern of this activity."
+   ]},
+ { name:'Small intestine', short:'Gut', u0:.82, u1:1,
+   col:[.84,.44,.38], fog:[.26,.1,.075], fogD:.03, amb:[.17,.07,.06], dust:[1,.85,.6], P:[0,.3,0,0],
+   stats:[['Length','3–5 m'],['Villus height','0.5–1 mm']],
+   lines:[
+    "For our last stop, we take a shortcut no blood cell could, and drop into the small intestine.",
+    "This tube is several metres long, and it is where most of your food is absorbed.",
+    "The walls are carpeted with millions of finger-like villi, each up to a millimetre tall. Together they stretch the absorbing surface to about thirty square metres.",
+    "Inside every villus, tiny blood vessels collect sugars and amino acids, while fats enter the lymph system.",
+    "This lining wears out fast. The whole surface is replaced every few days.",
+    "The rod-shaped drifters are bacteria. You host roughly thirty-eight trillion, about as many as your own cells, though most live further along, in the large intestine."
+   ]},
+ { name:'Stomach', short:'Stomach', u0:1, u1:1.12,
+   col:[.86,.43,.41], fog:[.3,.11,.09], fogD:.022, amb:[.17,.07,.06], dust:[1,.9,.6], P:[0,.35,0,0],
+   stats:[['Acid strength','pH 1.5–3.5'],['Capacity','1–1.5 L']],
+   lines:[
+    "We have squeezed backwards through the pyloric valve, and into the stomach.",
+    "These deep folds are called rugae. They flatten out as the stomach fills, letting it stretch to hold more than a litre.",
+    "The lining releases hydrochloric acid, strong enough to kill most of the microbes you swallow.",
+    "A thick coat of mucus is all that stops the stomach from digesting itself, and its surface cells are replaced every few days.",
+    "Muscles in the wall churn food into a thick liquid called chyme, and release it a little at a time."
+   ]},
+ { name:'Inside a bone', short:'Bone', u0:1.12, u1:1.24,
+   col:[.32,.08,.07], fog:[.2,.05,.04], fogD:.02, amb:[.2,.14,.11], dust:[1,.8,.6], P:[0,0,0,0],
+   stats:[['Bones in an adult','206'],['New red cells','≈ 2 million / s']],
+   lines:[
+    "Now for something completely different. We are inside your thigh bone, the femur, in its spongy interior.",
+    "This lattice of struts is called trabecular bone. It lines up along the directions of stress, which makes bone strong but light.",
+    "Bone is alive. Cells called osteoclasts dissolve old bone while osteoblasts lay down new, renewing most of the adult skeleton roughly every ten years.",
+    "The spaces are filled with marrow. Red marrow makes your blood cells, about two million new red cells every second.",
+    "The yellow globes are fat cells, an energy store that takes over more of the marrow as you age."
+   ]},
+ { name:'Skeletal muscle', short:'Muscle', u0:1.24, u1:1.36,
+   col:[.42,.09,.09], fog:[.22,.03,.035], fogD:.026, amb:[.16,.05,.05], dust:[1,.7,.6], P:[0,.2,0,0],
+   stats:[['Skeletal muscles','> 600'],['One sarcomere','≈ 0.002 mm']],
+   lines:[
+    "Welcome to a skeletal muscle. Each of these long cables is a single muscle fibre, one giant cell that can be many centimetres long.",
+    "The stripes are sarcomeres, the tiny engines of movement. Each one is about two thousandths of a millimetre long.",
+    "Inside them, filaments of actin and myosin slide past each other. Myosin heads grab, pull and let go, burning ATP with every stroke.",
+    "A signal from a nerve releases calcium inside the fibre, and the whole cell shortens within a few thousandths of a second.",
+    "You have more than six hundred skeletal muscles, and they make up roughly a third to forty percent of your body weight."
+   ]},
+ { name:'Inside a cell', short:'Cell', u0:1.36, u1:1.5,
+   col:[.05,.12,.13], fog:[.02,.07,.085], fogD:.014, amb:[.06,.12,.13], dust:[.6,1,.9], P:[0,0,0,0],
+   stats:[['Cells in you','> 30 trillion'],['Liver cell width','≈ 0.025 mm']],
+   lines:[
+    "Time to shrink again, about a thousand times smaller. We have slipped inside a single liver cell.",
+    "You are built from more than thirty trillion cells, and each one is a crowded city.",
+    "The orange capsules are mitochondria. They burn fuel with oxygen to make ATP, the cell's energy currency. A liver cell has a thousand or more.",
+    "The long strands are the cytoskeleton, a scaffold that doubles as a rail network. Motor proteins walk along it, carrying cargo.",
+    "The stacked plates are the Golgi apparatus, which sorts and packages proteins. The drifting bubbles are vesicles, making deliveries.",
+    "Ahead is the nucleus. We will enter the way everything does, through a nuclear pore."
+   ]},
+ { name:'Nucleus and DNA', short:'DNA', u0:1.5, u1:1.65,
+   col:[.1,.05,.16], fog:[.05,.025,.1], fogD:.016, amb:[.1,.07,.16], dust:[.8,.7,1], P:[0,0,0,0],
+   stats:[['Genome','≈ 3 billion letters'],['Genes','≈ 20,000']],
+   lines:[
+    "We are inside the nucleus, and this is DNA, the instruction manual for building you.",
+    "Two backbones twist into a double helix. The rungs are pairs of chemical letters. A always pairs with T, and G with C.",
+    "Your genome is about three billion letters long, and nearly every cell carries two copies. Stretched out, the DNA in one cell would be about two metres long.",
+    "To fit, it is wound around protein spools called histones, like thread on beads.",
+    "A gene is a stretch of DNA that holds the recipe for a protein. You have around twenty thousand of them. The golden stretch here is one gene.",
+    "That lumpy machine is RNA polymerase. It reads a gene and builds a messenger RNA copy, which leaves the nucleus to be turned into protein.",
+    "That is the end of our swim. Thank you for diving in."
+   ]}
+];
+var NZ = ZONES.length;
+var W = new Float32Array(NZ);
+function zw(u,out){
+  var b=.008;
+  for(var i=0;i<NZ;i++){
+    var z=ZONES[i];
+    var a = i===0 ? 1 : sm(z.u0-b,z.u0+b,u);
+    var c = i===NZ-1 ? 0 : sm(z.u1-b,z.u1+b,u);
+    out[i]=a-c;
+  }
+}
+
+/* ---------------- path through the body ---------------- */
+function ctrlPts(n){ var a=[]; for(var ci=0;ci<n;ci++) a.push(new THREE.Vector3(Math.sin(ci*1.3)*45, Math.cos(ci*.9+1)*32, -ci*92)); return a; }
+var L = new THREE.CatmullRomCurve3(ctrlPts(18),false,'centripetal').getLength();   /* one unit of u */
+var curve = new THREE.CatmullRomCurve3(ctrlPts(29),false,'centripetal');
+var VMAX = curve.getLength()/L;
+ZONES[NZ-1].u1 = VMAX;
+var NS = 3900;
+var FR = curve.computeFrenetFrames(NS,false);
+var PP = curve.getSpacedPoints(NS);
+var RK = [[0,7],[.15,7],[.17,5.6],[.2,17],[.24,20],[.28,17],[.31,5.6],[.335,10],[.49,10],[.51,5],[.595,5],[.625,42],[.795,42],[.822,4],[.84,8.5],[.992,8.5],[1.008,3.5],[1.035,16],[1.095,16],[1.12,3.5],[1.14,30],[1.225,30],[1.24,6],[1.255,14],[1.345,14],[1.36,5],[1.385,40],[1.48,40],[1.5,3],[1.52,26]];
+RK.push([VMAX,26]);
+function radiusAt(u){
+  u=clamp(u,0,VMAX);
+  for(var i=0;i<RK.length-1;i++){
+    if(u<=RK[i+1][0]){ var t=(u-RK[i][0])/(RK[i+1][0]-RK[i][0]); t=.5-.5*Math.cos(Math.PI*t); return lerp(RK[i][1],RK[i+1][1],t); }
+  }
+  return RK[RK.length-1][1];
+}
+var RT = new Float32Array(NS+1);
+for(var ri=0;ri<=NS;ri++) RT[ri]=radiusAt(ri/NS*VMAX);
+function Frame(){ this.p=new THREE.Vector3(); this.t=new THREE.Vector3(); this.n=new THREE.Vector3(); this.b=new THREE.Vector3(); this.r=1; }
+function frameAt(u,F){
+  var x=clamp(u/VMAX,0,1)*NS, i=Math.min(NS-1,Math.floor(x)), f=x-i;
+  F.p.lerpVectors(PP[i],PP[i+1],f);
+  F.t.lerpVectors(FR.tangents[i],FR.tangents[i+1],f).normalize();
+  F.n.lerpVectors(FR.normals[i],FR.normals[i+1],f).normalize();
+  F.b.lerpVectors(FR.binormals[i],FR.binormals[i+1],f).normalize();
+  F.r=RT[i]+(RT[i+1]-RT[i])*f;
+  return F;
+}
+var F0=new Frame(), F1=new Frame();
+
+/* wall relief: d is how far the wall pushes inward at (u, angle) */
+var WD={d:0,H:.5,cell:1};
+var Wtmp=new Float32Array(NZ);
+function wallDisp(u,a,R,w){
+  var s=u*L, qx=Math.cos(a)*R, qy=Math.sin(a)*R, qz=s;
+  var d=0, H=0, cell=1;
+  if(w[0]>.001){ var n0=fbmJS(qx*.25,qy*.25,qz*.25,3); d+=w[0]*(n0-.5)*1.8; H+=w[0]*clamp(.5+(n0-.5)*1.6,0,1); }
+  if(w[1]>.001){
+    var n1=fbmJS(qx*.17,qy*.17,qz*.075,3); var r1=1-Math.abs(2*n1-1); r1=r1*r1*r1;
+    var amp=clamp((R-5.6)/10,0,1);
+    d+=w[1]*r1*4.2*amp; H+=w[1]*clamp(.3+r1*.8,0,1);
+  }
+  if(w[2]>.001){
+    voronoi(qx*.13,qy*.13,qz*.13);
+    d+=w[2]*(VOR.f1-.45)*5.0; cell=lerp(1,VOR.f2-VOR.f1,w[2]);
+    H+=w[2]*clamp(.45+VOR.f1*.7,0,1);
+  }
+  if(w[3]>.001){ var n3=fbmJS(qx*.3,qy*.3,qz*.3,2); d+=w[3]*(n3-.5)*.5; H+=w[3]*.62; }
+  if(w[4]>.001){ var n4=fbmJS(qx*.05,qy*.05,qz*.05,3); d+=w[4]*(n4-.5)*10; H+=w[4]*.5; }
+  if(w[5]>.001){
+    var n5=fbmJS(qx*.08,qy*.08,qz*.08,2); var fo=.5+.5*Math.sin(s*.55+n5*9); fo*=fo;
+    var n6=fbmJS(qx*.3,qy*.3,qz*.3,2);
+    d+=w[5]*(fo*1.3+(n6-.5)*.8); H+=w[5]*clamp(.35+fo*.6,0,1);
+  }
+  if(w[6]>.001){
+    var n7=fbmJS(qx*.07,qy*.07,qz*.05,2); var ru=.5+.5*Math.sin(a*9+n7*8+s*.04); ru*=ru;
+    var amp6=clamp((R-5)/9,0,1);
+    d+=w[6]*(ru*2.6*amp6+(fbmJS(qx*.3,qy*.3,qz*.3,2)-.5)*.9); H+=w[6]*clamp(.3+ru*.65,0,1);
+  }
+  if(w[7]>.001){ var n8=fbmJS(qx*.06,qy*.06,qz*.06,3); d+=w[7]*(n8-.5)*7; H+=w[7]*clamp(.5+(n8-.5),0,1); }
+  if(w[8]>.001){ var n9=fbmJS(qx*.2,qy*.2,qz*.06,2); d+=w[8]*(n9-.5)*1.2; H+=w[8]*.6; }
+  if(w[9]>.001){ var n10=fbmJS(qx*.05,qy*.05,qz*.05,3); d+=w[9]*(n10-.5)*9; H+=w[9]*.55; }
+  if(w[10]>.001){ var n11=fbmJS(qx*.07,qy*.07,qz*.07,3); d+=w[10]*(n11-.5)*5; H+=w[10]*.55; }
+  WD.d=d; WD.H=H; WD.cell=cell;
+}
+function wallPoint(u,a,inset,out){
+  frameAt(u,F1); zw(u,Wtmp); wallDisp(u,a,F1.r,Wtmp);
+  var r=F1.r-WD.d-inset, c=Math.cos(a)*r, s=Math.sin(a)*r;
+  return out.copy(F1.p).addScaledVector(F1.n,c).addScaledVector(F1.b,s);
+}
+
+/* ---------------- renderer ---------------- */
+var canvas=$('gl'), renderer;
+try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,powerPreference:'high-performance'}); }
+catch(e){ fail(); return; }
+var DPR=Math.min(window.devicePixelRatio||1,1.5);
+renderer.setPixelRatio(DPR);
+renderer.setSize(window.innerWidth,window.innerHeight,false);
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x120406);
+scene.fog=new THREE.FogExp2(0x260306,.034);
+var camera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,.08,420);
+scene.add(camera);
+var lamp=new THREE.PointLight(0xfff1e8,1.7,95,1.5); scene.add(lamp);
+var hemi=new THREE.HemisphereLight(0x8a3b3b,0x1a0506,.85); scene.add(hemi);
+
+var SH={ uTime:{value:0}, uBeat:{value:0}, uPhase:{value:0}, uLen:{value:L}, uLamp:{value:new THREE.Vector3()},
+         uFogC:{value:new THREE.Color()}, uFogD:{value:.03}, uAmb:{value:new THREE.Color()} };
+
+var GLSL_NOISE=[
+'float hash(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }',
+'float noise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);',
+'  return mix(mix(mix(hash(i),hash(i+vec3(1.,0.,0.)),f.x), mix(hash(i+vec3(0.,1.,0.)),hash(i+vec3(1.,1.,0.)),f.x), f.y),',
+'             mix(mix(hash(i+vec3(0.,0.,1.)),hash(i+vec3(1.,0.,1.)),f.x), mix(hash(i+vec3(0.,1.,1.)),hash(i+vec3(1.,1.,1.)),f.x), f.y), f.z); }',
+'float fbm3(vec3 p){ float a=0.5; float s=0.0; for(int i=0;i<3;i++){ s+=a*noise(p); p=p*2.02+vec3(3.1,1.7,5.3); a*=0.5; } return s; }'
+].join('\n');
+
+/* ---------------- the tunnel itself ---------------- */
+(function buildTube(){
+  var SEG=2800, RAD=72, nv=(SEG+1)*(RAD+1);
+  var pos=new Float32Array(nv*3), rad=new Float32Array(nv*3), col=new Float32Array(nv*3), prm=new Float32Array(nv*4), aU=new Float32Array(nv), aH=new Float32Array(nv), aC=new Float32Array(nv);
+  var w=new Float32Array(NZ), v=0;
+  for(var i=0;i<=SEG;i++){
+    var u=i/SEG*VMAX; frameAt(u,F0); zw(u,w);
+    var cr=0,cg=0,cb=0,p0=0,p1=0,p2=0,p3=0;
+    for(var z=0;z<NZ;z++){ var Z=ZONES[z]; cr+=w[z]*Z.col[0]; cg+=w[z]*Z.col[1]; cb+=w[z]*Z.col[2]; p0+=w[z]*Z.P[0]; p1+=w[z]*Z.P[1]; p2+=w[z]*Z.P[2]; p3+=w[z]*Z.P[3]; }
+    p0*=clamp((F0.r-6)/13,0,1);
+    for(var j=0;j<=RAD;j++,v++){
+      var a=(j%RAD)/RAD*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+      wallDisp(u,a,F0.r,w);
+      var r=F0.r-WD.d;
+      var dx=F0.n.x*ca+F0.b.x*sa, dy=F0.n.y*ca+F0.b.y*sa, dz=F0.n.z*ca+F0.b.z*sa;
+      pos[v*3]=F0.p.x+dx*r; pos[v*3+1]=F0.p.y+dy*r; pos[v*3+2]=F0.p.z+dz*r;
+      rad[v*3]=dx; rad[v*3+1]=dy; rad[v*3+2]=dz;
+      col[v*3]=cr; col[v*3+1]=cg; col[v*3+2]=cb;
+      prm[v*4]=p0; prm[v*4+1]=p1; prm[v*4+2]=p2; prm[v*4+3]=p3;
+      aU[v]=u; aH[v]=WD.H; aC[v]=WD.cell;
+    }
+  }
+  var idx=new Uint32Array(SEG*RAD*6), k=0;
+  for(var i2=0;i2<SEG;i2++)for(var j2=0;j2<RAD;j2++){
+    var A=i2*(RAD+1)+j2, B=A+RAD+1;
+    idx[k++]=A; idx[k++]=B; idx[k++]=A+1; idx[k++]=B; idx[k++]=B+1; idx[k++]=A+1;
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  g.setIndex(new THREE.BufferAttribute(idx,1));
+  g.computeVertexNormals();
+  var nr=g.attributes.normal.array;
+  for(var i3=0;i3<=SEG;i3++){
+    var s0=i3*(RAD+1)*3, s1=(i3*(RAD+1)+RAD)*3;
+    for(var c=0;c<3;c++){ var m=nr[s0+c]+nr[s1+c]; nr[s0+c]=m; nr[s1+c]=m; }
+  }
+  g.setAttribute('aRad',new THREE.BufferAttribute(rad,3));
+  g.setAttribute('aCol',new THREE.BufferAttribute(col,3));
+  g.setAttribute('aP',new THREE.BufferAttribute(prm,4));
+  g.setAttribute('aU',new THREE.BufferAttribute(aU,1));
+  g.setAttribute('aH',new THREE.BufferAttribute(aH,1));
+  g.setAttribute('aCell',new THREE.BufferAttribute(aC,1));
+  var mat=new THREE.ShaderMaterial({
+    uniforms:SH, side:THREE.DoubleSide, extensions:{derivatives:true},
+    vertexShader:[
+      'attribute vec3 aRad; attribute vec3 aCol; attribute vec4 aP; attribute float aU; attribute float aH; attribute float aCell;',
+      'uniform float uBeat; uniform float uPhase; uniform float uLen;',
+      'varying vec3 vW; varying vec3 vQ; varying vec3 vN; varying vec3 vCol; varying vec4 vP; varying float vH; varying float vCell;',
+      'void main(){',
+      '  vec3 p=position;',
+      '  float wave=sin(aU*uLen*0.25-uPhase*6.2832);',
+      '  p-=aRad*(aP.x*uBeat*2.6);',
+      '  p+=aRad*(aP.w*wave*0.4);',
+      '  vW=p; vQ=position; vN=normal; vCol=aCol; vP=aP; vH=aH; vCell=aCell;',
+      '  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0);',
+      '}'].join('\n'),
+    fragmentShader:[
+      'uniform float uTime; uniform vec3 uLamp; uniform vec3 uFogC; uniform float uFogD; uniform vec3 uAmb;',
+      'varying vec3 vW; varying vec3 vQ; varying vec3 vN; varying vec3 vCol; varying vec4 vP; varying float vH; varying float vCell;',
+      GLSL_NOISE,
+      'void main(){',
+      '  vec3 q=vQ;',
+      '  float n1=fbm3(q*0.33);',
+      '  float n2=fbm3(q*1.7+7.0);',
+      '  float rg=1.0-abs(2.0*fbm3(q*0.5+13.0)-1.0); rg=pow(rg,7.0);',
+      '  float cp=1.0-abs(2.0*noise(q*1.3+31.0)-1.0); cp=pow(cp,5.0);',
+      '  float septa=1.0-smoothstep(0.0,0.22,vCell);',
+      '  vec3 col=vCol*(0.72+0.56*n1);',
+      '  col=mix(col,col*vec3(0.42,0.22,0.45),clamp(rg*vP.y*1.3,0.0,1.0));',
+      '  col=mix(col,vec3(0.66,0.09,0.08),clamp(cp*0.9+septa,0.0,1.0)*vP.z*0.85);',
+      '  col*=mix(0.5,1.18,vH);',
+      '  col*=0.9+0.2*noise(q*0.18+vec3(0.0,uTime*0.25,uTime*0.1));',
+      '  float h=n1*1.1+n2*0.32+rg*vP.y*0.35-cp*vP.z*0.25;',
+      '  vec3 V=normalize(cameraPosition-vW);',
+      '  vec3 N=normalize(vN); if(dot(N,V)<0.0) N=-N;',
+      '  vec3 dpx=dFdx(vW); vec3 dpy=dFdy(vW); float dhx=dFdx(h); float dhy=dFdy(h);',
+      '  vec3 r1=cross(dpy,N); vec3 r2=cross(N,dpx); float det=dot(dpx,r1);',
+      '  vec3 gr=sign(det)*(dhx*r1+dhy*r2);',
+      '  N=normalize(abs(det)*N-0.55*gr);',
+      '  vec3 Lv=uLamp-vW; float d=length(Lv); vec3 Ld=Lv/d;',
+      '  float att=1.0/(1.0+0.010*d*d);',
+      '  float diff=max(dot(N,Ld),0.0)*0.82+0.18;',
+      '  vec3 Hv=normalize(Ld+V);',
+      '  float spec=pow(max(dot(N,Hv),0.0),64.0)*att;',
+      '  float fres=pow(1.0-max(dot(N,V),0.0),3.0);',
+      '  vec3 c=col*(uAmb*2.2+diff*att*2.3)+spec*vec3(1.0,0.92,0.86)*0.85+fres*col*0.45;',
+      '  float depth=length(cameraPosition-vW);',
+      '  float fg=1.0-exp(-uFogD*uFogD*depth*depth);',
+      '  gl_FragColor=vec4(mix(c,uFogC,fg),1.0);',
+      '}'].join('\n')
+  });
+  var mesh=new THREE.Mesh(g,mat); mesh.frustumCulled=false; scene.add(mesh);
+})();
+
+/* ---------------- drifting cells ---------------- */
+function lathe(profile,seg){ var pts=[]; for(var i=0;i<profile.length;i++) pts.push(new THREE.Vector2(profile[i][0],profile[i][1])); return new THREE.LatheGeometry(pts,seg); }
+var rbcGeo=(function(){
+  var pr=[], n=7, i, r, hh;
+  function half(r){ var r2=r*r; return .5*Math.sqrt(Math.max(0,1-r2))*(.207+2.003*r2-1.123*r2*r2); }
+  for(i=0;i<=n;i++){ r=Math.sin(i/n*Math.PI/2); pr.push([Math.max(r,.0001), half(r)]); }
+  for(i=n-1;i>=0;i--){ r=Math.sin(i/n*Math.PI/2); pr.push([Math.max(r,.0001), -half(r)]); }
+  return lathe(pr,18);
+})();
+var wbcGeo=(function(){
+  var g=new THREE.IcosahedronGeometry(1,3), p=g.attributes.position, v=new THREE.Vector3();
+  for(var i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).normalize(); var s=1+.16*(fbmJS(v.x*2.6+9,v.y*2.6,v.z*2.6,2)-.5)*2+.05*(vnoise(v.x*9,v.y*9,v.z*9)-.5); p.setXYZ(i,v.x*s,v.y*s,v.z*s); }
+  var nn=new Float32Array(p.count*3); for(var j=0;j<p.count;j++){ v.fromBufferAttribute(p,j).normalize(); nn[j*3]=v.x; nn[j*3+1]=v.y; nn[j*3+2]=v.z; }
+  g.setAttribute('normal',new THREE.BufferAttribute(nn,3)); return g;
+})();
+var pltGeo=(function(){ var g=new THREE.IcosahedronGeometry(1,1); g.scale(1,.45,.8); g.computeVertexNormals(); return g; })();
+var rodGeo=(function(){
+  var pr=[], i, a;
+  for(i=0;i<=4;i++){ a=i/4*Math.PI/2; pr.push([Math.max(Math.sin(a)*.5,.0001), -1-Math.cos(a)*.5]); }
+  for(i=4;i>=0;i--){ a=i/4*Math.PI/2; pr.push([Math.max(Math.sin(a)*.5,.0001), 1+Math.cos(a)*.5]); }
+  return lathe(pr,8);
+})();
+
+var BACK=25, AHEAD=95, SPAN=BACK+AHEAD;
+var _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _s=new THREE.Vector3(), _v=new THREE.Vector3(), _ax=new THREE.Vector3(), _c=new THREE.Color();
+function Flow(geo,mat,n,o){
+  this.n=n; this.o=o;
+  this.mesh=new THREE.InstancedMesh(geo,mat,n); this.mesh.frustumCulled=false;
+  this.s=new Float32Array(n); this.a=new Float32Array(n); this.rf=new Float32Array(n); this.sp=new Float32Array(n);
+  this.ax=new Float32Array(n*3); this.rs=new Float32Array(n); this.ph=new Float32Array(n); this.sc=new Float32Array(n);
+  this.pos=new Float32Array(n*3); this.vis=new Uint8Array(n);
+  for(var i=0;i<n;i++){
+    this.s[i]=rnd()*SPAN; this.a[i]=rnd()*Math.PI*2;
+    this.rf[i]=lerp(o.rf0,o.rf1,Math.sqrt(rnd())); this.sp[i]=o.speed*(.7+.6*rnd());
+    _ax.set(rnd()-.5,rnd()-.5,rnd()-.5).normalize(); this.ax[i*3]=_ax.x; this.ax[i*3+1]=_ax.y; this.ax[i*3+2]=_ax.z;
+    this.rs[i]=(rnd()-.5)*o.spin; this.ph[i]=rnd()*6.28; this.sc[i]=lerp(o.sc0,o.sc1,rnd());
+    _c.setRGB(o.col[0]*(.85+.3*rnd()),o.col[1]*(.85+.3*rnd()),o.col[2]*(.85+.3*rnd()));
+    this.mesh.setColorAt(i,_c); this.mesh.setMatrixAt(i,_m.identity());
+  }
+  scene.add(this.mesh);
+}
+Flow.prototype.update=function(dt,time,camS,camPos,surge){
+  var o=this.o, lo=camS-BACK, sMin=o.u0*L, sMax=o.u1*L, any=false;
+  if(camS+AHEAD<sMin || lo>sMax){ if(this.mesh.visible) this.mesh.visible=false; return; }
+  this.mesh.visible=true;
+  for(var i=0;i<this.n;i++){
+    var s=this.s[i]+this.sp[i]*surge*dt;
+    s=lo+((((s-lo)%SPAN)+SPAN)%SPAN); this.s[i]=s;
+    var fade=sm(sMin,sMin+8,s)*(1-sm(sMax-10,sMax,s));
+    this.vis[i]=fade>.5?1:0;
+    if(fade<=.001){ _m.makeScale(0,0,0); this.mesh.setMatrixAt(i,_m); continue; }
+    any=true;
+    var u=s/L; frameAt(u,F1);
+    var rr=F1.r*o.fill*this.rf[i], a=this.a[i]+time*o.swirl;
+    _v.copy(F1.p).addScaledVector(F1.n,Math.cos(a)*rr).addScaledVector(F1.b,Math.sin(a)*rr);
+    var dx=_v.x-camPos.x, dy=_v.y-camPos.y, dz=_v.z-camPos.z, d2=dx*dx+dy*dy+dz*dz, keep=o.keep;
+    if(d2<keep*keep && d2>1e-6){ var d=Math.sqrt(d2), k=(keep-d)/d; _v.x+=dx*k; _v.y+=dy*k; _v.z+=dz*k; }
+    this.pos[i*3]=_v.x; this.pos[i*3+1]=_v.y; this.pos[i*3+2]=_v.z;
+    _ax.set(this.ax[i*3],this.ax[i*3+1],this.ax[i*3+2]);
+    _q.setFromAxisAngle(_ax,time*this.rs[i]+this.ph[i]);
+    var sc=this.sc[i]*fade; _s.set(sc,sc,sc);
+    _m.compose(_v,_q,_s); this.mesh.setMatrixAt(i,_m);
+    if(o.oxy){ var ox=sm(.34,.47,u); _c.setRGB(lerp(.40,.9,ox),lerp(.025,.07,ox),lerp(.05,.05,ox)); this.mesh.setColorAt(i,_c); }
+  }
+  this.mesh.instanceMatrix.needsUpdate=true;
+  if(o.oxy && this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate=true;
+};
+Flow.prototype.pick=function(camS,prev){
+  if(prev>=0 && this.vis[prev] && this.s[prev]>camS+3 && this.s[prev]<camS+45) return prev;
+  var best=-1, bd=1e9;
+  for(var i=0;i<this.n;i++){ if(!this.vis[i]) continue; var ds=this.s[i]-camS; if(ds>12 && ds<34){ var q=Math.abs(ds-20)+this.rf[i]*6; if(q<bd){ bd=q; best=i; } } }
+  return best;
+};
+var BLOOD0=0, BLOOD1=.612;
+var rbc=new Flow(rbcGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.38,metalness:0,clearcoat:.55,clearcoatRoughness:.35,emissive:0x1c0204,side:THREE.DoubleSide}),1500,
+  {u0:BLOOD0,u1:BLOOD1,rf0:.05,rf1:1,fill:.8,speed:4.2,spin:1.6,sc0:.5,sc1:.62,col:[.42,.03,.05],swirl:.02,keep:1.7,oxy:true});
+var wbc=new Flow(wbcGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.6,clearcoat:.3,emissive:0x1a1512,transparent:true,opacity:.93}),14,
+  {u0:BLOOD0,u1:BLOOD1,rf0:.35,rf1:.9,fill:.72,speed:2.6,spin:.5,sc0:.95,sc1:1.2,col:[.9,.86,.78],swirl:.01,keep:2.6});
+var plt=new Flow(pltGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.5,clearcoat:.4,emissive:0x1a120a,flatShading:false}),150,
+  {u0:BLOOD0,u1:BLOOD1,rf0:.1,rf1:1,fill:.82,speed:4.6,spin:3,sc0:.13,sc1:.2,col:[.92,.8,.55],swirl:.03,keep:1});
+var bact=new Flow(rodGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.55,clearcoat:.3,emissive:0x0a1410}),260,
+  {u0:.846,u1:.993,rf0:.05,rf1:.62,fill:.8,speed:1.8,spin:1.4,sc0:.16,sc1:.24,col:[.45,.72,.55],swirl:.04,keep:1});
+
+/* ---------------- heart valves ---------------- */
+var valves=[];
+function makeValve(u,opensInSystole){
+  frameAt(u,F0);
+  var Rv=F0.r+.6, Len=Rv*1.03, Wd=Rv*1.732;
+  var grp=new THREE.Group(), leaves=[];
+  var mat=new THREE.MeshPhysicalMaterial({color:0xe9bfae,roughness:.5,clearcoat:.5,clearcoatRoughness:.4,emissive:0x2a0c0a,side:THREE.DoubleSide});
+  for(var k=0;k<3;k++){
+    var a=k/3*Math.PI*2+.4;
+    var g=new THREE.PlaneGeometry(1,1,10,12), p=g.attributes.position;
+    for(var i=0;i<p.count;i++){
+      var sx=p.getX(i), vv=p.getY(i)+.5;
+      p.setXYZ(i, sx*Wd*(1-vv*.97), vv*Len, Math.sin(vv*Math.PI)*(1-4*sx*sx)*.9+ .25*fbmJS(sx*4+k*7,vv*4,3,2));
+    }
+    g.computeVertexNormals();
+    var out=new THREE.Vector3().copy(F0.n).multiplyScalar(Math.cos(a)).addScaledVector(F0.b,Math.sin(a));
+    var Y=out.clone().negate(), Z=F0.t.clone(), X=new THREE.Vector3().crossVectors(Y,Z);
+    var hinge=new THREE.Group(); hinge.matrixAutoUpdate=false;
+    hinge.matrix.makeBasis(X,Y,Z).setPosition(F0.p.clone().addScaledVector(out,Rv));
+    var leaf=new THREE.Mesh(g,mat); hinge.add(leaf); grp.add(hinge); leaves.push(leaf);
+  }
+  scene.add(grp);
+  valves.push({grp:grp,leaves:leaves,sys:opensInSystole,pos:F0.p.clone(),u:u});
+}
+makeValve(.17,false);
+makeValve(.31,true);
+
+/* ---------------- neurons ---------------- */
+var somas=[], axonMids=[], neuronMesh;
+(function buildNeurons(){
+  var pos=[], nor=[], dA=[], ph=[], idx=[];
+  var t=new THREE.Vector3(), n=new THREE.Vector3(), b=new THREE.Vector3(), arb=new THREE.Vector3(), dir=new THREE.Vector3();
+  function rv(){ return new THREE.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize(); }
+  function addTube(pts,r0,r1,d0,phase){
+    var RS=6, base=pos.length/3, dist=d0, prev=null, last=pts.length-1;
+    for(var i=0;i<=last;i++){
+      t.subVectors(pts[Math.min(i+1,last)],pts[Math.max(i-1,0)]).normalize();
+      if(!prev){ arb.set(0,1,0); if(Math.abs(t.y)>.9) arb.set(1,0,0); n.crossVectors(t,arb).normalize(); }
+      else { n.copy(prev).addScaledVector(t,-prev.dot(t)).normalize(); }
+      b.crossVectors(t,n);
+      if(i>0) dist+=pts[i].distanceTo(pts[i-1]);
+      var r=lerp(r0,r1,i/last);
+      for(var j=0;j<RS;j++){
+        var a=j/RS*Math.PI*2; dir.copy(n).multiplyScalar(Math.cos(a)).addScaledVector(b,Math.sin(a));
+        pos.push(pts[i].x+dir.x*r,pts[i].y+dir.y*r,pts[i].z+dir.z*r); nor.push(dir.x,dir.y,dir.z); dA.push(dist); ph.push(phase);
+      }
+      prev=prev||new THREE.Vector3(); prev.copy(n);
+    }
+    for(var i2=0;i2<last;i2++)for(var j2=0;j2<RS;j2++){
+      var A=base+i2*RS+j2, B=base+i2*RS+(j2+1)%RS, C=A+RS, D=B+RS; idx.push(A,C,B,B,C,D);
+    }
+    return dist;
+  }
+  function addSphere(c,r,phase){
+    var LA=10, LO=14, base=pos.length/3;
+    for(var i=0;i<=LA;i++){ var th=i/LA*Math.PI;
+      for(var j=0;j<=LO;j++){ var p2=j/LO*Math.PI*2;
+        var x=Math.sin(th)*Math.cos(p2), y=Math.cos(th), z=Math.sin(th)*Math.sin(p2);
+        var rr=r*(1+.3*(fbmJS(x*1.8+c.x,y*1.8+c.y,z*1.8+c.z,2)-.5));
+        pos.push(c.x+x*rr,c.y+y*rr,c.z+z*rr); nor.push(x,y,z); dA.push(0); ph.push(phase);
+      } }
+    for(var i2=0;i2<LA;i2++)for(var j2=0;j2<LO;j2++){ var A=base+i2*(LO+1)+j2, B=A+LO+1; idx.push(A,B,A+1,B,B+1,A+1); }
+  }
+  function branch(start,d,len,r,depth,d0,phase){
+    var pts=[start.clone()], p=start.clone(), dd=d.clone(), N=5;
+    for(var i=0;i<N;i++){ dd.addScaledVector(rv(),.38).normalize(); p.addScaledVector(dd,len/N); pts.push(p.clone()); }
+    var dEnd=addTube(pts,r,r*.62,d0,phase);
+    if(depth>0) for(var k=0;k<2;k++){ var nd=dd.clone().addScaledVector(rv(),.95).normalize(); branch(p,nd,len*.72,r*.62,depth-1,dEnd,phase); }
+  }
+  var NN=42, i;
+  for(i=0;i<NN;i++){
+    var u=.64+(i+rnd())/NN*.145, a=rnd()*Math.PI*2, rd=7.5+rnd()*19;
+    frameAt(u,F0);
+    var c=F0.p.clone().addScaledVector(F0.n,Math.cos(a)*rd).addScaledVector(F0.b,Math.sin(a)*rd);
+    somas.push({pos:c,u:u,r:1.2+rnd()*.8,ph:rnd()});
+  }
+  for(i=0;i<NN;i++){
+    var S=somas[i]; addSphere(S.pos,S.r,S.ph);
+    var nd=5+Math.floor(rnd()*3);
+    for(var k=0;k<nd;k++){ var d=rv(); branch(S.pos.clone().addScaledVector(d,S.r*.75),d,5.5+rnd()*4.5,.3+rnd()*.12,2,S.r,S.ph); }
+    var T=somas[(i+1+Math.floor(rnd()*3))%NN], pts=[], off=rv().multiplyScalar(4+rnd()*5), M=14;
+    for(var m=0;m<=M;m++){ var f=m/M; var q=S.pos.clone().lerp(T.pos,f).addScaledVector(off,Math.sin(f*Math.PI)); q.x+=(vnoise(q.x*.2,q.y*.2,q.z*.2)-.5)*2.4*Math.sin(f*Math.PI); pts.push(q); }
+    addTube(pts,.3,.17,S.r,S.ph);
+    axonMids.push({pos:pts[5].clone(),u:lerp(S.u,T.u,5/M)});
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  g.setAttribute('aD',new THREE.Float32BufferAttribute(dA,1));
+  g.setAttribute('aPh',new THREE.Float32BufferAttribute(ph,1));
+  g.setIndex(idx);
+  var mat=new THREE.ShaderMaterial({ uniforms:SH, side:THREE.DoubleSide,
+    vertexShader:[
+      'attribute float aD; attribute float aPh; varying vec3 vW; varying vec3 vN; varying float vD; varying float vPh;',
+      'void main(){ vW=position; vN=normal; vD=aD; vPh=aPh; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }'].join('\n'),
+    fragmentShader:[
+      'uniform float uTime; uniform vec3 uLamp; uniform vec3 uFogC; uniform float uFogD;',
+      'varying vec3 vW; varying vec3 vN; varying float vD; varying float vPh;',
+      'void main(){',
+      '  vec3 N=normalize(vN); vec3 V=normalize(cameraPosition-vW);',
+      '  float ndv=abs(dot(N,V)); float fres=pow(1.0-ndv,2.0);',
+      '  vec3 Lv=uLamp-vW; float d=length(Lv); float att=1.0/(1.0+0.004*d*d);',
+      '  float diff=abs(dot(N,Lv/d))*0.8+0.2;',
+      '  vec3 base=mix(vec3(0.34,0.33,0.52),vec3(0.78,0.72,0.98),fres);',
+      '  vec3 c=base*(0.14+diff*att*1.7)+fres*vec3(0.14,0.2,0.5)*0.7;',
+      '  float x=fract(vD*0.022-uTime*0.5+vPh);',
+      '  float pulse=exp(-(1.0-x)*9.0);',
+      '  float gate=smoothstep(0.1,0.8,sin(uTime*0.8+vPh*50.0));',
+      '  c+=pulse*gate*vec3(0.4,0.8,1.0)*2.4;',
+      '  c+=(1.0-smoothstep(0.0,3.2,vD))*vec3(0.5,0.34,0.9)*(0.22+0.55*gate);',
+      '  float depth=length(cameraPosition-vW); float fg=1.0-exp(-uFogD*uFogD*depth*depth);',
+      '  gl_FragColor=vec4(mix(c,uFogC,fg),1.0);',
+      '}'].join('\n') });
+  neuronMesh=new THREE.Mesh(g,mat); neuronMesh.frustumCulled=false; scene.add(neuronMesh);
+})();
+
+/* ---------------- villi ---------------- */
+var villi=[], villiTime={value:0};
+(function buildVilli(){
+  var pr=[], NPT=7, i;
+  for(i=0;i<=NPT;i++){ var y=i/NPT; var r=.36*(.74+.26*(1-y))*Math.sqrt(Math.max(0,1-Math.pow(y,6)))+.16*Math.exp(-y*7); pr.push([Math.max(r,.0001),y]); }
+  var geo=lathe(pr,7);
+  var mat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.42,clearcoat:.55,clearcoatRoughness:.3,emissive:0x250a08,side:THREE.DoubleSide});
+  mat.onBeforeCompile=function(sh){
+    sh.uniforms.uVT=villiTime;
+    sh.vertexShader='uniform float uVT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float vsw=sin(uVT*1.4+instanceMatrix[3].x*0.7+instanceMatrix[3].z*0.45+instanceMatrix[3].y*0.6);\n transformed.x+=vsw*0.16*transformed.y*transformed.y;\n transformed.z+=cos(uVT*1.1+instanceMatrix[3].z*0.5)*0.1*transformed.y*transformed.y;\n#endif');
+  };
+  var CH=6, PER=1500, u0=.845, u1=.99, up=new THREE.Vector3(0,1,0), base=new THREE.Vector3(), inw=new THREE.Vector3(), w=new Float32Array(NZ);
+  for(var c=0;c<CH;c++){
+    var m=new THREE.InstancedMesh(geo,mat,PER); m.frustumCulled=false;
+    var ua=lerp(u0,u1,c/CH), ub=lerp(u0,u1,(c+1)/CH);
+    for(i=0;i<PER;i++){
+      var u=lerp(ua,ub,rnd()), a=rnd()*Math.PI*2;
+      frameAt(u,F0); zw(u,w); wallDisp(u,a,F0.r,w);
+      var rr=F0.r-WD.d+.15;
+      inw.copy(F0.n).multiplyScalar(-Math.cos(a)).addScaledVector(F0.b,-Math.sin(a));
+      base.copy(F0.p).addScaledVector(inw,-rr);
+      inw.x+=(rnd()-.5)*.5; inw.y+=(rnd()-.5)*.5; inw.z+=(rnd()-.5)*.5; inw.normalize();
+      _q.setFromUnitVectors(up,inw);
+      var th=.85+rnd()*.5; _s.set(th,1.7+rnd()*1.3,th);
+      _m.compose(base,_q,_s); m.setMatrixAt(i,_m);
+      var t=rnd(); _c.setRGB(lerp(.8,.95,t),lerp(.38,.5,t),lerp(.33,.42,t)); m.setColorAt(i,_c);
+    }
+    scene.add(m); villi.push({mesh:m,uc:(ua+ub)/2});
+  }
+})();
+
+/* ---------------- stomach, bone, muscle, cell and DNA ---------------- */
+var extraFlows=[], zoneProps=[];
+var ballGeo=new THREE.SphereGeometry(1,14,10);
+var YUP=new THREE.Vector3(0,1,0);
+function prop(obj,a,b){ obj.frustumCulled=false; scene.add(obj); zoneProps.push({o:obj,a:a,b:b}); return obj; }
+
+/* stomach: lumps of half-digested food */
+var chyme=new Flow(wbcGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.7,clearcoat:.3,emissive:0x14100a}),110,
+  {u0:1.012,u1:1.115,rf0:.1,rf1:1,fill:.7,speed:1.2,spin:.5,sc0:.25,sc1:.75,col:[.66,.52,.26],swirl:.02,keep:1.6});
+extraFlows.push(chyme);
+
+/* bone: a lattice of struts, with marrow in the gaps */
+var boneStruts=[];
+(function(){
+  var pr=[], i; for(i=0;i<=8;i++){ var y=-.5+i/8; pr.push([.55+1.8*y*y,y]); }
+  var g=lathe(pr,8), mat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.8,clearcoat:.1,emissive:0x1c1611,side:THREE.DoubleSide});
+  var CH=260, N=CH*3, mesh=new THREE.InstancedMesh(g,mat,N), k=0;
+  var p=new THREE.Vector3(), e=new THREE.Vector3(), dir=new THREE.Vector3(), mid=new THREE.Vector3(), rel=new THREE.Vector3();
+  function radial(pt,v){ frameAt(v,F0); rel.subVectors(pt,F0.p); rel.addScaledVector(F0.t,-rel.dot(F0.t)); return rel.length(); }
+  for(var c=0;c<CH;c++){
+    var v=1.14+rnd()*.088, a=rnd()*6.283, rd=8+rnd()*18; frameAt(v,F0);
+    p.copy(F0.p).addScaledVector(F0.n,Math.cos(a)*rd).addScaledVector(F0.b,Math.sin(a)*rd);
+    for(var sg=0;sg<3;sg++){
+      var len=5+rnd()*6, tries=0, vt=v, rr=0;
+      do{ dir.set(rnd()-.5,rnd()-.5,rnd()-.5).normalize(); e.copy(p).addScaledVector(dir,len); frameAt(v,F0); vt=v+dir.dot(F0.t)*len/L; rr=radial(e,vt); tries++; }
+      while(tries<7 && (rr<7 || rr>27));
+      mid.addVectors(p,e).multiplyScalar(.5); _q.setFromUnitVectors(YUP,dir);
+      var rad=.4+rnd()*.5; _s.set(rad,len,rad); _m.compose(mid,_q,_s); mesh.setMatrixAt(k,_m);
+      var t=rnd(); _c.setRGB(lerp(.86,.97,t),lerp(.8,.92,t),lerp(.66,.8,t)); mesh.setColorAt(k,_c);
+      if(k%11===0) boneStruts.push({pos:mid.clone(),u:v});
+      p.copy(e); v=vt; k++;
+    }
+  }
+  prop(mesh,1.06,1.3);
+})();
+var marrowRed=new Flow(rbcGeo,rbc.mesh.material,240,
+  {u0:1.128,u1:1.236,rf0:.05,rf1:1,fill:.8,speed:.9,spin:.8,sc0:.5,sc1:.62,col:[.55,.05,.07],swirl:.01,keep:1.7});
+var marrowFat=new Flow(ballGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.3,clearcoat:.7,transparent:true,opacity:.86,emissive:0x1c1606}),70,
+  {u0:1.128,u1:1.236,rf0:.2,rf1:1,fill:.8,speed:.3,spin:.1,sc0:1.1,sc1:1.9,col:[.96,.83,.45],swirl:.004,keep:3.2});
+extraFlows.push(marrowRed,marrowFat);
+
+/* muscle: long striped fibres running alongside the swimmer */
+var fibreList=[];
+(function(){
+  var cv=document.createElement('canvas'); cv.width=4; cv.height=64; var cx=cv.getContext('2d');
+  for(var y=0;y<64;y++){ var t=(y%16)/16, b=t<.07?70:(t<.28?240:(t<.78?165:240)); cx.fillStyle='rgb('+b+','+b+','+b+')'; cx.fillRect(0,y,4,1); }
+  var tex=new THREE.CanvasTexture(cv); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(1,6);
+  var g=new THREE.CylinderGeometry(1,1,1,16,1,true);
+  var mat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:tex,roughness:.45,clearcoat:.5,clearcoatRoughness:.3,emissive:0x240707,side:THREE.DoubleSide});
+  var fib=[], i;
+  for(i=0;i<8;i++) fib.push({a:i/8*6.283+.2,r:6.7,rad:1.75});
+  for(i=0;i<14;i++) fib.push({a:i/14*6.283,r:11.1,rad:1.9});
+  var SL=9, v0=1.258, v1=1.342, NSG=Math.floor((v1-v0)*L/SL), mesh=new THREE.InstancedMesh(g,mat,fib.length*NSG), k=0;
+  var nb=new THREE.Vector3(), c=new THREE.Vector3(), bm=new THREE.Matrix4();
+  for(var sgi=0;sgi<NSG;sgi++){
+    var v=v0+(sgi+.5)*SL/L; frameAt(v,F0); nb.copy(F0.b).negate(); bm.makeBasis(F0.n,F0.t,nb); _q.setFromRotationMatrix(bm);
+    for(i=0;i<fib.length;i++){
+      var f=fib[i];
+      c.copy(F0.p).addScaledVector(F0.n,Math.cos(f.a)*f.r).addScaledVector(F0.b,Math.sin(f.a)*f.r);
+      _s.set(f.rad,SL*1.05,f.rad); _m.compose(c,_q,_s); mesh.setMatrixAt(k,_m);
+      var t2=h3(i,7,3); _c.setRGB(lerp(.74,.9,t2),lerp(.3,.4,t2),lerp(.3,.38,t2)); mesh.setColorAt(k,_c); k++;
+      if(i===(sgi%8) && sgi%3===1) fibreList.push({pos:c.clone().addScaledVector(F0.n,-Math.cos(f.a)*(f.rad+.1)).addScaledVector(F0.b,-Math.sin(f.a)*(f.rad+.1)),u:v});
+    }
+  }
+  prop(mesh,1.18,1.42);
+})();
+
+/* a cell: mitochondria, vesicles, cytoskeleton and Golgi stacks */
+var mito=new Flow(rodGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.5,clearcoat:.4,emissive:0x241006}),150,
+  {u0:1.392,u1:1.476,rf0:.12,rf1:1,fill:.6,speed:.5,spin:.25,sc0:1.1,sc1:2,col:[.92,.43,.2],swirl:.004,keep:3.6});
+var vesicle=new Flow(ballGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.25,clearcoat:.8,transparent:true,opacity:.55,emissive:0x0a1c1c}),240,
+  {u0:1.392,u1:1.476,rf0:.05,rf1:1,fill:.6,speed:1.4,spin:.2,sc0:.25,sc1:.7,col:[.55,.92,.86],swirl:.01,keep:1.5});
+extraFlows.push(mito,vesicle);
+var golgiList=[];
+(function(){
+  var N=150, g=new THREE.CylinderGeometry(1,1,1,5,1,true), mesh=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0xffffff}),N);
+  var c=new THREE.Vector3(), dir=new THREE.Vector3(), i;
+  for(i=0;i<N;i++){
+    var v=1.39+rnd()*.088, a=rnd()*6.283, rd=6+rnd()*27; frameAt(v,F0);
+    c.copy(F0.p).addScaledVector(F0.n,Math.cos(a)*rd).addScaledVector(F0.b,Math.sin(a)*rd);
+    dir.set(rnd()-.5,rnd()-.5,rnd()-.5).normalize().addScaledVector(F0.t,.6).normalize();
+    _q.setFromUnitVectors(YUP,dir); var r=.08+rnd()*.07; _s.set(r,36+rnd()*40,r); _m.compose(c,_q,_s); mesh.setMatrixAt(i,_m);
+    var t=rnd(); _c.setRGB(lerp(.25,.4,t),lerp(.55,.75,t),lerp(.6,.8,t)); mesh.setColorAt(i,_c);
+  }
+  prop(mesh,1.3,1.56);
+  var ST=5, PL=6, gm=new THREE.InstancedMesh(ballGeo,new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.4,clearcoat:.5,emissive:0x221408}),ST*PL), k=0, nrm=new THREE.Vector3();
+  for(var st=0;st<ST;st++){
+    var v2=1.402+st*.016, a2=rnd()*6.283, rd2=10+rnd()*5; frameAt(v2,F0);
+    c.copy(F0.p).addScaledVector(F0.n,Math.cos(a2)*rd2).addScaledVector(F0.b,Math.sin(a2)*rd2);
+    nrm.set(rnd()-.5,rnd()-.5,rnd()-.5).normalize(); _q.setFromUnitVectors(YUP,nrm);
+    golgiList.push({pos:c.clone(),u:v2});
+    for(var pl=0;pl<PL;pl++){
+      var off=pl-(PL-1)/2; _v.copy(c).addScaledVector(nrm,off*.78);
+      _s.set(4.6-.35*Math.abs(off),.27,3.1-.2*Math.abs(off)); _m.compose(_v,_q,_s); gm.setMatrixAt(k,_m);
+      _c.setRGB(.95,lerp(.62,.76,pl/PL),lerp(.38,.5,pl/PL)); gm.setColorAt(k,_c); k++;
+    }
+  }
+  prop(gm,1.3,1.56);
+})();
+
+/* the nucleus: a double helix, a gene being read, and DNA wound on histone spools */
+var bpList=[], geneList=[], nucleoList=[], polyPos=new THREE.Vector3();
+(function(){
+  var v0=1.528, v1=VMAX-.012, NB=Math.max(20,Math.floor((v1-v0)*L/.75)), OFF=7.8, HR=2.2;
+  var cyl=new THREE.CylinderGeometry(1,1,1,8,1,true);
+  var mat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.35,clearcoat:.6,clearcoatRoughness:.3,emissive:0x15101f,side:THREE.DoubleSide});
+  var beads=new THREE.InstancedMesh(ballGeo,mat,NB*2), sticks=new THREE.InstancedMesh(cyl,mat,NB*2), rungs=new THREE.InstancedMesh(cyl,mat,NB*2);
+  var BASE=[[.3,.8,.42],[.92,.3,.3],[.96,.76,.25],[.3,.55,.96]], PAIR=[1,0,3,2];
+  var A=new THREE.Vector3(), B=new THREE.Vector3(), pA=new THREE.Vector3(), pB=new THREE.Vector3(), mid=new THREE.Vector3(), ax=new THREE.Vector3(), d=new THREE.Vector3(), qi=new THREE.Quaternion();
+  function put(mesh,i,a,b,r,col){ d.subVectors(b,a); var len=Math.max(d.length(),1e-4); _q.setFromUnitVectors(YUP,d.multiplyScalar(1/len)); _v.addVectors(a,b).multiplyScalar(.5); _s.set(r,len,r); _m.compose(_v,_q,_s); mesh.setMatrixAt(i,_m); _c.setRGB(col[0],col[1],col[2]); mesh.setColorAt(i,_c); }
+  function ball(mesh,i,c,r,col){ _s.set(r,r,r); _m.compose(c,qi,_s); mesh.setMatrixAt(i,_m); _c.setRGB(col[0],col[1],col[2]); mesh.setColorAt(i,_c); }
+  var G0=Math.floor(NB*.3), G1=Math.floor(NB*.62), polyU=v0;
+  for(var j=0;j<NB;j++){
+    var v=v0+j*.75/L; frameAt(v,F0); var th=j*2*Math.PI/10.5;
+    ax.copy(F0.p).addScaledVector(F0.n,OFF);
+    A.copy(ax).addScaledVector(F0.n,Math.cos(th)*HR).addScaledVector(F0.b,Math.sin(th)*HR);
+    B.copy(ax).addScaledVector(F0.n,Math.cos(th+2.4)*HR).addScaledVector(F0.b,Math.sin(th+2.4)*HR);
+    var gene=(j>=G0&&j<G1), bc=gene?[.99,.8,.4]:[.72,.72,.88];
+    ball(beads,2*j,A,.5,bc); ball(beads,2*j+1,B,.5,bc);
+    if(j>0){ put(sticks,2*j,pA,A,.3,bc); put(sticks,2*j+1,pB,B,.3,bc); }
+    else { _m.makeScale(0,0,0); sticks.setMatrixAt(0,_m); sticks.setMatrixAt(1,_m); _c.setRGB(0,0,0); sticks.setColorAt(0,_c); sticks.setColorAt(1,_c); }
+    mid.addVectors(A,B).multiplyScalar(.5); var bs=Math.floor(rnd()*4)%4;
+    put(rungs,2*j,A,mid,.2,BASE[bs]); put(rungs,2*j+1,B,mid,.2,BASE[PAIR[bs]]);
+    pA.copy(A); pB.copy(B);
+    if(j%34===12) bpList.push({pos:mid.clone(),u:v});
+    if(j===Math.floor((G0+G1)/2)) geneList.push({pos:A.clone(),u:v});
+    if(j===G1){ polyPos.copy(ax); polyU=v; }
+  }
+  prop(beads,1.44,9); prop(sticks,1.44,9); prop(rungs,1.44,9);
+  var poly=new THREE.Mesh(wbcGeo,new THREE.MeshPhysicalMaterial({color:0x58c2b4,roughness:.5,clearcoat:.4,transparent:true,opacity:.9,emissive:0x0c2420}));
+  poly.position.copy(polyPos); poly.scale.setScalar(3.3); prop(poly,1.44,9);
+  frameAt(polyU,F0);
+  var NR=34, rna=new THREE.InstancedMesh(ballGeo,mat,NR), c=new THREE.Vector3();
+  for(var k=0;k<NR;k++){ c.copy(polyPos).addScaledVector(F0.b,3+k*.62).addScaledVector(F0.n,Math.sin(k*.5)*1.3).addScaledVector(F0.t,Math.cos(k*.45)*1.1); ball(rna,k,c,.34,[.98,.55,.3]); }
+  prop(rna,1.44,9);
+  var NH=Math.max(4,Math.floor((v1-v0)*L/7.5)), his=new THREE.InstancedMesh(ballGeo,mat,NH), wrap=new THREE.InstancedMesh(new THREE.TorusGeometry(1.95,.3,6,20),mat,NH*2), link=new THREE.InstancedMesh(cyl,mat,NH);
+  var prev=new THREE.Vector3(), zax=new THREE.Vector3(0,0,1), nrm=new THREE.Vector3();
+  for(var h=0;h<NH;h++){
+    var vh=v0+h*7.5/L; frameAt(vh,F0);
+    c.copy(F0.p).addScaledVector(F0.n,-8.8+Math.sin(h*1.9)*1.2).addScaledVector(F0.b,2.2+Math.cos(h*1.3)*1.4);
+    ball(his,h,c,1.7,[.62,.5,.88]);
+    nrm.copy(F0.b).addScaledVector(F0.t,Math.sin(h*2.3)*.7).addScaledVector(F0.n,Math.cos(h*1.7)*.5).normalize(); _q.setFromUnitVectors(zax,nrm);
+    for(var w2=0;w2<2;w2++){ _v.copy(c).addScaledVector(nrm,(w2-.5)*.95); _s.set(1,1,1); _m.compose(_v,_q,_s); wrap.setMatrixAt(h*2+w2,_m); _c.setRGB(.72,.72,.88); wrap.setColorAt(h*2+w2,_c); }
+    if(h>0) put(link,h,prev,c,.3,[.72,.72,.88]); else { _m.makeScale(0,0,0); link.setMatrixAt(0,_m); _c.setRGB(0,0,0); link.setColorAt(0,_c); }
+    prev.copy(c);
+    if(h%4===1) nucleoList.push({pos:c.clone(),u:vh});
+  }
+  prop(his,1.44,9); prop(wrap,1.44,9); prop(link,1.44,9);
+})();
+
+/* ---------------- floating motes ---------------- */
+var dustU={ uCam:{value:new THREE.Vector3()}, uTime:SH.uTime, uScale:{value:500}, uCol:{value:new THREE.Color(1,.6,.5)} };
+(function(){
+  var N=1300, p=new Float32Array(N*3), s=new Float32Array(N);
+  for(var i=0;i<N;i++){ p[i*3]=rnd()*70; p[i*3+1]=rnd()*70; p[i*3+2]=rnd()*70; s[i]=rnd(); }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('aS',new THREE.BufferAttribute(s,1));
+  var mat=new THREE.ShaderMaterial({ uniforms:dustU, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:[
+      'attribute float aS; uniform vec3 uCam; uniform float uTime; uniform float uScale; varying float vA;',
+      'void main(){',
+      '  vec3 p=position+vec3(sin(uTime*0.3+aS*30.0),cos(uTime*0.23+aS*17.0),sin(uTime*0.19+aS*9.0))*0.9;',
+      '  p=mod(p-uCam+35.0,70.0)-35.0+uCam;',
+      '  vec4 mv=viewMatrix*vec4(p,1.0); gl_Position=projectionMatrix*mv;',
+      '  float d=max(-mv.z,0.5);',
+      '  gl_PointSize=min((0.05+aS*0.13)*uScale/d,36.0);',
+      '  vA=smoothstep(34.0,18.0,d)*smoothstep(0.3,2.5,d)*(0.35+0.65*aS);',
+      '}'].join('\n'),
+    fragmentShader:[
+      'uniform vec3 uCol; varying float vA;',
+      'void main(){ float r=length(gl_PointCoord-0.5); float a=smoothstep(0.5,0.0,r); gl_FragColor=vec4(uCol*a*vA*0.55,1.0); }'].join('\n') });
+  var pts=new THREE.Points(g,mat); pts.frustumCulled=false; scene.add(pts);
+})();
+
+/* ---------------- the pod you ride in (seen in Follow view) ---------------- */
+var pod=new THREE.Group();
+(function(){
+  var hull=new THREE.MeshPhysicalMaterial({color:0xe9edf2,roughness:.3,metalness:.2,clearcoat:.8,clearcoatRoughness:.2,emissive:0x16191d});
+  var pr=[], i;
+  for(i=0;i<=12;i++){ var a=i/12*Math.PI; pr.push([Math.max(Math.sin(a)*.42*(1-.28*(i/12)),.0001), -Math.cos(a)*.95]); }
+  var hg=lathe(pr,18); hg.rotateX(-Math.PI/2);
+  pod.add(new THREE.Mesh(hg,hull));
+  var dome=new THREE.Mesh(new THREE.SphereGeometry(.3,18,12),new THREE.MeshPhysicalMaterial({color:0x9fd8ff,roughness:.1,clearcoat:1,transparent:true,opacity:.6,emissive:0x1b3a55}));
+  dome.position.set(0,.2,-.35); dome.scale.set(1,.8,1.5); pod.add(dome);
+  var finG=new THREE.BoxGeometry(.9,.04,.36);
+  var f1=new THREE.Mesh(finG,hull); f1.position.set(.52,0,.38); f1.rotation.y=-.35; pod.add(f1);
+  var f2=new THREE.Mesh(finG,hull); f2.position.set(-.52,0,.38); f2.rotation.y=.35; pod.add(f2);
+  var f3=new THREE.Mesh(new THREE.BoxGeometry(.04,.5,.36),hull); f3.position.set(0,.3,.72); pod.add(f3);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(.24,.06,8,22),new THREE.MeshBasicMaterial({color:0x8fe6ff})); ring.position.set(0,0,.9); pod.add(ring);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xfff2d0})); head.position.set(0,-.06,-.93); pod.add(head);
+  pod.visible=false; scene.add(pod);
+})();
+
+/* ---------------- the outside view: a see-through body with skeleton, organs, vessels and nerves ---------------- */
+var body={ scene:new THREE.Scene(), cam:new THREE.PerspectiveCamera(30,1,.1,220), az:.45, pol:.08, dist:34, azT:.45, polT:.08, distT:34,
+           tgt:new THREE.Vector3(0,9,0), focus:null, hi:null, hiT:0, curves:[], allMats:[], parts:{}, pick:[], skinPick:[], layers:{},
+           heart:null, marker:null, halo:null, pulse:null };
+(function buildBody(){
+  var sc=body.scene; sc.background=new THREE.Color(0x05070d);
+  sc.add(new THREE.HemisphereLight(0xc4d2ff,0x101018,.95));
+  var dl=new THREE.DirectionalLight(0xffffff,.9); dl.position.set(3,6,8); sc.add(dl);
+  ['bones','organs','vessels','nerves','skin'].forEach(function(k){ var g=new THREE.Group(); sc.add(g); body.layers[k]=g; });
+  var FRV='varying vec3 vN; varying vec3 vV; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vN=normalMatrix*normal; vV=-mv.xyz; gl_Position=projectionMatrix*mv; }';
+  var shell=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide,
+    uniforms:{ uCol:{value:new THREE.Color(.42,.68,1)} }, vertexShader:FRV,
+    fragmentShader:'uniform vec3 uCol; varying vec3 vN; varying vec3 vV; void main(){ float f=1.0-abs(dot(normalize(vN),normalize(vV))); f=pow(f,2.4); gl_FragColor=vec4(uCol*(f*0.6+0.025),1.0); }' });
+  function part(g,x,y,z,sx,sy,sz,rz){ var m=new THREE.Mesh(g,shell); m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.rotation.z=rz||0; m.userData.key='skin'; body.layers.skin.add(m); body.skinPick.push(m); return m; }
+  part(lathe([[.0001,8.5],[1.1,8.6],[1.75,9.2],[1.7,10],[1.45,11.2],[1.6,12.2],[1.9,13.2],[2.0,13.9],[1.6,14.4],[.55,14.75],[.5,15.3]],28),0,0,0,1,1,.6);
+  var sph=new THREE.SphereGeometry(1,26,18), cylU=new THREE.CylinderGeometry(1,1,1,10);
+  part(sph,0,16.3,.05,.98,1.25,1.12);
+  var arm=new THREE.CylinderGeometry(.45,.3,6.2,14), leg=new THREE.CylinderGeometry(.82,.36,8.2,16), sgn;
+  for(sgn=-1;sgn<=1;sgn+=2){
+    part(arm,sgn*2.75,11.2,0,1,1,1,sgn*.13);
+    part(sph,sgn*2.3,14.1,0,.55,.55,.55);
+    part(sph,sgn*3.2,7.7,0,.3,.48,.18);
+    part(leg,sgn*.9,4.7,0,1,1,1);
+    part(sph,sgn*.9,.3,.45,.36,.2,.76);
+  }
+  var ringM=new THREE.MeshBasicMaterial({color:0x35507a,transparent:true,opacity:.7,side:THREE.DoubleSide});
+  [[2.7,2.76],[3.9,3.93]].forEach(function(r){ var m=new THREE.Mesh(new THREE.RingGeometry(r[0],r[1],64),ringM); m.rotation.x=-Math.PI/2; m.position.y=.02; sc.add(m); });
+
+  function V(a){ return a.map(function(p){ return new THREE.Vector3(p[0],p[1],p[2]); }); }
+  function tube(pts,r,seg){ return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(V(pts)),seg||24,r,7); }
+  var cache={};
+  function solid(layer,key,zs,g,color,o){
+    o=o||{};
+    var ck=key+'|'+color+'|'+(o.op||1), m=cache[ck];
+    if(!m){ m=cache[ck]=new THREE.MeshStandardMaterial({color:color,emissive:color,emissiveIntensity:.2,roughness:.55,transparent:!!o.op,opacity:o.op||1,depthWrite:!o.op}); body.allMats.push({m:m,key:key,zs:zs||[]}); }
+    var mesh=new THREE.Mesh(g,m);
+    if(o.pos) mesh.position.set(o.pos[0],o.pos[1],o.pos[2]); if(o.sc) mesh.scale.set(o.sc[0],o.sc[1],o.sc[2]);
+    if(o.rz) mesh.rotation.z=o.rz; if(o.ry) mesh.rotation.y=o.ry;
+    mesh.userData.key=key; body.layers[layer].add(mesh); body.pick.push(mesh); (body.parts[key]=body.parts[key]||[]).push(mesh);
+    return mesh;
+  }
+  var _a=new THREE.Vector3(), _b=new THREE.Vector3(), _d=new THREE.Vector3();
+  function stick(layer,key,zs,a,b,r,color){
+    _a.set(a[0],a[1],a[2]); _b.set(b[0],b[1],b[2]); _d.subVectors(_b,_a); var len=_d.length();
+    var mesh=solid(layer,key,zs,cylU,color); mesh.position.addVectors(_a,_b).multiplyScalar(.5);
+    mesh.quaternion.setFromUnitVectors(YUP,_d.multiplyScalar(1/len)); mesh.scale.set(r,len,r); return mesh;
+  }
+
+  /* skeleton */
+  var BONE=0xe9e0c8, i;
+  solid('bones','skull',[],sph,BONE,{pos:[0,16.42,0],sc:[.8,.98,.95],op:.4});
+  solid('bones','skull',[],sph,BONE,{pos:[0,15.55,.3],sc:[.5,.28,.52],op:.4});
+  for(i=0;i<24;i++){ var vy=9.5+i*.25; solid('bones','spine',[],cylU,BONE,{pos:[0,vy,-.78+.1*Math.sin((vy-9.5)/5.75*Math.PI*2)],sc:[.25-.004*i,.19,.22]}); }
+  solid('bones','spine',[],sph,BONE,{pos:[0,9.1,-.6],sc:[.4,.5,.24]});
+  for(i=0;i<12;i++){
+    var ry=14.15-i*.27, RR=(i<8?1.2+.7*Math.sin((i+1)/8*Math.PI/2):1.9-.07*(i-7)), end=(i<7?1.35:(i<10?1.0:.3));
+    for(sgn=-1;sgn<=1;sgn+=2){
+      var rp=[]; for(var q=0;q<=7;q++){ var th=-1.45+(end+1.45)*q/7; rp.push([sgn*RR*Math.cos(th), ry-.45*(th+1.45)/2.8, RR*.5*Math.sin(th)-.05]); }
+      solid('bones','ribs',[],tube(rp,.05,14),BONE);
+    }
+  }
+  solid('bones','ribs',[],cylU,BONE,{pos:[0,13.2,.9],sc:[.16,1.7,.06]});
+  for(sgn=-1;sgn<=1;sgn+=2){
+    stick('bones','skeleton',[],[sgn*.12,14.4,.8],[sgn*2.15,14.45,.1],.07,BONE);
+    solid('bones','skeleton',[],sph,BONE,{pos:[sgn*1.35,13.5,-.85],sc:[.55,.7,.1],rz:sgn*.2});
+    solid('bones','pelvis',[],sph,BONE,{pos:[sgn*.95,9.55,-.2],sc:[.8,.75,.28],ry:sgn*.5});
+    stick('bones','skeleton',[],[sgn*2.3,14.1,0],[sgn*2.72,11.3,0],.11,BONE);
+    stick('bones','skeleton',[],[sgn*2.72,11.2,.08],[sgn*3.1,8.5,.08],.065,BONE);
+    stick('bones','skeleton',[],[sgn*2.74,11.2,-.08],[sgn*3.14,8.5,-.08],.06,BONE);
+    solid('bones','skeleton',[],sph,BONE,{pos:[sgn*3.2,7.8,0],sc:[.2,.36,.1]});
+    stick('bones','femur',[7],[sgn*.98,9,0],[sgn*.9,5,0],.15,BONE);
+    solid('bones','femur',[7],sph,BONE,{pos:[sgn*.98,9.05,0],sc:[.24,.24,.24]});
+    stick('bones','skeleton',[],[sgn*.88,4.8,.03],[sgn*.9,.85,.03],.12,BONE);
+    stick('bones','skeleton',[],[sgn*1.12,4.7,-.05],[sgn*1.1,.85,-.05],.055,BONE);
+    solid('bones','skeleton',[],sph,BONE,{pos:[sgn*.9,4.95,.2],sc:[.16,.18,.1]});
+    solid('bones','skeleton',[],sph,BONE,{pos:[sgn*.9,.3,.4],sc:[.22,.14,.6]});
+  }
+  solid('bones','pelvis',[],tube([[-1,9,.1],[-.5,8.75,.45],[0,8.7,.55],[.5,8.75,.45],[1,9,.1]],.1,20),BONE);
+
+  /* routes the you-are-here light follows, one per dive stop */
+  var gut=[]; for(i=0;i<14;i++) gut.push([(i%2?-1:1)*(.85-.1*(i%3)), 10.95-i*.13, .3+.12*Math.sin(i*1.7)]);
+  body.curves=[
+    [[-.28,9.3,-.15],[-.3,10.5,-.2],[-.28,11.6,-.15],[-.1,12.25,0]],
+    [[-.1,12.25,0],[.15,12.45,.2],[.4,12.4,.3],[.3,12.75,.25],[.1,12.95,.15]],
+    [[.1,12.95,.15],[.6,13.3,.1],[1.1,13.5,0],[1.2,12.8,.1],[.9,12.4,.2],[.45,12.7,.2]],
+    [[.45,12.7,.2],[.15,13.5,0],[.2,14.4,0],[.22,15.1,.05],[.15,15.7,.05]],
+    [[.15,15.7,.05],[.4,16.2,.3],[0,16.6,.4],[-.5,16.4,0],[-.2,16.1,-.4],[.3,16.3,-.2]],
+    gut,
+    [[.55,11.6,.4],[.85,11.45,.45],[.8,11.15,.4],[.55,11.2,.4]],
+    [[.97,8.6,0],[.95,7.4,0],[.93,6.2,0],[.91,5.3,0]],
+    [[2.45,13.6,.25],[2.55,12.9,.3],[2.65,12.2,.3],[2.72,11.6,.25]],
+    [[-.6,11.7,.4],[-.8,11.6,.45],[-.9,11.5,.4],[-.75,11.45,.4]],
+    [[-.75,11.45,.4],[-.72,11.47,.4],[-.7,11.5,.4],[-.68,11.5,.4]]
+  ].map(function(a){ return new THREE.CatmullRomCurve3(V(a)); });
+
+  /* organs */
+  body.heart=solid('organs','heart',[1],new THREE.SphereGeometry(.5,22,16),0xc02a32,{pos:[.2,12.6,.2],sc:[1,1.15,.9],rz:.4});
+  solid('organs','lungs',[2],sph,0xe59a98,{pos:[1,12.95,0],sc:[.72,1.4,.75],op:.5});
+  solid('organs','lungs',[2],sph,0xe59a98,{pos:[-1,12.95,0],sc:[.72,1.4,.75],op:.5});
+  var bg=new THREE.IcosahedronGeometry(1,3), bp=bg.attributes.position, v=new THREE.Vector3();
+  for(var k=0;k<bp.count;k++){ v.fromBufferAttribute(bp,k).normalize(); var s=.82*(1+.14*(fbmJS(v.x*3.2+4,v.y*3.2,v.z*3.2,2)-.5)*2)*(1-.1*Math.exp(-v.x*v.x*60)); bp.setXYZ(k,v.x*s,v.y*s,v.z*s); }
+  bg.computeVertexNormals();
+  solid('organs','brain',[4],bg,0xdba6a8,{pos:[0,16.45,0],sc:[.9,.78,1.05]});
+  solid('organs','smallint',[5],new THREE.TubeGeometry(body.curves[5],220,.15,8),0xe08a74);
+  solid('organs','stomach',[6],sph,0xdd9a8c,{pos:[.7,11.35,.4],sc:[.55,.72,.48],rz:.5});
+  solid('organs','liver',[9,10],sph,0x8a3324,{pos:[-.75,11.55,.3],sc:[1.05,.58,.7],rz:-.15});
+  solid('organs','spleen',[],sph,0x7a3358,{pos:[1.38,11.5,-.25],sc:[.26,.42,.22]});
+  solid('organs','pancreas',[],sph,0xe6c074,{pos:[.1,10.98,.05],sc:[.72,.13,.15],rz:.12});
+  solid('organs','kidneys',[],sph,0x9a4030,{pos:[.85,10.85,-.5],sc:[.27,.46,.2]});
+  solid('organs','kidneys',[],sph,0x9a4030,{pos:[-.85,10.85,-.5],sc:[.27,.46,.2]});
+  solid('organs','largeint',[],tube([[-1.25,9.3,.3],[-1.32,10.5,.35],[-1.15,11,.42],[0,11,.55],[1.15,11,.42],[1.32,10.5,.35],[1.25,9.6,.3],[.6,9.05,.2],[0,8.8,-.1]],.2,60),0xc98372);
+  solid('organs','bladder',[],sph,0xe8c97f,{pos:[0,8.95,.35],sc:[.34,.3,.3]});
+  solid('organs','trachea',[],tube([[0,15.2,.3],[0,14.4,.3],[0,13.7,.2]],.13,12),0xdcd6c8);
+  solid('organs','trachea',[],tube([[0,13.7,.2],[.5,13.4,.1],[.9,13.1,0]],.08,10),0xdcd6c8);
+  solid('organs','trachea',[],tube([[0,13.7,.2],[-.5,13.4,.1],[-.9,13.1,0]],.08,10),0xdcd6c8);
+  solid('organs','esophagus',[],tube([[0,15.2,.05],[0,13.5,-.2],[.25,12.2,0],[.55,11.85,.3]],.09,20),0xc9897e);
+  solid('organs','eyes',[],sph,0xf4f4f0,{pos:[.34,16.55,.92],sc:[.13,.13,.13]});
+  solid('organs','eyes',[],sph,0xf4f4f0,{pos:[-.34,16.55,.92],sc:[.13,.13,.13]});
+
+  /* vessels: arteries red, veins blue as in an anatomy atlas */
+  var RED=0xdc3a30, BLUE=0x4a5fb5;
+  solid('vessels','vena',[0],new THREE.TubeGeometry(body.curves[0],24,.09,8),BLUE);
+  solid('vessels','lungs',[2],new THREE.TubeGeometry(body.curves[2],40,.05,6),0xb04a55);
+  solid('vessels','aorta',[3],new THREE.TubeGeometry(body.curves[3],24,.08,8),RED);
+  solid('vessels','aorta',[3],tube([[.15,13.05,.1],[.1,13.7,-.1],[.15,13.25,-.45],[.1,11.5,-.5],[.08,9.6,-.5]],.09,30),RED);
+  for(sgn=-1;sgn<=1;sgn+=2){
+    solid('vessels','aorta',[3],tube([[.08,9.6,-.5],[sgn*.75,8.6,-.1],[sgn*.85,5,.1],[sgn*.85,1.2,0]],.06,24),RED);
+    solid('vessels','aorta',[3],tube([[.2,14.1,0],[sgn*2.2,14,.1],[sgn*2.65,11.3,.12],[sgn*3.05,8.6,.12]],.04,24),RED);
+    solid('vessels','vena',[0],tube([[-.28,9.3,-.15],[sgn*.6,8.7,-.15],[sgn*.72,5,0],[sgn*.75,1.2,-.1]],.06,24),BLUE);
+    solid('vessels','vena',[0],tube([[sgn*.3,15.6,.1],[sgn*.25,14.3,.05],[-.1,13.2,.05]],.05,14),BLUE);
+  }
+  /* nerves */
+  var NERVE=0xf2d46b;
+  solid('nerves','cord',[],tube([[0,15.5,-.7],[0,13,-.74],[0,11,-.7],[0,9.8,-.72]],.08,24),NERVE);
+  for(sgn=-1;sgn<=1;sgn+=2){
+    solid('nerves','nerves',[],tube([[0,14.6,-.65],[sgn*2.2,13.9,-.1],[sgn*2.8,11.2,-.1],[sgn*3.15,8.4,0]],.03,24),NERVE);
+    solid('nerves','nerves',[],tube([[0,9.7,-.68],[sgn*.95,8.6,-.45],[sgn*1,5,-.3],[sgn*.95,1.2,-.2]],.04,24),NERVE);
+    for(i=0;i<5;i++) solid('nerves','nerves',[],tube([[0,13.9-i*.55,-.72],[sgn*1.1,13.75-i*.55,-.5],[sgn*1.6,13.5-i*.55,.1]],.02,10),NERVE);
+  }
+
+  var HALO='varying vec3 vN; varying vec3 vV; uniform vec3 uCol; void main(){ float f=abs(dot(normalize(vN),normalize(vV))); f=pow(f,3.0); gl_FragColor=vec4(uCol*f*0.9,1.0); }';
+  function glow(col,r){ var g=new THREE.Group();
+    var core=new THREE.Mesh(new THREE.SphereGeometry(r*.25,14,10),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true})); core.renderOrder=20; g.add(core);
+    var h=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,uniforms:{uCol:{value:new THREE.Color(col[0],col[1],col[2])}},vertexShader:FRV,fragmentShader:HALO})); h.renderOrder=19; g.add(h);
+    sc.add(g); return g; }
+  body.marker=glow([1,.72,.45],.55);
+  body.pulse=glow([.4,.9,1],.7); body.pulse.visible=false;
+})();
+var _bp=new THREE.Vector3();
+function bodyPos(u,out){
+  var i=0; for(var k=0;k<NZ;k++){ if(u>=ZONES[k].u0) i=k; }
+  var z=ZONES[i]; return body.curves[i].getPoint(clamp((u-z.u0)/(z.u1-z.u0),0,1),out);
+}
+var BLAB=[ {p:[-.3,10.4,0],l:true},{p:[.1,12.6,.2],l:true},{p:[-1.1,13.3,0],l:true},{p:[.2,14.8,0],l:true},{p:[0,16.5,0],l:false},{p:[.6,10,.3],l:false},
+  {p:[.8,11.35,.4],l:false},{p:[.92,6.8,0],l:false},{p:[2.6,12.6,.3],l:false},{p:[-.7,11.78,.4],l:true},{p:[-.9,11.15,.3],l:true} ];
+
+/* ---------------- swimmer's arms (first-person stroke) ---------------- */
+var arms=new THREE.Group(), armParts=[], armsOn=0;
+(function(){
+  var suit=new THREE.MeshStandardMaterial({color:0x26323f,roughness:.6,emissive:0x0a0d12}), glove=new THREE.MeshStandardMaterial({color:0xff9050,roughness:.5,emissive:0x3a1606});
+  for(var sgn=-1;sgn<=1;sgn+=2){
+    var fore=new THREE.Mesh(new THREE.CylinderGeometry(.045,.062,1,10),suit), hand=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),glove);
+    hand.scale.set(.06,.028,.1); arms.add(fore); arms.add(hand); armParts.push({s:sgn,fore:fore,hand:hand});
+  }
+  arms.visible=false; camera.add(arms);
+})();
+var _h=new THREE.Vector3(), _e=new THREE.Vector3(), _hd=new THREE.Vector3();
+function updateArms(dt,thrust,strokeT){
+  var want=(thrust>0&&insideMode==='inside'&&!REDUCE)?1:0; armsOn=damp(armsOn,want,5,dt);
+  arms.visible=armsOn>.02&&insideMode==='inside'; if(!arms.visible) return;
+  var reach=.5+.5*Math.cos(strokeT), drop=(1-armsOn)*.55;
+  for(var i=0;i<2;i++){
+    var A=armParts[i], s=A.s;
+    _h.set(s*lerp(.44,.07,reach),lerp(-.21,-.13,reach)-drop,lerp(-.4,-.8,reach));
+    _e.set(s*.3,-.44-drop,-.16);
+    A.hand.position.copy(_h); A.hand.rotation.set(0,s*(1-reach)*.9,-s*(1-reach)*.6);
+    _hd.subVectors(_h,_e); var len=_hd.length();
+    A.fore.position.addVectors(_h,_e).multiplyScalar(.5); A.fore.quaternion.setFromUnitVectors(YUP,_hd.multiplyScalar(1/len)); A.fore.scale.set(1,len,1);
+  }
+}
+
+/* ---------------- post-processing ---------------- */
+var composer=null, bloom=null, lensU=null;
+try{
+  if(THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass && THREE.ShaderPass){
+    composer=new THREE.EffectComposer(renderer);
+    composer.addPass(new THREE.RenderPass(scene,camera));
+    bloom=new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),.75,.7,.72);
+    composer.addPass(bloom);
+    var lens=new THREE.ShaderPass({
+      uniforms:{ tDiffuse:{value:null}, uTime:{value:0}, uWob:{value:REDUCE?0:1} },
+      vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader:[
+        'uniform sampler2D tDiffuse; uniform float uTime; uniform float uWob; varying vec2 vUv;',
+        'float hh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }',
+        'void main(){',
+        '  vec2 uv=vUv; vec2 c=uv-0.5; float r2=dot(c,c);',
+        '  uv+=vec2(sin(uv.y*9.0+uTime*1.1),cos(uv.x*8.0+uTime*0.9))*0.0015*uWob;',
+        '  vec2 off=c*r2*0.022;',
+        '  vec3 col=vec3(texture2D(tDiffuse,uv+off).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-off).b);',
+        '  col=pow(col,vec3(0.92));',
+        '  col+=(hh(vUv*vec2(913.0,577.0)+uTime)-0.5)*0.025;',
+        '  gl_FragColor=vec4(col,1.0);',
+        '}'].join('\n') });
+    composer.addPass(lens); lensU=lens.uniforms;
+    composer.setPixelRatio(DPR); composer.setSize(window.innerWidth,window.innerHeight);
+  }
+}catch(e){ composer=null; }
+
+function resize(){
+  var w=window.innerWidth, h=window.innerHeight;
+  renderer.setPixelRatio(DPR); renderer.setSize(w,h,false);
+  if(composer){ composer.setPixelRatio(DPR); composer.setSize(w,h); }
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+  dustU.uScale.value=h*DPR*.7;
+  measurePip();
+}
+var pipRect={x:0,y:0,w:0,h:0};
+function measurePip(){ var el=document.getElementById('pip'); if(!el) return; var r=el.getBoundingClientRect(); pipRect.x=Math.round(r.left); pipRect.y=Math.round(window.innerHeight-r.bottom); pipRect.w=Math.round(r.width); pipRect.h=Math.round(r.height); }
+window.addEventListener('resize',resize); resize();
+
+/* ---------------- sound ---------------- */
+var AC=null, master=null, flowGain=null, soundOn=true;
+function initAudio(){
+  try{
+    var Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) return;
+    AC=new Ctx(); master=AC.createGain(); master.gain.value=.9; master.connect(AC.destination);
+    var buf=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate), d=buf.getChannelData(0), last=0;
+    for(var i=0;i<d.length;i++){ last=(last+.02*(Math.random()*2-1))/1.02; d[i]=last*3.5; }
+    var src=AC.createBufferSource(); src.buffer=buf; src.loop=true;
+    var lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=300;
+    flowGain=AC.createGain(); flowGain.gain.value=.1;
+    src.connect(lp); lp.connect(flowGain); flowGain.connect(master); src.start();
+    if(AC.state==='suspended') AC.resume();
+  }catch(e){ AC=null; }
+}
+function thump(freq,vol,dur){
+  if(!AC||!soundOn||vol<.005) return;
+  var t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(freq,t); o.frequency.exponentialRampToValueAtTime(freq*.5,t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.02);
+}
+
+/* ---------------- narrator ---------------- */
+var capEl=$('cap'), capWho=$('capwho'), capText=$('captext');
+var hasTTS=('speechSynthesis' in window) && (typeof SpeechSynthesisUtterance!=='undefined');
+var Narr={ on:true, onDone:null, q:[], i:0, token:0, speaking:false, pending:null, label:'', timer:0, hideT:0, voice:null, utter:null,
+  pickVoice:function(){
+    if(!hasTTS) return;
+    var vs=speechSynthesis.getVoices()||[]; if(!vs.length) return;
+    var en=vs.filter(function(v){ return /^en/i.test(v.lang); }); if(!en.length) return;
+    var pref=[/natural/i,/Google UK English Female/i,/Samantha/i,/Aria|Jenny|Sonia|Libby/i,/Google US English/i,/Daniel|Karen|Serena/i];
+    for(var p=0;p<pref.length;p++){ for(var k=0;k<en.length;k++){ if(pref[p].test(en[k].name)){ this.voice=en[k]; return; } } }
+    this.voice=en[0];
+  },
+  say:function(lines,o){
+    o=o||{};
+    if(o.soft && this.speaking){ this.pending={lines:lines,label:o.label||'',done:o.done||null}; return; }
+    this.stop(); this.q=lines; this.label=o.label||''; this.onDone=o.done||null; this.i=0; this.speaking=true; this.next();
+  },
+  next:function(){
+    var self=this, tok=++this.token; clearTimeout(this.timer);
+    if(this.pending){ this.q=this.pending.lines; this.label=this.pending.label; this.onDone=this.pending.done; this.i=0; this.pending=null; }
+    if(this.i>=this.q.length){ this.speaking=false; this.hideT=setTimeout(function(){ capEl.classList.remove('on'); },1400); var cb=this.onDone; this.onDone=null; if(cb) cb(); return; }
+    var text=this.q[this.i++];
+    clearTimeout(this.hideT); capWho.textContent=this.label; capText.textContent=text; capEl.classList.add('on');
+    var est=900+text.split(/\s+/).length*390;
+    function adv(){ if(tok!==self.token) return; clearTimeout(self.timer); self.next(); }
+    if(this.on && hasTTS){
+      try{
+        var u=new SpeechSynthesisUtterance(text), started=false;
+        if(!this.voice) this.pickVoice();
+        if(this.voice){ u.voice=this.voice; u.lang=this.voice.lang; } else u.lang='en-GB';
+        u.rate=.96; u.pitch=1; u.volume=1;
+        u.onstart=function(){ started=true; };
+        u.onend=function(){ setTimeout(adv,260); };
+        this.utter=u; speechSynthesis.speak(u);
+        this.timer=setTimeout(adv,est*1.7+3000);
+        setTimeout(function(){ if(tok===self.token && !started && !speechSynthesis.speaking){ clearTimeout(self.timer); self.timer=setTimeout(adv,est); } },1800);
+      }catch(e){ this.timer=setTimeout(adv,est); }
+    } else this.timer=setTimeout(adv,est);
+  },
+  stop:function(){ this.token++; clearTimeout(this.timer); this.pending=null; this.onDone=null; this.speaking=false; if(hasTTS){ try{ speechSynthesis.cancel(); }catch(e){} } }
+};
+if(hasTTS){ Narr.pickVoice(); try{ speechSynthesis.addEventListener('voiceschanged',function(){ Narr.pickVoice(); }); }catch(e){} }
+
+/* ---------------- points of interest ---------------- */
+var poiBox=$('pois');
+var POIS=[
+ { z:0, label:'Red blood cell', flow:rbc, text:["A red blood cell is a flexible disc about eight thousandths of a millimetre across.","It has no nucleus. That leaves more room for haemoglobin, and lets it fold to squeeze through vessels narrower than itself."] },
+ { z:0, label:'White blood cell', flow:wbc, text:["White blood cells are your immune system on patrol.","They are outnumbered by red cells roughly seven hundred to one, but they can crawl out through vessel walls to reach an infection."] },
+ { z:0, label:'Platelets', flow:plt, text:["Platelets are tiny cell fragments that last about ten days.","When a vessel is damaged they turn sticky and clump together, forming the first plug of a clot."] },
+ { z:1, label:'Tricuspid valve', fixed:valves[0].pos, text:["The tricuspid valve sits between the right atrium and the right ventricle.","Fine cords anchor its three flaps to the heart wall, so they cannot blow backwards when the ventricle squeezes."] },
+ { z:1, label:'Heart muscle', wall:1.2, text:["Cardiac muscle is found nowhere else in the body.","Its cells are linked end to end, so an electrical signal sweeps through them and they contract together as one."] },
+ { z:1, label:'Pulmonary valve', fixed:valves[1].pos, text:["The pulmonary valve is the exit from the right ventricle.","It opens as the heart squeezes, then closes to stop blood falling back from the lungs."] },
+ { z:2, label:'Alveolus wall', wall:.6, text:["Each alveolus is a bubble of air about a fifth of a millimetre wide, wrapped in a mesh of capillaries.","A soapy fluid called surfactant coats the inside and stops the bubble collapsing when you breathe out."] },
+ { z:2, label:'Red cell loading oxygen', flow:rbc, text:["A red cell spends less than a second passing an air sac.","That is long enough for its haemoglobin to fill up with oxygen almost completely."] },
+ { z:3, label:'Artery wall', wall:2.2, text:["An artery wall has three layers. The middle one is muscle and elastic fibre.","That stretch smooths each surge from the heart into a steadier flow further downstream."] },
+ { z:3, label:'Oxygen-rich red cell', flow:rbc, text:["This blood is bright red because nearly all of its haemoglobin is carrying oxygen.","By the time it returns through the veins, about a quarter of that oxygen will have been delivered."] },
+ { z:4, label:'Neuron cell body', list:somas, text:["The cell body holds the neuron's nucleus and keeps the whole cell alive.","It adds up the signals arriving on its branches, and decides whether to fire."] },
+ { z:4, label:'Axon', list:axonMids, text:["An axon carries a neuron's signal away from the cell body. Some run for a metre, from your spine to your toes.","Many are wrapped in a fatty layer called myelin, which makes their signals travel much faster."] },
+ { z:5, label:'Villus', wall:.9, inset:2.2, text:["A villus is a finger of the gut lining, with its own blood supply inside.","Its surface cells carry even smaller folds called microvilli, which multiply the absorbing area again."] },
+ { z:5, label:'Gut bacteria', flow:bact, text:["Gut bacteria break down fibre that your own enzymes cannot digest.","In return they make vitamins, including vitamin K, and help train your immune system."] },
+ { z:6, label:'Rugae', wall:1.1, text:["Rugae are folds in the stomach lining that let it expand.","Between them are millions of tiny pits, where glands release acid, enzymes and protective mucus."] },
+ { z:6, label:'Chyme', flow:chyme, text:["Chyme is food that has been churned with acid and enzymes into a thick liquid.","A meal usually takes two to four hours to leave the stomach."] },
+ { z:7, label:'Bone strut', list:boneStruts, text:["Each strut is a trabecula, built from collagen fibres hardened with calcium phosphate crystals.","The collagen gives bone its flex, and the mineral gives it hardness."] },
+ { z:7, label:'New red blood cell', flow:marrowRed, text:["Red blood cells are born here, in the red marrow.","A new cell takes about a week to mature, and pushes out its nucleus before it enters the bloodstream."] },
+ { z:7, label:'Marrow fat cell', flow:marrowFat, text:["Fat cells fill the yellow marrow.","In an adult, about half of all bone marrow is this fatty kind."] },
+ { z:8, label:'Muscle fibre', list:fibreList, text:["A muscle fibre is one long cell with many nuclei, formed by smaller cells fusing together.","It is packed with thousands of thinner threads called myofibrils, which do the pulling."] },
+ { z:9, label:'Mitochondrion', flow:mito, text:["Mitochondria were once free-living bacteria that moved into our ancestors' cells well over a billion years ago.","They still carry a small loop of their own DNA, which you inherit from your mother."] },
+ { z:9, label:'Vesicle', flow:vesicle, text:["A vesicle is a bubble of membrane that ferries cargo around the cell.","When it reaches its target, it fuses with it and empties its contents."] },
+ { z:9, label:'Golgi apparatus', list:golgiList, text:["The Golgi apparatus is the cell's sorting office.","Proteins arrive from one side, are trimmed and tagged as they cross the stack, and leave in vesicles addressed to their destination."] },
+ { z:10, label:'Base pair', list:bpList, text:["Each rung of the ladder is a base pair.","Because A only fits T, and G only fits C, each strand is a template for the other. That is how DNA is copied."] },
+ { z:10, label:'A gene', list:geneList, text:["This golden stretch stands for one gene.","A real human gene averages tens of thousands of letters, though only a small part of it codes directly for protein."] },
+ { z:10, label:'RNA polymerase', fixed:polyPos, text:["RNA polymerase unzips the helix and reads one strand.","It adds dozens of letters every second to a growing strand of messenger RNA."] },
+ { z:10, label:'Nucleosomes', list:nucleoList, text:["Each spool is a nucleosome, a bundle of eight histone proteins with DNA wrapped almost twice around it.","How tightly a region is packed helps decide which genes a cell can use."] }
+];
+POIS.forEach(function(p){
+  var b=document.createElement('button'); b.className='poi'; b.type='button'; b.tabIndex=-1;
+  b.innerHTML='<span class="ring"></span><span class="tag"></span>'; b.querySelector('.tag').textContent=p.label;
+  b.addEventListener('click',function(){ Narr.say(p.text,{label:p.label}); });
+  poiBox.appendChild(b); p.el=b; p.idx=-1; p.pos=new THREE.Vector3(); p.shown=false; p.anchorS=-1;
+});
+var _pv=new THREE.Vector3(), _fw=new THREE.Vector3();
+function updatePOIs(zoneIdx,camS,active){
+  var w=window.innerWidth, h=window.innerHeight;
+  camera.getWorldDirection(_fw);
+  for(var i=0;i<POIS.length;i++){
+    var p=POIS[i], ok=active && p.z===zoneIdx;
+    if(ok){
+      if(p.flow){ p.idx=p.flow.pick(camS,p.idx); if(p.idx<0) ok=false; else p.pos.set(p.flow.pos[p.idx*3],p.flow.pos[p.idx*3+1],p.flow.pos[p.idx*3+2]); }
+      else if(p.fixed){ p.pos.copy(p.fixed); }
+      else if(p.list){
+        var best=null, bd=1e9;
+        for(var k=0;k<p.list.length;k++){ var ds=p.list[k].u*L-camS; if(ds>6 && ds<bd){ bd=ds; best=p.list[k]; } }
+        if(best && bd<60) p.pos.copy(best.pos); else ok=false;
+      }
+      else {
+        var as=Math.ceil((camS+9)/38)*38, Z=ZONES[p.z];
+        if(as>Z.u1*L-6 || as<Z.u0*L+6) ok=false;
+        else if(as!==p.anchorS){ p.anchorS=as; wallPoint(as/L,p.wall+as*.13,p.inset||.4,p.pos); }
+        if(ok && p.anchorS!==as) ok=false;
+      }
+    }
+    if(ok){
+      _pv.copy(p.pos).sub(camera.position); var dist=_pv.length();
+      if(_pv.dot(_fw)<1.5 || dist>58) ok=false;
+      else{
+        _pv.copy(p.pos).project(camera);
+        var x=(_pv.x*.5+.5)*w, y=(-_pv.y*.5+.5)*h;
+        if(x<30||x>w-30||y<70||y>h-190) ok=false;
+        else p.el.style.transform='translate('+x.toFixed(1)+'px,'+(y-17).toFixed(1)+'px)';
+      }
+    }
+    if(ok!==p.shown){ p.shown=ok; p.el.classList.toggle('on',ok); p.el.tabIndex=ok?0:-1; p.el.style.pointerEvents=ok?'auto':'none'; }
+  }
+}
+
+/* ---------------- HUD ---------------- */
+var hud=$('hud'), stopsEl=$('stops'), stopBtns=[];
+ZONES.forEach(function(z,i){
+  var b=document.createElement('button'); b.className='stop'; b.type='button';
+  b.innerHTML='<b>'+(i+1)+'</b>'; b.appendChild(document.createTextNode(z.short));
+  b.setAttribute('aria-label','Jump to stop '+(i+1)+', '+z.name);
+  b.addEventListener('click',function(){ jumpTo(i); });
+  stopsEl.appendChild(b); stopBtns.push(b);
+});
+function setZoneHUD(i){
+  var z=ZONES[i];
+  $('stopno').textContent='Stop '+(i+1)+' of '+NZ; $('locname').textContent=z.name;
+  var st=$('stats'); st.innerHTML='';
+  z.stats.forEach(function(s){ var d=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=s[0]; dd.textContent=s[1]; d.appendChild(dt); d.appendChild(dd); st.appendChild(d); });
+  stopBtns.forEach(function(b,k){ b.classList.toggle('on',k===i); if(k===i) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
+  var ab=stopBtns[i]; try{ stopsEl.scrollTo({left:ab.offsetLeft-stopsEl.clientWidth/2+ab.offsetWidth/2,behavior:REDUCE?'auto':'smooth'}); }catch(e){}
+}
+
+/* ---------------- state + input ---------------- */
+var started=false, ended=false, drift=true, tour=false, proc=null, procTimer=0;
+var camU=.006, speed=0, yaw=0, pitch=0, offX=0, offY=0, mx=0, my=0, strokeT=0;
+var keyF=false, keyB=false, held=false, zoneIdx=-1, swum=false;
+var beatT=0, lastPhase=0;
+
+function setPointer(e){ mx=clamp((e.clientX/window.innerWidth)*2-1,-1,1); my=clamp((e.clientY/window.innerHeight)*2-1,-1,1); }
+var view='inside', insideMode='inside', orbit=false, lastX=0, lastY=0, downX=0, downY=0, touches={}, pinch=0;
+var ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), SEE={skull:1,ribs:1,lungs:1};
+function pickBody(cx,cy){
+  ndc.set(cx/window.innerWidth*2-1,-(cy/window.innerHeight*2-1)); ray.setFromCamera(ndc,body.cam);
+  var hit=ray.intersectObjects(body.pick.filter(function(m){ return m.parent.visible; }),false), first=null;
+  for(var i=0;i<hit.length;i++){ var k=hit[i].object.userData.key; if(!first) first=k; if(!SEE[k]) return k; }
+  if(first) return first;
+  if(body.layers.skin.visible && ray.intersectObjects(body.skinPick,false).length) return 'skin';
+  return null;
+}
+function touchCount(){ return Object.keys(touches).length; }
+function pinchDist(){ var k=Object.keys(touches); if(k.length<2) return 0; var a=touches[k[0]], b=touches[k[1]]; return Math.hypot(a.x-b.x,a.y-b.y); }
+canvas.addEventListener('pointerdown',function(e){
+  if(!started) return;
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+  if(view==='body'){ touches[e.pointerId]={x:e.clientX,y:e.clientY}; orbit=true; lastX=downX=e.clientX; lastY=downY=e.clientY; pinch=pinchDist(); return; }
+  if(ended) return; held=true; setPointer(e);
+});
+canvas.addEventListener('pointermove',function(e){
+  if(view==='body'){
+    if(!orbit) return;
+    if(touches[e.pointerId]){ touches[e.pointerId].x=e.clientX; touches[e.pointerId].y=e.clientY; }
+    if(touchCount()>=2){ var d=pinchDist(); if(pinch>0&&d>0) body.distT=clamp(body.distT*pinch/d,5,40); pinch=d; return; }
+    body.azT-=(e.clientX-lastX)*.007; body.polT=clamp(body.polT+(e.clientY-lastY)*.005,-.45,1.2); lastX=e.clientX; lastY=e.clientY; return;
+  }
+  if(e.pointerType==='mouse'||held) setPointer(e);
+});
+canvas.addEventListener('wheel',function(e){ if(view!=='body') return; e.preventDefault(); body.distT=clamp(body.distT*Math.exp(e.deltaY*.0012),5,40); },{passive:false});
+function release(e){ held=false;
+  if(e&&e.type==='pointerup'&&view==='body'&&started&&touchCount()<=1&&Math.hypot(e.clientX-downX,e.clientY-downY)<6){ var pk=pickBody(e.clientX,e.clientY); if(pk) showEntry(pk); }
+  if(e&&e.pointerId!==undefined) delete touches[e.pointerId]; if(touchCount()===0) orbit=false; pinch=pinchDist(); var k=Object.keys(touches); if(k.length===1){ lastX=touches[k[0]].x; lastY=touches[k[0]].y; } }
+canvas.addEventListener('pointerup',release); canvas.addEventListener('pointercancel',release); canvas.addEventListener('lostpointercapture',release);
+canvas.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+window.addEventListener('keydown',function(e){
+  if(e.target && e.target.tagName==='INPUT' && e.key!=='Escape') return;
+  if(e.target && e.target.tagName==='BUTTON' && (e.key===' '||e.key==='Enter')) return;
+  if(e.key==='w'||e.key==='W'||e.key==='ArrowUp'){ keyF=true; e.preventDefault(); }
+  else if(e.key==='s'||e.key==='S'||e.key==='ArrowDown'){ keyB=true; e.preventDefault(); }
+  else if(e.key==='Escape'){ closeAtlas(); }
+  else if(e.target&&e.target.tagName==='INPUT'){ return; }
+  else if(e.key==='1') setView('inside');
+  else if(e.key==='2') setView('follow');
+  else if(e.key==='3') setView('body');
+  else if(e.key==='c'||e.key==='C') setView(view==='inside'?'follow':(view==='follow'?'body':'inside'));
+});
+window.addEventListener('keyup',function(e){
+  if(e.key==='w'||e.key==='W'||e.key==='ArrowUp') keyF=false;
+  else if(e.key==='s'||e.key==='S'||e.key==='ArrowDown') keyB=false;
+});
+window.addEventListener('blur',function(){ keyF=keyB=held=false; orbit=false; touches={}; });
+
+function toggle(btn,on,label){ btn.setAttribute('aria-pressed',on?'true':'false'); btn.textContent=label+(on?' on':' off'); }
+$('bVoice').addEventListener('click',function(){ Narr.on=!Narr.on; toggle(this,Narr.on,'Voice'); if(!Narr.on && hasTTS){ try{ speechSynthesis.cancel(); }catch(e){} } });
+$('bSound').addEventListener('click',function(){ soundOn=!soundOn; toggle(this,soundOn,'Sound'); if(master) master.gain.value=soundOn?.9:0; });
+$('bDrift').addEventListener('click',function(){ drift=!drift; toggle(this,drift,'Current'); });
+
+var viewBtns=Array.prototype.slice.call(document.querySelectorAll('.view')), hintT=0;
+var HINTS={ inside:'Hold W or press and hold to swim · move the pointer to steer · tap a ring to learn more',
+            follow:'You are riding the white pod · hold W or press and hold to swim · move the pointer to steer',
+            body:'Drag to turn · scroll or pinch to zoom · tap any organ or bone to learn about it · open the Atlas for processes' };
+function setView(v){
+  if(!started) return;
+  if(v!=='body'){ insideMode=v; if(proc) stopProc(); if(!tour){ tour=true; zoneIdx=-1; } body.focus=null; }
+  view=v;
+  held=false; orbit=false; touches={};
+  pod.visible=(insideMode==='follow');
+  viewBtns.forEach(function(b){ b.setAttribute('aria-pressed',b.getAttribute('data-v')===v?'true':'false'); });
+  $('piplab').textContent=(v==='body')?(insideMode==='follow'?'Follow view':'Inside view'):'Outside view';
+  $('pip').setAttribute('aria-label',v==='body'?'Switch back to the view inside the body':'Switch to outside view');
+  canvas.style.cursor=(v==='body')?'grab':'crosshair';
+  var h=$('hint'); h.textContent=HINTS[v]; h.classList.remove('off'); clearTimeout(hintT); hintT=setTimeout(function(){ h.classList.add('off'); },7000);
+}
+viewBtns.forEach(function(b){ b.addEventListener('click',function(){ setView(b.getAttribute('data-v')); }); });
+$('pip').addEventListener('click',function(){ setView(view==='body'?insideMode:'body'); });
+var blabBox=$('blabs');
+BLAB.forEach(function(o,i){
+  var b=document.createElement('button'); b.type='button'; b.className='blab'; b.tabIndex=-1;
+  b.innerHTML='<b>'+(i+1)+'</b>'; b.appendChild(document.createTextNode(ZONES[i].short));
+  b.setAttribute('aria-label','Move to stop '+(i+1)+', '+ZONES[i].name);
+  b.addEventListener('click',function(){ jumpTo(i); });
+  blabBox.appendChild(b); o.el=b; o.v=new THREE.Vector3(o.p[0],o.p[1],o.p[2]); o.shown=false;
+});
+function updateBlabs(show,cur){
+  var w=window.innerWidth, h=window.innerHeight;
+  for(var i=0;i<BLAB.length;i++){
+    var o=BLAB[i], ok=show;
+    if(ok){
+      _bp.copy(o.v).project(body.cam);
+      var x=(_bp.x*.5+.5)*w, y=(-_bp.y*.5+.5)*h;
+      if(_bp.z>1||x<10||x>w-10||y<60||y>h-150) ok=false;
+      else o.el.style.transform='translate('+(x+(o.l?-16:16)).toFixed(1)+'px,'+y.toFixed(1)+'px) translate('+(o.l?'-100%':'0')+',-50%)';
+    }
+    if(ok!==o.shown){ o.shown=ok; o.el.classList.toggle('on',ok); o.el.tabIndex=ok?0:-1; }
+    o.el.classList.toggle('cur',i===cur);
+  }
+}
+var fadeEl=$('fade');
+
+/* ---------------- atlas ---------------- */
+var ATLAS=[
+ { sys:'Circulatory system', items:[
+  {id:'heart',n:'Heart',k:'Organ',z:1,t:"A fist-sized pump made of muscle, with four chambers. The right side sends blood to the lungs, and the left side sends it to everything else."},
+  {id:'aorta',n:'Arteries',k:'Vessel',z:3,t:"Arteries carry blood away from the heart under high pressure. The largest, the aorta, is about as wide as a garden hose."},
+  {id:'vena',n:'Veins',k:'Vessel',z:0,t:"Veins return blood to the heart at low pressure. One-way valves and the squeeze of your muscles keep it moving uphill."},
+  {id:'capillaries',n:'Capillaries',k:'Vessel',t:"The smallest vessels, so narrow that red cells pass in single file. Their walls are one cell thick, which is where oxygen and nutrients actually reach your tissues."},
+  {id:'blood',n:'Blood',k:'Tissue',z:0,t:"An adult has about five litres. Just over half is watery plasma, and almost all of the rest is red blood cells."},
+  {id:'spleen',n:'Spleen',k:'Organ',t:"The spleen filters the blood, removes worn-out red cells and keeps a reserve of immune cells."} ]},
+ { sys:'Respiratory system', items:[
+  {id:'lungs',n:'Lungs',k:'Organ',z:2,t:"Two spongy organs holding roughly four hundred and eighty million air sacs. Oxygen enters the blood here and carbon dioxide leaves."},
+  {id:'trachea',n:'Windpipe and bronchi',k:'Organ',t:"The windpipe is held open by C-shaped rings of cartilage. It is lined with tiny hairs that sweep dust and mucus upward, away from the lungs."},
+  {id:'diaphragm',n:'Diaphragm',k:'Muscle',t:"A dome of muscle under the lungs. When it flattens, the chest expands and air is pulled in. You do this about twenty thousand times a day."} ]},
+ { sys:'Nervous system', items:[
+  {id:'brain',n:'Brain',k:'Organ',z:4,t:"About one and a half kilograms of tissue holding eighty-six billion neurons. It uses about a fifth of your energy while you rest."},
+  {id:'cord',n:'Spinal cord',k:'Organ',t:"A cable of nerve tissue about as thick as a finger and forty-five centimetres long, protected inside the spine. It relays signals and runs some reflexes on its own."},
+  {id:'nerves',n:'Nerves',k:'Tissue',t:"Nerves are bundles of axons that link every part of the body to the spinal cord and brain. The sciatic nerve, running down each leg, is the longest and thickest."},
+  {id:'eyes',n:'Eyes',k:'Organ',t:"Each retina holds about a hundred and twenty million rods for dim light, and six million cones for colour and detail."},
+  {id:'neuron',n:'Neuron',k:'Cell',z:4,t:"A nerve cell. Branching dendrites collect signals, and a single axon passes them on to other cells across tiny gaps called synapses."} ]},
+ { sys:'Digestive system', items:[
+  {id:'esophagus',n:'Oesophagus',k:'Organ',t:"A muscular tube about twenty-five centimetres long. Waves of contraction push food to the stomach in a few seconds, even if you are upside down."},
+  {id:'stomach',n:'Stomach',k:'Organ',z:6,t:"A stretchy bag of muscle that churns food with acid and enzymes, then releases it a little at a time."},
+  {id:'liver',n:'Liver',k:'Organ',z:9,t:"Your largest internal organ, about one and a half kilograms. It filters blood from the gut, makes bile, stores sugar and breaks down toxins. It can regrow after losing more than half its mass."},
+  {id:'pancreas',n:'Pancreas',k:'Organ',t:"The pancreas makes digestive enzymes for the small intestine. It also makes insulin and glucagon, the hormones that control blood sugar."},
+  {id:'smallint',n:'Small intestine',k:'Organ',z:5,t:"Several metres of coiled tube lined with villi. Most of your food is absorbed here."},
+  {id:'largeint',n:'Large intestine',k:'Organ',t:"About one and a half metres long. It reclaims water and salts, and houses most of your gut bacteria."},
+  {id:'microbiome',n:'Gut bacteria',k:'Microbes',z:5,t:"Roughly thirty-eight trillion bacteria live in your gut. They digest fibre you cannot, make vitamins and help train the immune system."} ]},
+ { sys:'Urinary system', items:[
+  {id:'kidneys',n:'Kidneys',k:'Organ',t:"Each kidney holds about a million filtering units called nephrons. Together they filter around a hundred and eighty litres of fluid a day, and return almost all of it to the blood."},
+  {id:'bladder',n:'Bladder',k:'Organ',t:"A stretchy, muscular bag that comfortably holds about half a litre of urine."} ]},
+ { sys:'Skeleton', items:[
+  {id:'skeleton',n:'Skeleton',k:'System',z:7,t:"An adult has two hundred and six bones. They support and protect you, store calcium, and make blood cells in their marrow."},
+  {id:'skull',n:'Skull',k:'Bone',t:"Twenty-two bones, most of them fused into a rigid case for the brain. Only the lower jaw moves."},
+  {id:'spine',n:'Spine',k:'Bone',t:"A column of thirty-three vertebrae. The upper twenty-four are separate and movable, with cushioning discs between them."},
+  {id:'ribs',n:'Rib cage',k:'Bone',t:"Twelve pairs of ribs form a flexible cage around the heart and lungs, and lift with every breath."},
+  {id:'femur',n:'Femur',k:'Bone',z:7,t:"The thigh bone is the longest and strongest bone in the body, about a quarter of your height."},
+  {id:'pelvis',n:'Pelvis',k:'Bone',t:"A basin of fused bones that passes the weight of the upper body to the legs, and shelters the organs of the lower abdomen."},
+  {id:'marrow',n:'Bone marrow',k:'Tissue',z:7,t:"The soft tissue inside bones. Red marrow makes blood cells, about two million red cells every second, and yellow marrow stores fat."} ]},
+ { sys:'Muscles', items:[
+  {id:'muscle',n:'Skeletal muscle',k:'Tissue',z:8,t:"The muscle you move with. More than six hundred muscles pull on your bones through tendons, and each fibre is one long, striped cell."},
+  {id:'cardiac',n:'Cardiac muscle',k:'Tissue',z:1,t:"Found only in the heart. Its cells are linked so that they contract together, and it never tires."},
+  {id:'smooth',n:'Smooth muscle',k:'Tissue',t:"Found in the walls of blood vessels, the gut and the bladder. It works without conscious control, and can hold a squeeze for a long time on very little energy."} ]},
+ { sys:'Skin and defences', items:[
+  {id:'skin',n:'Skin',k:'Organ',t:"Your largest organ, about two square metres in an adult. It keeps water in and microbes out, senses touch and temperature, and sheds tens of thousands of dead cells every minute."},
+  {id:'wbc',n:'White blood cells',k:'Cell',z:0,t:"The mobile cells of the immune system. Some swallow microbes whole, and others make antibodies or kill infected cells."},
+  {id:'platelets',n:'Platelets',k:'Cell fragment',z:0,t:"Tiny cell fragments that stick to a damaged vessel and to each other, forming the first plug of a clot."},
+  {id:'lymph',n:'Lymph nodes',k:'Organ',t:"Hundreds of bean-sized filters along the lymph vessels, where immune cells meet invaders. They swell when you are fighting an infection."} ]},
+ { sys:'Hormones', items:[
+  {id:'pituitary',n:'Pituitary gland',k:'Gland',t:"A pea-sized gland under the brain that controls most of the other hormone glands."},
+  {id:'thyroid',n:'Thyroid',k:'Gland',t:"A butterfly-shaped gland in the neck. Its hormones set the pace of metabolism for nearly every cell."},
+  {id:'adrenal',n:'Adrenal glands',k:'Gland',t:"Two small glands that sit on top of the kidneys. They release adrenaline and cortisol, the hormones of stress and alertness."} ]},
+ { sys:'Cells', items:[
+  {id:'cell',n:'The cell',k:'Cell',z:9,t:"The basic unit of life. You are built from more than thirty trillion of them, in a couple of hundred different types."},
+  {id:'rbc',n:'Red blood cell',k:'Cell',z:0,t:"A flexible disc packed with haemoglobin that carries oxygen. It has no nucleus and lives for about four months."},
+  {id:'membrane',n:'Cell membrane',k:'Cell part',t:"A double layer of fat molecules only about seven millionths of a millimetre thick, studded with proteins that act as gates and sensors."},
+  {id:'mito',n:'Mitochondria',k:'Cell part',z:9,t:"The power stations of the cell. They burn fuel with oxygen to make ATP, and carry a small loop of their own DNA."},
+  {id:'ribosome',n:'Ribosomes',k:'Cell part',t:"Molecular machines that read messenger RNA and link amino acids into proteins. A busy cell has millions of them."},
+  {id:'golgi',n:'Golgi apparatus',k:'Cell part',z:9,t:"A stack of flattened sacs that finishes, sorts and ships proteins to where they are needed."},
+  {id:'cytoskeleton',n:'Cytoskeleton',k:'Cell part',z:9,t:"A network of protein filaments that gives the cell its shape and acts as tracks for moving cargo."},
+  {id:'nucleus',n:'Nucleus',k:'Cell part',z:10,t:"The compartment that holds the cell's DNA, wrapped in a double membrane pierced by thousands of pores."} ]},
+ { sys:'Genes and DNA', items:[
+  {id:'dna',n:'DNA',k:'Molecule',z:10,t:"A double helix that stores your genetic instructions in a four-letter chemical code, about three billion letters long."},
+  {id:'basepairs',n:'Base pairs',k:'Molecule',z:10,t:"The rungs of the DNA ladder. A always pairs with T, and G with C, so each strand can be rebuilt from the other."},
+  {id:'gene',n:'Gene',k:'Molecule',z:10,t:"A stretch of DNA that holds the recipe for a protein or a working RNA. You have around twenty thousand protein-coding genes."},
+  {id:'chromosome',n:'Chromosomes',k:'Molecule',t:"Your DNA is divided into forty-six chromosomes, twenty-three from each parent. Each one is a single, enormously long DNA molecule wound around proteins."},
+  {id:'rna',n:'Messenger RNA',k:'Molecule',z:10,t:"A working copy of a gene. It carries the recipe out of the nucleus to the ribosomes that build the protein."},
+  {id:'protein',n:'Proteins',k:'Molecule',t:"Chains of amino acids folded into precise shapes. They do most of the work in a cell, as enzymes, motors, signals and structure."},
+  {id:'mutation',n:'Mutations',k:'Molecule',t:"A mutation is a change in the DNA sequence. Most do nothing, some cause disease, and a few are useful. They are the raw material of evolution."} ]}
+];
+var PROCS=[
+ { id:'digestion', n:'Digestion', b:'Follow a meal from the mouth to the large intestine.', steps:[
+  {n:'Mouth',p:[0,15.75,.85],t:"Digestion starts in the mouth. Teeth grind the food while saliva wets it, and an enzyme called amylase begins to break down starch."},
+  {n:'Oesophagus',p:[0,13.8,-.15],key:'esophagus',t:"A swallow sends it down the oesophagus. Rings of muscle squeeze behind the food and push it to the stomach in under ten seconds."},
+  {n:'Stomach',p:[.7,11.35,.4],key:'stomach',z:6,t:"In the stomach, acid and the enzyme pepsin start to take proteins apart. Churning turns the meal to liquid over two to four hours."},
+  {n:'Small intestine',p:[0,10.2,.35],key:'smallint',z:5,t:"In the small intestine, bile from the liver breaks up fats, and enzymes from the pancreas finish the job. Nutrients cross the villi into the blood."},
+  {n:'Liver',p:[-.75,11.55,.3],key:'liver',t:"That nutrient-rich blood goes straight to the liver, which stores sugar, processes fats and removes toxins before anything reaches the rest of the body."},
+  {n:'Large intestine',p:[1.3,10.4,.35],key:'largeint',t:"What is left moves into the large intestine, where water is reclaimed and bacteria ferment the fibre. The whole trip usually takes one to three days."} ]},
+ { id:'breathing', n:'A breath', b:'Follow oxygen from the air to a working muscle.', steps:[
+  {n:'Nose',p:[0,16.1,1.05],t:"A breath begins when the diaphragm flattens and the ribs lift. The chest expands, and air is drawn in through the nose, which warms, moistens and filters it."},
+  {n:'Windpipe',p:[0,14.4,.3],key:'trachea',t:"Air travels down the windpipe, which splits into two bronchi, and then branches about twenty-three more times."},
+  {n:'Air sacs',p:[1,12.95,0],key:'lungs',z:2,t:"At the end of the smallest branches are the alveoli. Oxygen crosses into the blood, and carbon dioxide crosses out to be breathed away."},
+  {n:'Heart',p:[.2,12.6,.2],key:'heart',z:1,t:"The oxygen-rich blood returns to the left side of the heart, which pumps it out to the whole body."},
+  {n:'Tissues',p:[.9,6.5,.2],key:'aorta',t:"In the tissues, cells use the oxygen to release energy from food, and hand back carbon dioxide. At rest you repeat all this twelve to twenty times a minute."} ]},
+ { id:'circulation', n:'One lap of the blood', b:'Heart, lungs, heart, body and back in about a minute.', steps:[
+  {n:'Right heart',p:[.05,12.5,.2],key:'heart',z:1,t:"Blood that has given up its oxygen arrives in the right side of the heart, which pumps it to the lungs."},
+  {n:'Lungs',p:[-1,12.95,0],key:'lungs',z:2,t:"In the lungs it drops off carbon dioxide and picks up a fresh load of oxygen."},
+  {n:'Left heart',p:[.35,12.65,.2],key:'heart',t:"It returns to the left side of the heart, the stronger pump, which drives it into the aorta."},
+  {n:'Arteries',p:[.1,10.5,-.5],key:'aorta',z:3,t:"Arteries branch again and again, carrying the blood to every organ. Their elastic walls smooth each heartbeat into a steady flow."},
+  {n:'Capillaries',p:[.85,3,0],key:'aorta',t:"In the capillaries, oxygen and nutrients pass out to the cells, and waste passes in. This exchange is the whole point of the journey."},
+  {n:'Veins',p:[-.28,10.5,-.2],key:'vena',z:0,t:"Veins collect the blood and carry it back to the heart. At rest, one full lap takes about a minute."} ]},
+ { id:'movement', n:'Moving your arm', b:'From a thought to a bent elbow in a fraction of a second.', steps:[
+  {n:'Motor cortex',p:[0,16.9,.1],key:'brain',z:4,t:"A movement starts as a plan in the brain. The motor cortex, a strip across the top of the brain, sends the command."},
+  {n:'Spinal cord',p:[0,14.4,-.7],key:'cord',t:"The signal travels down the spinal cord at tens of metres per second, and is handed over to a motor neuron."},
+  {n:'Nerve',p:[2.2,13.9,-.1],key:'nerves',t:"The motor neuron's axon runs out along a nerve, all the way to the muscle."},
+  {n:'Muscle',p:[2.6,12.6,.3],z:8,t:"Where nerve meets muscle, a chemical called acetylcholine crosses the gap. The muscle fibres fire, release calcium, and their filaments slide. The muscle shortens."},
+  {n:'Bone and joint',p:[2.72,11.3,0],key:'skeleton',z:7,t:"The muscle pulls on a tendon, the tendon pulls on bone, and the joint bends. Muscles can only pull, so they work in pairs. The biceps bends the elbow, and the triceps straightens it."},
+  {n:'Feedback',p:[0,15.2,-.7],key:'cord',t:"Sensors in the muscle and the joint report back to the brain the whole time, so it can correct the movement as it happens."} ]},
+ { id:'healing', n:'Healing a cut', b:'How skin repairs itself, from clot to scar.', steps:[
+  {n:'Bleeding stops',p:[2.95,9.8,.3],d:7,t:"A cut breaks small blood vessels in the skin. Within seconds, the vessels tighten to slow the bleeding."},
+  {n:'Clot',p:[2.95,9.8,.3],d:7,z:0,t:"Platelets stick to the torn edges and to each other, and a protein called fibrin weaves a mesh through them. That is a clot, and it dries into a scab."},
+  {n:'Inflammation',p:[2.95,9.8,.3],d:7,t:"Over the next hours, the area turns warm, red and swollen. That is inflammation. Vessels widen, and white blood cells move in to clear out microbes and debris."},
+  {n:'Rebuilding',p:[2.95,9.8,.3],d:7,t:"After a few days, cells called fibroblasts lay down new collagen, fresh capillaries grow in, and skin cells creep across the wound from its edges."},
+  {n:'Remodelling',p:[2.95,9.8,.3],d:7,t:"For weeks to months, the collagen is reorganised and strengthened. A scar ends up about eighty percent as strong as the original skin."} ]},
+ { id:'protein', n:'Making a protein', b:'From a gene in the nucleus to a finished protein.', steps:[
+  {n:'Gene',p:[-.75,11.55,.3],d:8,key:'liver',z:10,t:"Every protein starts with a gene. In the nucleus of a cell, the DNA helix is unzipped at the right spot."},
+  {n:'Transcription',p:[-.75,11.55,.3],d:8,key:'liver',z:10,t:"RNA polymerase copies the gene into messenger RNA, a working copy that can leave the nucleus."},
+  {n:'Translation',p:[-.75,11.55,.3],d:8,key:'liver',z:9,t:"Out in the cell, a ribosome reads the message three letters at a time. Each triplet names one amino acid, which is delivered by a transfer RNA."},
+  {n:'Folding and shipping',p:[-.75,11.55,.3],d:8,key:'liver',z:9,t:"The chain of amino acids folds into a precise shape. Many proteins then pass through the Golgi apparatus to be finished and shipped."} ]}
+];
+var ENT={}; ATLAS.forEach(function(S){ S.items.forEach(function(e){ e.sys=S.sys; ENT[e.id]=e; }); });
+function sentences(t){ return t.match(/[^.!?]+[.!?]+/g)||[t]; }
+function mk(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e; }
+function actBtn(label,pri,fn){ var b=mk('button','act'+(pri?' pri':''),label); b.type='button'; b.addEventListener('click',fn); return b; }
+
+var cardEl=$('card');
+function showCard(o){
+  $('cardk').textContent=o.kind||''; $('cardn').textContent=o.name; $('cardt').textContent=o.text;
+  var a=$('carda'); a.innerHTML=''; (o.actions||[]).forEach(function(x){ a.appendChild(actBtn(x[0],x[1],x[2])); });
+  cardEl.hidden=false; cardEl.scrollTop=0;
+}
+function hideCard(){ cardEl.hidden=true; }
+$('cardx').addEventListener('click',function(){ if(proc) stopProc(); else { hideCard(); body.focus=null; body.hi=null; } });
+var _fc=new THREE.Vector3();
+function focusPart(id){
+  var ps=body.parts[id]; if(!ps||!ps.length) return false;
+  var m=ps[0]; if(!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+  _fc.copy(m.geometry.boundingSphere.center).multiply(m.scale).applyQuaternion(m.quaternion).add(m.position);
+  body.focus=(body.focus||new THREE.Vector3()).copy(_fc); body.distT=Math.min(body.distT,11); body.hi=id; body.hiT=time+12; return true;
+}
+function showEntry(id){
+  var e=ENT[id]; if(!e||!started) return;
+  if(proc) stopProc();
+  var acts=[];
+  if(e.z!==undefined) acts.push(['Swim here',true,function(){ swimTo(e.z); }]);
+  if(body.parts[id]){
+    if(view==='body') focusPart(id);
+    else acts.push(['Show on body',false,function(){ closeAtlas(); setView('body'); focusPart(id); showEntry(id); }]);
+  } else { body.hi=null; }
+  showCard({kind:e.sys+' · '+e.k,name:e.n,text:e.t,actions:acts});
+  Narr.say(sentences(e.t),{label:e.n});
+}
+
+/* processes: a light travels the body while each step is explained */
+var procFrom=new THREE.Vector3(), procTo=new THREE.Vector3(), procT=0;
+function playProc(P){
+  if(!started) return;
+  closeAtlas(); if(view!=='body') setView('body');
+  proc={P:P,i:-1}; procStep(0);
+}
+function procStep(i){
+  if(!proc) return; var P=proc.P; clearTimeout(procTimer);
+  if(i>=P.steps.length){ stopProc(); return; } if(i<0) i=0;
+  var st=P.steps[i], pv=P.steps[proc.i>=0?proc.i:i].p;
+  procFrom.set(pv[0],pv[1],pv[2]); procTo.set(st.p[0],st.p[1],st.p[2]); procT=0; proc.i=i;
+  body.focus=(body.focus||new THREE.Vector3()).copy(procTo); body.distT=st.d||11; body.hi=st.key||null; body.hiT=time+90;
+  var acts=[];
+  if(i>0) acts.push(['Back',false,function(){ procStep(i-1); }]);
+  acts.push([i<P.steps.length-1?'Next':'Finish',true,function(){ procStep(i+1); }]);
+  if(st.z!==undefined) acts.push(['Swim here',false,function(){ swimTo(st.z); }]);
+  showCard({kind:P.n+' · step '+(i+1)+' of '+P.steps.length,name:st.n,text:st.t,actions:acts});
+  Narr.say(sentences(st.t),{label:P.n,done:function(){ procTimer=setTimeout(function(){ if(proc&&proc.P===P&&proc.i===i) procStep(i+1); },1100); }});
+}
+function stopProc(){ clearTimeout(procTimer); proc=null; body.focus=null; body.hi=null; body.pulse.visible=false; hideCard(); }
+
+/* the atlas drawer */
+var atlasEl=$('atlas');
+function openAtlas(){ if(!started) return; atlasEl.classList.add('open'); $('bAtlas').setAttribute('aria-expanded','true'); }
+function closeAtlas(){ atlasEl.classList.remove('open'); $('bAtlas').setAttribute('aria-expanded','false'); }
+$('bAtlas').addEventListener('click',function(){ if(atlasEl.classList.contains('open')) closeAtlas(); else openAtlas(); });
+$('aclose').addEventListener('click',closeAtlas);
+var layerBtns={};
+(function buildAtlas(){
+  var box=$('abody'), h, row;
+  box.appendChild(mk('h3','','Watch a process'));
+  PROCS.forEach(function(P){
+    var b=mk('button','procb filt'); b.type='button'; b.appendChild(mk('strong','',P.n+' ▸')); b.appendChild(mk('span','',P.b+' '+P.steps.length+' steps.'));
+    b.addEventListener('click',function(){ playProc(P); }); box.appendChild(b);
+  });
+  box.appendChild(mk('h3','','Places to dive'));
+  row=mk('div','chips'); ZONES.forEach(function(z,i){ var c=mk('button','chip filt'); c.type='button'; c.innerHTML='<b>'+(i+1)+'</b>'; c.appendChild(document.createTextNode(z.name)); c.addEventListener('click',function(){ swimTo(i); }); row.appendChild(c); }); box.appendChild(row);
+  box.appendChild(mk('h3','','Layers in the outside view'));
+  row=mk('div','chips');
+  [['skin','Skin'],['bones','Skeleton'],['organs','Organs'],['vessels','Blood vessels'],['nerves','Nerves']].forEach(function(l){
+    var c=mk('button','chip',l[1]); c.type='button'; c.setAttribute('aria-pressed','true');
+    c.addEventListener('click',function(){ var g=body.layers[l[0]]; g.visible=!g.visible; c.setAttribute('aria-pressed',g.visible?'true':'false'); });
+    row.appendChild(c); layerBtns[l[0]]=c; });
+  box.appendChild(row);
+  box.appendChild(mk('h3','','Everything in the body'));
+  ATLAS.forEach(function(S,si){
+    var d=mk('details'); if(si===0) d.open=true;
+    var sm2=mk('summary'); sm2.appendChild(document.createTextNode(S.sys)); sm2.appendChild(mk('small','',S.items.length+' entries')); d.appendChild(sm2);
+    S.items.forEach(function(e){
+      var a=mk('article','ent filt'), h4=mk('h4'); h4.appendChild(document.createTextNode(e.n)); h4.appendChild(mk('small','',e.k)); a.appendChild(h4);
+      a.appendChild(mk('p','',e.t));
+      var acts=mk('div','acts');
+      if(e.z!==undefined) acts.appendChild(actBtn('Swim here',true,function(){ swimTo(e.z); }));
+      if(body.parts[e.id]) acts.appendChild(actBtn('Show on body',false,function(){ closeAtlas(); if(view!=='body') setView('body'); showEntry(e.id); }));
+      acts.appendChild(actBtn('Read aloud',false,function(){ Narr.say(sentences(e.t),{label:e.n}); }));
+      a.appendChild(acts); d.appendChild(a);
+    });
+    box.appendChild(d);
+  });
+  $('asearch').addEventListener('input',function(){
+    var q=this.value.trim().toLowerCase(), items=box.querySelectorAll('.filt'), i;
+    for(i=0;i<items.length;i++) items[i].classList.toggle('nohit',!!q&&items[i].textContent.toLowerCase().indexOf(q)<0);
+    var ds=box.querySelectorAll('details');
+    for(i=0;i<ds.length;i++){ var any=ds[i].querySelectorAll('.ent:not(.nohit)').length>0; ds[i].classList.toggle('nohit',!!q&&!any); if(q) ds[i].open=any; }
+  });
+})();
+function place(i){ ended=false; $('end').classList.add('gone'); camU=ZONES[i].u0+(i===0?.006:.012); speed=0; zoneIdx=-1; tour=true; }
+function jumpTo(i){
+  if(!started) return;
+  if(proc) stopProc();
+  if(view==='body'){ place(i); return; }
+  fadeEl.classList.add('on');
+  setTimeout(function(){ place(i); setTimeout(function(){ fadeEl.classList.remove('on'); },120); },360);
+}
+/* point at the body, watch the light swim there, then dive in */
+function swimTo(i){
+  if(!started) return;
+  if(proc) stopProc(); hideCard(); closeAtlas();
+  if(view!=='body'){ jumpTo(i); return; }
+  place(i);
+  setTimeout(function(){ fadeEl.classList.add('on'); setTimeout(function(){ setView(insideMode); setTimeout(function(){ fadeEl.classList.remove('on'); },120); },360); },1500);
+}
+$('go').addEventListener('click',function(){
+  if(started) return; started=true;
+  initAudio();
+  $('start').classList.add('gone'); hud.classList.add('on'); measurePip();
+  camU=.006; speed=0; zoneIdx=-1; tour=false;
+  setView('body');
+  $('stopno').textContent='Outside view'; $('locname').textContent='Whole body';
+  $('stats').innerHTML='<div><dt>Cells</dt><dd>&gt; 30 trillion</dd></div><div><dt>Bones</dt><dd>206</dd></div>';
+  Narr.say(["This is your body, with the skin made see-through.","You can see the skeleton, the organs, the blood vessels in red and blue, and the nerves in yellow.","Drag to turn it. Tap any part to learn about it, then choose Swim here to dive inside.","Or open the Atlas, to watch a process such as digestion, healing or movement."],{label:'Whole body'});
+  setTimeout(function(){ $('hint').classList.add('off'); },14000);
+});
+$('again').addEventListener('click',function(){ Narr.stop(); $('end').classList.add('gone'); ended=false; setView('body'); });
+
+/* ---------------- frame loop ---------------- */
+var clock=new THREE.Clock(), time=0, slow=0, frames=0;
+var CF=new Frame(), right=new THREE.Vector3(), upv=new THREE.Vector3(), back=new THREE.Vector3(), basis=new THREE.Matrix4();
+var qy=new THREE.Quaternion(), qx=new THREE.Quaternion(), qz=new THREE.Quaternion(), AX=new THREE.Vector3(1,0,0), AY=new THREE.Vector3(0,1,0), AZ=new THREE.Vector3(0,0,1);
+var fogC=new THREE.Color(), ambC=new THREE.Color(), dustC=new THREE.Color(), hemiC=new THREE.Color();
+var progEl=$('prog');
+var swimPos=new THREE.Vector3(), swimQ=new THREE.Quaternion(), lookT=new THREE.Vector3(), bodyWant=new THREE.Vector3();
+function drawInset(sc,cm){
+  var r=pipRect; if(r.w<4||r.h<4) return;
+  renderer.setScissorTest(true); renderer.setScissor(r.x,r.y,r.w,r.h); renderer.setViewport(r.x,r.y,r.w,r.h);
+  cm.aspect=r.w/r.h; cm.updateProjectionMatrix();
+  renderer.render(sc,cm);
+  renderer.setScissorTest(false); renderer.setViewport(0,0,window.innerWidth,window.innerHeight);
+}
+
+function tick(){
+  requestAnimationFrame(tick);
+  var dt=Math.min(clock.getDelta(),.05); time+=dt;
+
+  /* heartbeat */
+  beatT+=dt/.92; var phase=beatT%1;
+  var sysEnv=phase<.35?Math.sin(Math.PI*phase/.35):0;
+  var closeFn=sm(0,.06,phase)*(1-sm(.33,.42,phase));
+  zw(camU,W);
+  if(phase<lastPhase) thump(60,.1+.75*W[1]+.2*W[3]+.05*W[2],.17);
+  if(lastPhase<.35 && phase>=.35) thump(84,(.1+.75*W[1]+.2*W[3]+.05*W[2])*.65,.12);
+  lastPhase=phase;
+
+  /* movement */
+  var thrust=((keyF||held)?1:0)-(keyB?1:0);
+  if(thrust!==0 && started && !swum){ swum=true; $('hint').classList.add('off'); }
+  var target=0;
+  if(thrust!==0 && started && !tour && !proc){ tour=true; zoneIdx=-1; }
+  if(started && !ended && !proc){ target=(drift&&tour?5.6:0)+(thrust>0?17:(thrust<0?-13:0)); }
+  else if(!started){ target=REDUCE?0:2.2; }
+  if(thrust!==0) strokeT+=dt*5.2;
+  var stroke=thrust!==0?(.78+.34*Math.sin(strokeT)):1;
+  speed=damp(speed,target*stroke,2.6,dt);
+  speed+=sysEnv*(W[1]*4+W[3]*3)*dt*4*(started?1:0);
+  camU=clamp(camU+speed*dt/L,.003,VMAX-.0035);
+  if(!started && camU>.13) camU=.006;
+  if(started && !ended && camU>=VMAX-.005){ ended=true; setTimeout(function(){ if(ended) $('end').classList.remove('gone'); },3500); }
+
+  frameAt(camU,CF);
+  var maxOff=Math.min(CF.r*.42,4);
+  var lookOn=(started&&view!=='body')?1:0;
+  yaw=damp(yaw,-mx*.95*lookOn,3.2,dt); pitch=damp(pitch,-my*.6*lookOn,3.2,dt);
+  offX=damp(offX,mx*maxOff*lookOn,2.2,dt); offY=damp(offY,-my*maxOff*lookOn,2.2,dt);
+  upv.copy(CF.b); right.crossVectors(CF.t,upv).normalize(); back.copy(CF.t).negate();
+  var bob=REDUCE?0:1;
+  swimPos.copy(CF.p).addScaledVector(right,offX+Math.sin(time*.7)*.18*bob).addScaledVector(upv,offY+Math.sin(time*1.3)*.14*bob+(thrust!==0?Math.sin(strokeT)*.08*bob:0));
+  swimPos.addScaledVector(CF.t,-sysEnv*W[1]*.35*bob);
+  basis.makeBasis(right,upv,back); swimQ.setFromRotationMatrix(basis);
+  if(insideMode==='follow'){
+    qy.setFromAxisAngle(AY,yaw*.45); qx.setFromAxisAngle(AX,pitch*.45+(thrust!==0?Math.sin(strokeT)*.05*bob:0)); qz.setFromAxisAngle(AZ,-yaw*.55+Math.sin(time*.9)*.05*bob);
+    swimQ.multiply(qy).multiply(qx).multiply(qz);
+    pod.position.copy(swimPos); pod.quaternion.copy(swimQ);
+    frameAt(camU-5.4/L,F0);
+    camera.position.copy(F0.p).addScaledVector(right,offX*.4).addScaledVector(upv,offY*.4+.85);
+    camera.up.copy(upv); lookT.copy(swimPos).addScaledVector(CF.t,2.5); camera.lookAt(lookT);
+    SH.uLamp.value.copy(swimPos).addScaledVector(CF.t,-1.6).addScaledVector(upv,1.9);
+  } else {
+    qy.setFromAxisAngle(AY,yaw); qx.setFromAxisAngle(AX,pitch+(thrust!==0?Math.sin(strokeT)*.012*bob:0)); qz.setFromAxisAngle(AZ,(Math.sin(time*.55)*.035-yaw*.12)*bob);
+    swimQ.multiply(qy).multiply(qx).multiply(qz);
+    camera.position.copy(swimPos); camera.quaternion.copy(swimQ);
+    SH.uLamp.value.copy(swimPos).addScaledVector(right,1.1).addScaledVector(upv,1.5);
+  }
+  lamp.position.copy(SH.uLamp.value);
+  camera.updateMatrixWorld(true);
+
+  /* environment blend */
+  var fr=0,fgc=0,fb=0,ar=0,ag=0,ab=0,dr=0,dg=0,db=0,hr=0,hg=0,hb=0,fd=0,best=0,bi=0;
+  for(var i=0;i<NZ;i++){ var z=ZONES[i], w=W[i];
+    fr+=w*z.fog[0]; fgc+=w*z.fog[1]; fb+=w*z.fog[2]; ar+=w*z.amb[0]; ag+=w*z.amb[1]; ab+=w*z.amb[2];
+    dr+=w*z.dust[0]; dg+=w*z.dust[1]; db+=w*z.dust[2]; hr+=w*z.col[0]; hg+=w*z.col[1]; hb+=w*z.col[2]; fd+=w*z.fogD;
+    if(w>best){ best=w; bi=i; } }
+  fogC.setRGB(fr,fgc,fb); ambC.setRGB(ar,ag,ab); dustC.setRGB(dr,dg,db); hemiC.setRGB(Math.min(1,hr+.25),Math.min(1,hg+.2),Math.min(1,hb+.25));
+  scene.background.copy(fogC); scene.fog.color.copy(fogC); scene.fog.density=fd;
+  SH.uFogC.value.copy(fogC); SH.uFogD.value=fd; SH.uAmb.value.copy(ambC); dustU.uCol.value.copy(dustC); hemi.color.copy(hemiC);
+  SH.uTime.value=time; SH.uBeat.value=sysEnv; SH.uPhase.value=phase;
+  dustU.uCam.value.copy(camera.position); villiTime.value=time;
+  if(flowGain) flowGain.gain.value=.07+Math.min(Math.abs(speed),20)*.008+(thrust!==0?.09*Math.max(0,Math.sin(strokeT)):0);
+  updateArms(dt,thrust,strokeT);
+  camera.fov=72+clamp(speed,0,24)*(REDUCE?0:.34);
+
+  /* stop changes */
+  if(started && tour && !proc && bi!==zoneIdx){
+    var first=zoneIdx===-1; zoneIdx=bi; setZoneHUD(bi);
+    Narr.say(ZONES[bi].lines,{soft:!first,label:ZONES[bi].name});
+  }
+  progEl.style.width=(camU/VMAX*100).toFixed(2)+'%';
+
+  /* living things */
+  var camS=camU*L, surge=1+sysEnv*(W[1]*2.4+W[3]*1.8);
+  rbc.update(dt,time,camS,swimPos,surge);
+  wbc.update(dt,time,camS,swimPos,surge);
+  plt.update(dt,time,camS,swimPos,surge);
+  bact.update(dt,time,camS,swimPos,1);
+  for(var ef=0;ef<extraFlows.length;ef++) extraFlows[ef].update(dt,time,camS,swimPos,1);
+  for(var zp=0;zp<zoneProps.length;zp++){ var ZP=zoneProps[zp]; ZP.o.visible=camU>ZP.a&&camU<ZP.b; }
+  for(var v=0;v<valves.length;v++){
+    var V=valves[v]; V.grp.visible=Math.abs(V.u-camU)*L<150;
+    if(V.grp.visible){ var open=V.sys?closeFn:1-closeFn, th=lerp(.1,1.22,open);
+      for(var k=0;k<3;k++) V.leaves[k].rotation.x=th+Math.sin(time*3+k*2)*.03; }
+  }
+  neuronMesh.visible=camU>.58&&camU<.84;
+  for(var c=0;c<villi.length;c++) villi[c].mesh.visible=Math.abs(villi[c].uc-camU)*L<125;
+  updatePOIs(bi,camS,started&&!ended&&view!=='body');
+
+  /* outside view of the body */
+  var fullBody=(view==='body');
+  bodyPos(camU,_bp); body.marker.position.lerp(_bp,1-Math.exp(-2.4*dt));
+  body.marker.scale.setScalar(1+.22*Math.sin(time*4)); body.heart.scale.set(1-.09*sysEnv,1.15*(1-.09*sysEnv),.9*(1-.09*sysEnv));
+  if(body.hi && time>body.hiT) body.hi=null;
+  for(var mi=0;mi<body.allMats.length;mi++){ var AM=body.allMats[mi], ei=.2; if(tour&&!proc&&AM.zs.indexOf(bi)>=0) ei=.7+.25*Math.sin(time*3); if(body.hi===AM.key) ei=1+.35*Math.sin(time*5); AM.m.emissiveIntensity=damp(AM.m.emissiveIntensity,ei,5,dt); }
+  if(proc){ procT=Math.min(1,procT+dt/2.2); var pe=procT*procT*(3-2*procT); body.pulse.visible=true; body.pulse.position.lerpVectors(procFrom,procTo,pe); body.pulse.scale.setScalar(1+.3*Math.sin(time*6)); }
+  body.marker.visible=tour;
+  var wAz, wPol, wDist;
+  if(fullBody){ wAz=body.azT; wPol=body.polT; wDist=body.distT; if(body.focus) bodyWant.copy(body.focus); else if(tour) bodyWant.set(body.marker.position.x*.5,lerp(10.5,body.marker.position.y,.5),0); else bodyWant.set(0,8.9,0); }
+  else { wAz=Math.sin(time*.3)*.55; wPol=.05; wDist=37; bodyWant.set(0,8.9,0); }
+  body.az=damp(body.az,wAz,5,dt); body.pol=damp(body.pol,wPol,5,dt); body.dist=damp(body.dist,wDist,5,dt); body.tgt.lerp(bodyWant,1-Math.exp(-4*dt));
+  body.cam.position.set(body.tgt.x+body.dist*Math.sin(body.az)*Math.cos(body.pol), body.tgt.y+body.dist*Math.sin(body.pol), body.tgt.z+body.dist*Math.cos(body.az)*Math.cos(body.pol));
+  body.cam.lookAt(body.tgt);
+
+  var vw=window.innerWidth, vh=window.innerHeight;
+  if(!fullBody){
+    camera.aspect=vw/vh; camera.updateProjectionMatrix(); dustU.uScale.value=vh*DPR*.7;
+    if(composer){ if(lensU) lensU.uTime.value=time; composer.render(dt); } else renderer.render(scene,camera);
+    if(started) drawInset(body.scene,body.cam);
+    updateBlabs(false,bi);
+  } else {
+    body.cam.aspect=vw/vh; body.cam.updateProjectionMatrix();
+    renderer.setRenderTarget(null); renderer.render(body.scene,body.cam);
+    body.cam.updateMatrixWorld(true); updateBlabs(started&&!proc,tour?bi:-1);
+    dustU.uScale.value=pipRect.h*DPR*.7;
+    drawInset(scene,camera);
+  }
+
+  /* ease off on slower devices */
+  frames++; if(dt>.034) slow++;
+  if(frames===150){
+    if(slow>75){
+      if(DPR>1){ DPR=1; resize(); }
+      else if(composer){ composer=null; }
+    }
+    frames=0; slow=0;
+  }
+}
+setZoneHUD(0);
+tick();
+})();
+</script>
+</body>
+</html>
