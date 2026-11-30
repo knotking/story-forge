@@ -96,7 +96,7 @@ The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model fo
   `{"file": "sounds/x.wav", "at": "n3+1", "volume": 0.7}` under `"sfx"`, or as a spoken line by adding
   `"file": "sounds/x.wav"` to that line (the recording replaces the generated voice; keep `text` for subtitles).
 - Music styles for `"music": {"engine": "synth", "style": ...}`: music_box, calm, adventure, playful, lullaby,
-  suspense, epic, sad, rap (boom-bap drum beat).
+  suspense, epic, sad, rap (boom-bap drum beat), party (the rap drums in a major key with the Jingle Bells tune).
 - Offline Flite voices: `rms` (man), `slt` (woman), `awb` (Scottish man), `kal16` (robotic). Shape a character with
   `stretch` (above 1 is slower) and `pitch` (above 1 is higher): a child is `slt` at pitch 1.3, a giant is `rms` at
   pitch 0.72 and stretch 1.2. Ready-made presets are in `storyforge/tts.py` (`PRESETS`).

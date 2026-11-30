@@ -147,20 +147,30 @@ def build(story):
     # s01 to s30: the Christmas sing-along, about two minutes. Each line has one singer (who faces the front and
     # gestures) while the others do that line's dance move. The group takes a new formation for each carol.
     cast = {"pip": pip, "wking": wk, "bking": bk, "wqueen": wq, "bqueen": bq, "santa": santa, **extras}
-    SINGERS = ("pip wking wqueen bqueen bking pip santa bking "                        # Jingle Bells
-               "wqueen bqueen wking bking pip wqueen bqueen pip "                      # Deck the Halls
-               "santa bking wqueen bqueen "                                            # O Christmas Tree
-               "pip bking santa wqueen bqueen pip wking bking wqueen santa").split()   # We Wish You a Merry Christmas
-    FORMS = {8: {"pip": (-0.8, -1.3), "wking": (-1.5, -0.6), "bking": (1.5, -0.6), "wqueen": (-3.0, 0.3), "bqueen": (3.0, 0.3)},     # a V
-             16: {"pip": (-0.8, -1.5), "wking": (-1.6, 0.4), "bking": (1.6, 0.4), "wqueen": (-3.0, -0.8), "bqueen": (3.0, -0.8)},   # a half circle
-             20: {"pip": (-0.8, -0.9), "wking": (-1.6, -0.4), "bking": (1.6, -0.4), "wqueen": (-3.2, -0.4), "bqueen": (3.2, -0.4)}}  # one line
+    # Everyone sings, white and black taking turns (the voice of each line is set in story.json and must match this list).
+    SINGERS = ("pip wking wqueen bqueen bking pip santa bking "                                # Jingle Bells: kings and queens in front
+               "wknight bknight wbishop bbishop pop wknight bbishop pip "                      # Deck the Halls: bishops, knights and pawns in front
+               "santa bking wqueen bqueen "                                                    # O Christmas Tree: kings and queens in front again
+               "pip bking santa wqueen bknight pop wking bqueen wbishop santa").split()        # We Wish You a Merry Christmas: everybody close together
+    FORMS = {8: {"pip": (-0.8, -1.3), "pop": (0.8, -1.3), "wknight": (-1.5, -0.6), "bknight": (1.5, -0.6), "wbishop": (-3.0, 0.3), "bbishop": (3.0, 0.3),
+                 "wking": (-2.2, 2.8), "bking": (2.2, 2.8), "wqueen": (-4.2, 2.8), "bqueen": (4.2, 2.8)},                                   # the rows swap
+             16: {"pip": (-0.8, -1.5), "pop": (0.8, -1.5), "wking": (-1.6, 0.4), "bking": (1.6, 0.4), "wqueen": (-3.0, -0.8), "bqueen": (3.0, -0.8),
+                  "wknight": (-2.2, 2.8), "bknight": (2.2, 2.8), "wbishop": (-4.2, 2.8), "bbishop": (4.2, 2.8)},                            # and swap back
+             20: {"pip": (-0.8, -1.3), "pop": (0.8, -1.3), "wking": (-1.6, -0.4), "bking": (1.6, -0.4), "wqueen": (-3.2, -0.4), "bqueen": (3.2, -0.4),
+                  "wknight": (-2.4, 1.1), "bknight": (2.4, 1.1), "wbishop": (-4.0, 1.1), "bbishop": (4.0, 1.1)}}                            # two close rows
     wk.face(T["s01"] - 0.4, 0); bk.face(T["s01"] - 0.4, 0)
     for i, who in enumerate(SINGERS):
         lid = f"s{i + 1:02d}"; s = T[lid]; e = s + D[lid]
         for name, a in cast.items():
             go = s + 0.1
             if i in FORMS and name in FORMS[i] and math.dist(a.pos, FORMS[i][name]) > 0.05:
-                a.walk_to(s, s + 1.6, FORMS[i][name], face_after=0); go = s + 1.9
+                to = FORMS[i][name]; far = math.dist(a.pos, to); dur = max(1.2, min(3.2, far / 1.4))
+                if far > 2.0:                                       # a long walk: keep to the right, so the two rows pass without bumping
+                    (x0, y0), (x1, y1) = a.pos, to; ux, uy = (x1 - x0) / far, (y1 - y0) / far
+                    a.walk_to(s, s + dur / 2, ((x0 + x1) / 2 + 0.6 * uy, (y0 + y1) / 2 - 0.6 * ux)); a.walk_to(s + dur / 2, s + dur, to, face_after=0)
+                else:
+                    a.walk_to(s, s + dur, to, face_after=0)
+                go = s + dur + 0.3
             if name == who: a.say(lid)
             if name == "santa":                                     # Santa dances through every line, even his own
                 a.dance(s - 0.1, e + 0.1); continue
@@ -179,12 +189,12 @@ def build(story):
                 a.raise_arm(go, "R"); a.raise_arm(go, "L"); bounce(a, go + 0.3, e - 0.3, 0.5)
                 a.lower_arm(e - 0.3, "R"); a.lower_arm(e - 0.3, "L")
         # the shot: a wide view every fourth line, otherwise a close view of the singer
-        a = cast[who]; x, y = a.pos; small = who == "pip"; side = 1 if x >= 0 else -1
+        a = cast[who]; x, y = a.pos; small = who in ("pip", "pop"); side = 1 if x >= 0 else -1; off = 0.7 if y < 0.6 else 0.0
         if i % 4 == 3:
             camera(f"CamS{i + 1:02d}_Wide", 30, s - 0.15, [(s - 0.15, (-1.5 * side, -8.6, 1.5)), (e + 0.3, (0, -7.6, 1.3))], [(s - 0.15, (0, 0, 1.15))])
         else:
-            d = 3.6 if small else 4.4; h = 1.0 if small else 1.4
-            camera(f"CamS{i + 1:02d}_{who}", 45, s - 0.15, [(s - 0.15, (x + 0.7 * side, y - d, h + 0.1)), (e + 0.3, (x + 0.4 * side, y - d + 0.5, h + 0.05))],
+            d = 3.6 if small else 4.4; h = 1.0 if small else 1.5
+            camera(f"CamS{i + 1:02d}_{who}", 45, s - 0.15, [(s - 0.15, (x + off * side, y - d, h + 0.1)), (e + 0.3, (x + off * 0.6 * side, y - d + 0.5, h + 0.05))],
                    [(s - 0.15, (x, y, h - 0.1))])
 
     # n4: the ending. Everyone walks into one line, white next to black, with Santa in the middle (he dances until
@@ -207,7 +217,7 @@ def build(story):
     camera("Cam2_Awake", 32, T["n2"], [(T["n2"], (-1.2, -8.5, 1.7)), (T["wk"], (0, -6.0, 1.5))], [(T["n2"], (0, 1.0, 1.1)), (T["wk"], (0, -0.4, 1.2))])
     camera("Cam3_WhiteKing", 50, T["wk"], [(T["wk"], (2.5, -2.3, 1.65)), (T["bk"], (2.3, -2.0, 1.6))], [(T["wk"], (-0.9, -0.6, 1.4))])
     camera("Cam4_BlackKing", 50, T["bk"], [(T["bk"], (-2.5, -2.3, 1.65)), (T["p1"], (-2.3, -2.0, 1.6))], [(T["bk"], (0.9, -0.6, 1.4))])
-    camera("Cam5_Santa", 40, T["p1"] - 0.6, [(T["p1"] - 0.6, (0.3, -6.2, 1.45)), (T["n3"], (0, -5.4, 1.4))], [(T["p1"] - 0.6, (0, -1.2, 1.3))])
+    camera("Cam5_Santa", 40, T["p1"] - 0.6, [(T["p1"] - 0.6, (0.3, -6.2, 1.6)), (T["n3"], (0, -5.4, 1.55))], [(T["p1"] - 0.6, (0, -1.2, 1.45))])
     camera("Cam6_Dance", 30, T["n3"], [(T["n3"], (0, -8.5, 1.3)), (T["n3"] + D["n3"] / 2, (0, -7.0, 1.1))], [(T["n3"], (0, 0, 1.2))])
     mid = T["n3"] + D["n3"] / 2
     camera("Cam7_DanceSide", 35, mid, [(mid, (-5.2, -5.0, 1.2)), (T["bk2"], (-3.2, -6.0, 1.4))], [(mid, (0.2, 0, 1.1))])

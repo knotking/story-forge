@@ -5,7 +5,8 @@ shape  = choices that change the model: each key has a default and the list of o
 extras = things that can be added on top (any number)
 """
 _PEOPLE_SHAPE = lambda hair, outfit: {"hair_style": [hair, ["short", "long", "pigtails", "bun", "ponytail", "curly", "balding", "bald"]],
-                                      "outfit": [outfit, ["trousers", "shorts", "dress"]], "build": ["average", ["slim", "average", "broad"]]}
+                                      "outfit": [outfit, ["trousers", "shorts", "dress"]], "build": ["average", ["slim", "average", "broad"]],
+                                      "body": ["cartoon", ["cartoon", "real"]]}      # real = natural adult proportions (smaller head, longer limbs)
 _PEOPLE_EXTRAS = ["glasses", "hat", "cap", "crown", "beard", "backpack", "scarf"]
 _P = lambda **kw: {"skin": "#e8b796", "hair": "#3b2414", "top": "#3f7fd9", "bottom": "#2f3a55", "shoes": "#3a2a20", "accent": "#e63946", **kw}
 

@@ -105,7 +105,9 @@ def repitch(path, pitch):
         w.setnchannels(p.nchannels); w.setsampwidth(p.sampwidth); w.setframerate(int(p.framerate * pitch)); w.writeframes(data)
 
 
-def piper_say(text, path, voice, stretch=1.0, pitch=1.0, data_dir=None, **_):
+def piper_say(text, path, voice, stretch=1.0, pitch=1.0, data_dir=None, noise=None, noise_w=None, **_):
+    """`noise` (Piper default 0.667) adds variety to the tone and `noise_w` (default 0.8) to the rhythm of speech;
+    a little above the defaults (about 0.85 and 1.0) sounds livelier and less flat."""
     exe = shutil.which("piper")
     if not exe:
         raise RuntimeError("voice engine 'piper' requested but the `piper` command is not installed")
@@ -113,7 +115,12 @@ def piper_say(text, path, voice, stretch=1.0, pitch=1.0, data_dir=None, **_):
     if not os.path.exists(os.path.join(data_dir, voice + ".onnx")):
         raise RuntimeError(f"Piper voice {voice!r} is not downloaded (looked in {data_dir}); installed: {', '.join(piper_voices()) or 'none'}")
     cmd = [exe, "-m", voice, "--data-dir", data_dir, "-f", path, "--length-scale", f"{stretch * pitch:.3f}"]
-    r = subprocess.run(cmd, input=text.encode(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    lively = (["--noise-scale", f"{float(noise):.3f}"] if noise is not None else []) + (["--noise-w", f"{float(noise_w):.3f}"] if noise_w is not None else [])
+    if os.path.exists(path): os.remove(path)
+    r = subprocess.run(cmd + lively, input=text.encode(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if lively and (r.returncode or not os.path.exists(path)):      # an older Piper without these options: speak plainly instead
+        print("[storyforge] this Piper does not accept the liveliness options; speaking plainly: " + r.stdout.decode(errors="replace")[-160:])
+        r =subprocess.run(cmd, input=text.encode(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if r.returncode or not os.path.exists(path):
         raise RuntimeError("piper failed: " + r.stdout.decode(errors="replace")[-300:])
     if pitch != 1.0:

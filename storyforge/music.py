@@ -1,7 +1,7 @@
 """Music and sound effects. Engines:
 
   music:  "synth" - a built-in offline synthesizer (styles: music_box, calm, adventure, playful, lullaby,
-                    suspense, epic, sad, rap)
+                    suspense, epic, sad, rap, party)
           "file"  - use an existing audio file (any track you have the rights to), e.g. one uploaded or
                     recorded in the studio: {"engine": "file", "file": "sounds/my_tune.wav"}
   sfx:    built-in synthesized effects (chime, pop, whoosh, blip, sparkle) or "file"
@@ -25,6 +25,14 @@ STYLES.update({
     "suspense": dict(prog=[0, 5, 3, 4], scale="minor", beats=4, lead="soft", tempo=66, arp=[0, 2, 4, 2]),
     "epic": dict(prog=[0, 5, 2, 6], scale="minor", beats=4, lead="pluck", tempo=104, arp=[0, 4, 7, 4, 0, 4, 7, 9], drums=True),
     "rap": dict(prog=[0, 0, 5, 4], scale="minor", beats=4, lead="pluck", tempo=92, arp=[0, 4, 7, 4], drums="rap"),
+    # a bouncy Christmas party beat: the rap drums in a major key with the Jingle Bells tune (public domain) on bells.
+    # "melody" is one list per bar of (scale degree, beats); it plays for two rounds, then the arp takes a round.
+    "party": dict(prog=[0, 0, 0, 0, 3, 0, 4, 4, 0, 0, 0, 0, 3, 0, 4, 0], scale="major", beats=4, lead="bell", tempo=108,
+                  arp=[0, 4, 7, 4, 2, 4, 7, 9], drums="rap",
+                  melody=[[(2, 1), (2, 1), (2, 2)], [(2, 1), (2, 1), (2, 2)], [(2, 1), (4, 1), (0, 1.5), (1, .5)], [(2, 4)],
+                          [(3, 1), (3, 1), (3, 1.5), (3, .5)], [(3, 1), (2, 1), (2, 1), (2, .5), (2, .5)], [(2, 1), (1, 1), (1, 1), (2, 1)], [(1, 2), (4, 2)],
+                          [(2, 1), (2, 1), (2, 2)], [(2, 1), (2, 1), (2, 2)], [(2, 1), (4, 1), (0, 1.5), (1, .5)], [(2, 4)],
+                          [(3, 1), (3, 1), (3, 1.5), (3, .5)], [(3, 1), (2, 1), (2, 1), (2, .5), (2, .5)], [(4, 1), (4, 1), (3, 1), (1, 1)], [(0, 4)]]),
     "sad": dict(prog=[0, 3, 5, 4], scale="minor", beats=4, lead="soft", tempo=58, arp=[0, 2, 4, 7]),
 })
 MAJOR = [0, 2, 4, 5, 7, 9, 11]
@@ -32,10 +40,16 @@ MINOR = [0, 2, 3, 5, 7, 8, 10]
 
 
 def add_drum(buf, start, kind, rnd):
-    n0 = int(start * SR); n = min(int({"kick": 0.16, "boom": 0.32, "snare": 0.16}.get(kind, 0.05) * SR), len(buf) - n0); ph = 0.0
+    n0 = int(start * SR); n = min(int({"kick": 0.16, "boom": 0.32, "snare": 0.16, "clap": 0.15, "openhat": 0.22}.get(kind, 0.05) * SR), len(buf) - n0); ph = 0.0
     for i in range(max(n, 0)):
         t = i / SR
-        if kind == "kick":
+        if kind == "clap":                                      # three quick bursts of noise, like hands
+            buf[n0 + i] += 0.22 * rnd.uniform(-1, 1) * (math.exp(-((t % 0.012) * 260)) if t < 0.036 else math.exp(-(t - 0.036) * 30))
+        elif kind == "openhat":                                 # a longer, ringing hi-hat
+            buf[n0 + i] += 0.06 * rnd.uniform(-1, 1) * math.exp(-t * 16)
+        elif kind == "softhat":                                 # a quiet in-between hi-hat
+            buf[n0 + i] += 0.035 * rnd.uniform(-1, 1) * math.exp(-t * 110)
+        elif kind == "kick":
             ph += TAU * (110 * math.exp(-t * 28) + 48) / SR; buf[n0 + i] += 0.5 * math.sin(ph) * math.exp(-t * 20)
         elif kind == "boom":                                    # a deep, long hip-hop kick
             ph += TAU * (120 * math.exp(-t * 22) + 42) / SR; buf[n0 + i] += 0.75 * math.sin(ph) * math.exp(-t * 9)
@@ -91,11 +105,19 @@ def synth_music(path, seconds, style="music_box", key="C", tempo=None, seed=1, *
         sc = MINOR if st.get("scale") == "minor" else MAJOR
         d = st["prog"][bar % len(st["prog"])]; chord = [degree(root, d, sc), degree(root, d + 2, sc), degree(root, d + 4, sc)]
         if st.get("drums") == "rap":                             # boom-bap: kick on 1, snare on 2 and 4, off-beat kicks
-            for b, kind in ((0, "boom"), (1, "snare"), (1.75, "boom"), (2.5, "boom"), (3, "snare")) + ((3.75, "boom"),) * (bar % 2):
-                add_drum(buf, t + b * beat, kind, rnd)
-            for h in range(8): add_drum(buf, t + h * 0.5 * beat, "hat", rnd)
-            if bar % 4 == 3:
-                for h in (3.25, 3.5, 3.75): add_drum(buf, t + h * beat, "hat", rnd)      # hat roll into the next phrase
+            kicks = (0, 0.75, 1.75, 2.5) + ((3.5, 3.75) if bar % 2 else (3.25,))
+            for b in kicks:
+                add_drum(buf, t + b * beat, "boom", rnd)
+                add_note(buf, t + b * beat, freq(chord[0] - 24), beat * 0.9, 0.30, "bass")       # an 808-style bass note under every kick
+            for b in (1, 3): add_drum(buf, t + b * beat, "snare", rnd); add_drum(buf, t + b * beat, "clap", rnd)
+            if bar % 2: add_drum(buf, t + 2.25 * beat, "snare", rnd)                             # a ghost snare
+            for h in range(16): add_drum(buf, t + h * 0.25 * beat, "hat" if h % 2 == 0 else "softhat", rnd)      # sixteenth-note hats
+            for b in (1.5, 3.5): add_drum(buf, t + b * beat, "openhat", rnd)
+            if bar % 2:
+                for h in range(4): add_drum(buf, t + (3.5 + h * 0.125) * beat, "hat", rnd)       # a fast hat roll into the next bar
+            if bar % 4 in (1, 3) and not st.get("melody"):                                                               # a bell hook answering the beat
+                for k, a in enumerate((7, 9, 7, 4)):
+                    add_note(buf, t + (2 + k * 0.5) * beat, freq(degree(root, d + a, sc) + 12), beat * 0.6, 0.12, "bell")
         elif st.get("drums"):
             for b in range(st["beats"]):
                 if b % 2 == 0: add_drum(buf, t + b * beat, "kick", rnd)
@@ -104,8 +126,13 @@ def synth_music(path, seconds, style="music_box", key="C", tempo=None, seed=1, *
         for n in chord:
             add_note(buf, t, freq(n - 12), length + 0.2, 0.10, "pad")
         add_note(buf, t, freq(chord[0] - 24), length * 0.9, 0.22, "bass")
-        step = length / len(st["arp"])
-        for k, a in enumerate(st["arp"]):
+        step = length / len(st["arp"]); mel = st.get("melody")
+        if mel and (bar // len(mel)) % 3 != 2:                   # the tune
+            tt = t
+            for dg, b in mel[bar % len(mel)]:
+                add_note(buf, tt, freq(degree(root, dg, sc) + 12), b * beat * 1.3 + 0.2, 0.26, st["lead"])
+                add_note(buf, tt, freq(degree(root, dg, sc)), b * beat * 0.8, 0.10, "pluck"); tt += b * beat
+        for k, a in enumerate(st["arp"] if not (mel and (bar // len(mel)) % 3 != 2) else ()):
             if bar % 8 == 7 and k > len(st["arp"]) // 2 and rnd.random() < 0.5: continue      # breathe at phrase ends
             n = degree(root, d + a, sc) + (12 if st["lead"] != "soft" else 0)
             add_note(buf, t + k * step, freq(n), step * 2.4, 0.20 + 0.05 * (k == 0), st["lead"])

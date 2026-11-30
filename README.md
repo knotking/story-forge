@@ -119,7 +119,7 @@ browser's speech recognition (Chrome or Edge), which sends microphone audio to t
 | Voice | `flite` | Offline, already on most Linux desktops; sounds synthetic. Voices `rms`, `slt`, `awb`, `kal16` |
 | Voice | `elevenlabs` | Cloud voices; needs `ELEVENLABS_API_KEY`. **Written but never tried** (no key was available) |
 | Voice | `piper` | Natural neural voices, offline. Needs the `piper` command (`uv tool install piper-tts`) and voices downloaded to `~/.local/share/storyforge/piper-voices` |
-| Music | `synth` | Built-in synthesizer with nine styles: `music_box`, `calm`, `adventure`, `playful`, `lullaby`, `suspense`, `epic`, `sad`, `rap`; any key and tempo |
+| Music | `synth` | Built-in synthesizer with ten styles: `music_box`, `calm`, `adventure`, `playful`, `lullaby`, `suspense`, `epic`, `sad`, `rap`, `party`; any key and tempo |
 | Music | `file` | Any audio file you have the rights to |
 | Sound effects | built-in | `chime`, `sparkle`, `pop`, `blip`, `whoosh`, or a file |
 | Characters | `man`, `woman`, `boy`, `girl`, `grandpa`, `grandma` | Jointed people who walk, sit, crouch, pick things up, carry and hand them over, point, clap, dance, talk with moving mouths, blink and show expressions. Shape them with hair style, outfit, build and extras (glasses, hat, cap, crown, beard, backpack, scarf) |
