@@ -10,6 +10,8 @@ idea ─▶ story.json (words, voices, music, effects) ─▶ voices + music ─
         scene.py   (set, characters, action, cameras) ─▶ Blender scene ─┴▶ preview frames ─▶ MP4
 ```
 
+**Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md)
+
 ## Quick start
 
 With [uv](https://docs.astral.sh/uv/) installed, from a fresh clone:
