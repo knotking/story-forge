@@ -239,7 +239,7 @@ def preview_frames(name):
 
 # The workflow's stages: what each is called, and how many seconds it usually takes until this story has its own timings.
 STAGES = {"agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
-          "stills": ("Preview frames", 12), "draft": ("Draft video", 35), "model": ("3D view", 6), "render": ("Final video", 600),
+          "stills": ("Preview frames", 12), "draft": ("Draft video", 35), "model": ("Immersive 3D", 6), "render": ("Final video", 600),
           "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12),
           "post": ("Uploading", 60), "pack": ("Packing", 20)}
 FRAME_LOGS = {"draft": "draft.log", "render": "render.log", "export": "export.log"}       # stages whose log counts frames as they are written

@@ -157,9 +157,23 @@ def export_model(story_dir, frame=None):
             if abs(o.location.z) < 1 and o.dimensions.z < 1 and floor_mat is None and o.data.materials: floor_mat = o.data.materials[0]
             o.hide_viewport = True
     if floor_mat: kit.box("Viewer_Floor", (-11, 11), (-8, 9), (-0.12, -0.01), floor_mat)
-    path = os.path.join(p["build"], p["name"] + ".glb")
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_animations=False, export_apply=True, export_cameras=False,
-                              export_lights=False, use_visible=True, export_yup=True)
+    path = os.path.join(p["build"], p["name"] + ".glb"); opts = dict(filepath=path, export_format='GLB', export_apply=True, export_cameras=False,
+                                                                     export_lights=False, use_visible=True, export_yup=True)
+    try:        # the whole film's motion as one animation, so the studio's immersive mode can play the story in 3D
+        bpy.ops.export_scene.gltf(**opts, export_animations=True, export_animation_mode='SCENE', export_force_sampling=True, export_frame_step=2,
+                                  export_anim_scene_split_object=False, export_bake_animation=True)
+    except Exception as e:
+        print("[storyforge] the motion could not be exported, so the 3D view will be a still:", e)
+        bpy.ops.export_scene.gltf(**opts, export_animations=False)
+    # the film's own camera, sampled, so the immersive mode can follow the shots (positions in the 3D file's axes: x, up, -y)
+    fps = scene.render.fps; step = 3; cams = []; markers = sorted(scene.timeline_markers, key=lambda m: m.frame)
+    for f in range(scene.frame_start, scene.frame_end + 1, step):
+        scene.frame_set(f); cam = next((m.camera for m in reversed(markers) if m.frame <= f and m.camera), None) or scene.camera
+        if cam is None: break
+        m = cam.matrix_world; pos = m.translation; fwd = (m.to_quaternion() @ __import__("mathutils").Vector((0, 0, -1)))
+        vfov = 2 * __import__("math").atan(cam.data.sensor_width / 2 / cam.data.lens * scene.render.resolution_y / scene.render.resolution_x)
+        cams.append([round(v, 3) for v in (pos.x, pos.z, -pos.y, fwd.x, fwd.z, -fwd.y, __import__("math").degrees(vfov))])
+    json.dump({"fps": fps, "step": step, "start": scene.frame_start, "frames": cams}, open(os.path.join(p["build"], p["name"] + "_camera.json"), "w"))
     print("[storyforge] model", path, f"{os.path.getsize(path) / 1e6:.1f} MB")
 
 

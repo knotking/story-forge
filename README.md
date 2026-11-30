@@ -79,6 +79,9 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 - **Progress**: while the studio works, a bar above the film shows every step of the workflow (writing, voices and
   sound, scene, preview frames, draft video, 3D view), which one is running, the overall percent and the time left.
   Video steps count real frames; the others go by how long that step took last time for the story.
+- **Immersive 3D** (top bar): step inside the set and watch the story play in 3D, in step with the film's sound and
+  subtitles. Drag to look around and scroll to move, or switch on **Film camera** to see each shot through the
+  film's own camera; the film as shot plays in a corner. The motion is exported with every preview rebuild.
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
   voice lines, music and effects. Click a line on the timeline to jump there.
 - **Characters** shows a picture of each character and lets you change its type, colours, size, hair, outfit,
