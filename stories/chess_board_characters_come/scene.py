@@ -72,7 +72,19 @@ def snow(end):
 
 def build(story):
     scene = story.scene; T, D, END = story.T, story.D, story.END
-    stage.build(scene, floor=(0.86, 0.90, 0.98), horizon=(0.10, 0.10, 0.28), sky=(0.01, 0.02, 0.09))
+    # Night: a near-black sky, dim blue moonlight, a softer key light on the faces, stars, a moon and a warm glow from the tree.
+    h = stage.build(scene, floor=(0.86, 0.90, 0.98), horizon=(0.015, 0.02, 0.07), sky=(0.0, 0.003, 0.02))
+    h["sun"].data.energy = 0.22; h["sun"].data.color = (0.55, 0.68, 1.0)
+    h["key"].data.energy = 190; h["key"].data.color = (1.0, 0.88, 0.74)
+    h["rim"].data.energy = 220; h["rim"].data.color = (0.45, 0.6, 1.0)
+    rnd = random.Random(11); sb = bmesh.new()
+    for _ in range(320):
+        az = rnd.uniform(0.15, 2.99); el = rnd.uniform(0.07, 0.75); r = rnd.uniform(0.07, 0.17)       # a dome behind and above the tree
+        add_ball(sb, (75 * math.cos(az) * math.cos(el), 75 * math.sin(az) * math.cos(el), 75 * math.sin(el)), (r, r, r), seg=6)
+    obj("Stars", sb, mat("Stars", (1.0, 0.97, 0.88), 0, 0.5, emit=6.0))
+    mb = bmesh.new(); add_ball(mb, (-24, 66, 30), (3.2, 3.2, 3.2), seg=24); obj("Moon", mb, mat("Moon", (1.0, 0.97, 0.85), 0, 0.6, emit=3.0))
+    glow = bpy.data.lights.new("Tree_Glow", 'POINT'); glow.energy = 900; glow.color = (1.0, 0.72, 0.4); glow.shadow_soft_size = 1.5
+    link(bpy.data.objects.new("Tree_Glow", glow)).location = (0, 4.6, 3.0)
     rim = chess_board(); christmas_tree(0, 7.6); snow(END)
     gift("Gift_Red", -3.4, 6.6, 1.3, (0.80, 0.08, 0.10)); gift("Gift_Green", 3.3, 6.5, 1.1, (0.08, 0.50, 0.20))
     gift("Gift_Blue", -1.9, 5.9, 0.7, (0.15, 0.30, 0.80), (1, 1, 1)); gift("Gift_Gold", 2.0, 5.9, 0.6, (0.95, 0.75, 0.15), (0.8, 0.1, 0.1))
@@ -148,10 +160,11 @@ def build(story):
     # gestures) while the others do that line's dance move. The group takes a new formation for each carol.
     cast = {"pip": pip, "wking": wk, "bking": bk, "wqueen": wq, "bqueen": bq, "santa": santa, **extras}
     # Everyone sings, white and black taking turns (the voice of each line is set in story.json and must match this list).
-    SINGERS = ("pip wking wqueen bqueen bking pip santa bking "                                # Jingle Bells: kings and queens in front
-               "wknight bknight wbishop bbishop pop wknight bbishop pip "                      # Deck the Halls: bishops, knights and pawns in front
-               "santa bking wqueen bqueen "                                                    # O Christmas Tree: kings and queens in front again
-               "pip bking santa wqueen bknight pop wking bqueen wbishop santa").split()        # We Wish You a Merry Christmas: everybody close together
+    # The song is an original Latin-style Christmas number in four parts.
+    SINGERS = ("pip wking wqueen bqueen bking pip santa bking "                                # verse 1: kings and queens in front
+               "wknight bknight wbishop bbishop pop wknight bbishop pip "                      # verse 2: bishops, knights and pawns in front
+               "santa bking wqueen bqueen "                                                    # round the tree: kings and queens in front again
+               "pip bking santa wqueen bknight pop wking bqueen wbishop santa").split()        # the big finish: everybody close together
     FORMS = {8: {"pip": (-0.8, -1.3), "pop": (0.8, -1.3), "wknight": (-1.5, -0.6), "bknight": (1.5, -0.6), "wbishop": (-3.0, 0.3), "bbishop": (3.0, 0.3),
                  "wking": (-2.2, 2.8), "bking": (2.2, 2.8), "wqueen": (-4.2, 2.8), "bqueen": (4.2, 2.8)},                                   # the rows swap
              16: {"pip": (-0.8, -1.5), "pop": (0.8, -1.5), "wking": (-1.6, 0.4), "bking": (1.6, 0.4), "wqueen": (-3.0, -0.8), "bqueen": (3.0, -0.8),
@@ -225,4 +238,30 @@ def build(story):
     camera("Cam9_Gather", 30, T["n4"], [(T["n4"], (0, -9.5, 3.4)), (T["e1"], (0, -10.5, 2.4))], [(T["n4"], (0, -0.3, 1.1))])
     e1 = T["e1"]; e1b = e1 + D["e1"]
     camera("Cam10_Hands", 40, e1 - 0.3, [(e1 - 0.3, (-3.6, -6.2, 1.35)), (e1b, (3.6, -6.2, 1.35))], [(e1 - 0.3, (-2.6, -0.6, 1.15)), (e1b, (2.6, -0.6, 1.15))])
-    camera("Cam11_Unity", 30, e1b + 0.2, [(e1b + 0.2, (0, -11.0, 1.9)), (END, (0, -12.5, 2.6))], [(e1b + 0.2, (0, -0.4, 1.3))])
+    # The finale: "Merry Christmas" comes down over the line, melts away into white snow, and Santa's face appears out of the white.
+    CUT = T["e2"] - 0.6; MELT = CUT - 1.2
+    cam11 = camera("Cam11_Unity", 30, e1b + 0.2, [(e1b + 0.2, (0, -11.0, 1.9)), (CUT, (0, -12.0, 2.4))], [(e1b + 0.2, (0, -0.4, 1.6))])
+    td = bpy.data.curves.new("Merry_Christmas", type='FONT'); td.body = "Merry Christmas"; td.size = 1.15; td.extrude = 0.06
+    try: td.align_x = 'CENTER'
+    except Exception: pass
+    td.materials.append(mat("Merry_Text", (0.85, 0.05, 0.08), 0.1, 0.35, emit=1.2))
+    text = link(bpy.data.objects.new("Merry_Christmas", td)); text.rotation_euler = (math.radians(90), 0, 0)
+    loc(text, 0, (0, -1.6, 14)); loc(text, e1b + 0.4, (0, -1.6, 9.5)); loc(text, e1b + 1.8, (0, -1.6, 3.2)); loc(text, MELT, (0, -1.6, 3.2))
+    scl(text, 0, 0.001); scl(text, e1b + 0.2, 0.001); scl(text, e1b + 0.4, 1.0)      # kept tiny until its moment, so it casts no shadow earlier
+    scl(text, MELT, 1.0); scl(text, MELT + 0.9, 0.001)
+
+    def white(name, parent=None, **size):                           # a white sheet whose see-through-ness can be animated
+        m = mat(name, (1, 1, 1), 0, 0.9, emit=1.0, alpha=0.0); o = box(name, m=m, parent=parent, **size)
+        try: o.visible_shadow = False
+        except Exception: pass
+        alpha = bsdf(m).inputs["Alpha"]; keyval(alpha, "default_value", 0, 0.0)
+        return alpha
+    a1 = white("White_Out", cam11, x=(-1.2, 1.2), y=(-0.8, 0.8), z=(-1.01, -1.0))             # in front of the wide camera: fades to white
+    keyval(a1, "default_value", MELT, 0.0); keyval(a1, "default_value", CUT - 0.1, 1.0)
+    cam12 = camera("Cam12_SantaFace", 60, CUT, [(CUT, (0, LINE_Y - 2.1, 1.9)), (END, (0, LINE_Y - 1.8, 1.9))], [(CUT, (0, LINE_Y, 1.86))])
+    a2 = white("White_In", cam12, x=(-0.4, 0.4), y=(-0.3, 0.3), z=(-0.51, -0.5))               # in front of the close camera: clears to show Santa
+    keyval(a2, "default_value", CUT - 1 / 24, 0.0); keyval(a2, "default_value", CUT, 1.0); keyval(a2, "default_value", CUT + 0.3, 1.0)
+    keyval(a2, "default_value", CUT + 1.6, 0.0)
+    a3 = white("White_Behind", x=(-6, 6), y=(0.6, 0.62), z=(0, 7))                             # a snowy white wall behind him for the last shot
+    keyval(a3, "default_value", CUT - 1 / 24, 0.0); keyval(a3, "default_value", CUT, 1.0)
+    santa.say("e2"); santa.nod(T["e2"] + D["e2"] - 0.2, 2)

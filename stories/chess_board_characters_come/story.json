@@ -6,7 +6,7 @@
     1080
   ],
   "engine": "BLENDER_EEVEE",
-  "tail": 3.5,
+  "tail": 2.5,
   "subtitles": true,
   "cast": {
     "wking": {
@@ -192,9 +192,9 @@
   },
   "music": {
     "engine": "synth",
-    "style": "party",
-    "key": "C",
-    "tempo": 108,
+    "style": "fiesta",
+    "key": "D",
+    "tempo": 126,
     "volume": 0.5
   },
   "sfx": [
@@ -277,6 +277,21 @@
       "sound": "sparkle",
       "at": "e1.end+0.2",
       "volume": 0.5
+    },
+    {
+      "sound": "chime",
+      "at": "e1.end+1.8",
+      "volume": 0.5
+    },
+    {
+      "sound": "whoosh",
+      "at": "e1.end+3.2",
+      "volume": 0.45
+    },
+    {
+      "sound": "sparkle",
+      "at": "e2-0.6",
+      "volume": 0.5
     }
   ],
   "publish": {
@@ -336,175 +351,175 @@
       "id": "s01",
       "voice": "pip",
       "gap": 0.8,
-      "text": "Jingle bells, jingle bells, jingle all the way!"
+      "text": "Hola, hola! Merry Christmas! Come and dance with me!"
     },
     {
       "id": "s02",
       "voice": "wking",
       "gap": 0.3,
-      "text": "Oh what fun it is to ride, in a one horse open sleigh!"
+      "text": "The snow is falling, the lights are glowing, on our Christmas tree!"
     },
     {
       "id": "s03",
       "voice": "wqueen",
       "gap": 0.4,
-      "text": "Dashing through the snow, in a one horse open sleigh!"
+      "text": "White and black, we're side by side, there's no more fight tonight!"
     },
     {
       "id": "s04",
       "voice": "bqueen",
       "gap": 0.3,
-      "text": "O'er the fields we go, laughing all the way!"
+      "text": "So clap your hands, and stomp your feet, and hold your neighbour tight!"
     },
     {
       "id": "s05",
       "voice": "bking",
       "gap": 0.3,
-      "text": "Bells on bobtail ring, making spirits bright! Yeah!"
+      "text": "Feliz Navidad, amigos! Merry Christmas, friends!"
     },
     {
       "id": "s06",
       "voice": "pip",
       "gap": 0.3,
-      "text": "What fun it is to ride and sing a sleighing song tonight!"
+      "text": "We'll sing it loud, we'll sing it proud, until the music ends!"
     },
     {
       "id": "s07",
       "voice": "santa",
       "gap": 0.4,
-      "text": "Jingle bells, jingle bells, jingle all the way!"
+      "text": "Ho ho ho! Feliz Navidad! Peace to one and all!"
     },
     {
       "id": "s08",
       "voice": "bking",
       "gap": 0.3,
-      "text": "Oh what fun it is to ride, in a one horse open sleigh! Hey!"
+      "text": "From every square upon this board, the big ones and the small!"
     },
     {
       "id": "s09",
       "voice": "wknight",
       "gap": 0.8,
-      "text": "Deck the halls with boughs of holly, fa la la la la, la la la la!"
+      "text": "I used to jump across the board, to chase the other side. Olé!"
     },
     {
       "id": "s10",
       "voice": "bknight",
       "gap": 0.3,
-      "text": "'Tis the season to be jolly, fa la la la la, la la la la!"
+      "text": "Now I jump for joy instead, and dance with you today!"
     },
     {
       "id": "s11",
       "voice": "wbishop",
       "gap": 0.3,
-      "text": "Don we now our gay apparel, fa la la, la la la, la la la!"
+      "text": "I slide on white, you slide on black, but look, our paths can meet!"
     },
     {
       "id": "s12",
       "voice": "bbishop",
       "gap": 0.3,
-      "text": "Troll the ancient Yuletide carol, fa la la la la, la la la la!"
+      "text": "So take my hand, my dear old friend, and move those dancing feet! Cha cha cha!"
     },
     {
       "id": "s13",
       "voice": "pop",
       "gap": 0.4,
-      "text": "See the blazing Yule before us, fa la la la la, la la la la!"
+      "text": "I'm only little, just a pawn, but hear me sing along!"
     },
     {
       "id": "s14",
       "voice": "wknight",
       "gap": 0.3,
-      "text": "Strike the harp and join the chorus, fa la la la la, la la la la!"
+      "text": "One step, two steps, turn around! Everybody knows this song!"
     },
     {
       "id": "s15",
       "voice": "bbishop",
       "gap": 0.3,
-      "text": "Follow me in merry measure, fa la la, la la la, la la la!"
+      "text": "Feliz Navidad, mi amigo! Happy Christmas night!"
     },
     {
       "id": "s16",
       "voice": "pip",
       "gap": 0.3,
-      "text": "While I tell of Yuletide treasure, fa la la la la, la la la la!"
+      "text": "Every piece is shining now, like stars so warm and bright!"
     },
     {
       "id": "s17",
       "voice": "santa",
       "gap": 0.8,
-      "text": "O Christmas tree, O Christmas tree, how lovely are your branches!"
+      "text": "Oh, gather round the Christmas tree, my friends from near and far!"
     },
     {
       "id": "s18",
       "voice": "bking",
       "gap": 0.3,
-      "text": "O Christmas tree, O Christmas tree, how lovely are your branches!"
+      "text": "There's room for every single one, exactly as you are!"
     },
     {
       "id": "s19",
       "voice": "wqueen",
       "gap": 0.3,
-      "text": "Not only green when summer's here, but also when it's cold and drear."
+      "text": "A year of joy, a year of peace, is what I wish for you!"
     },
     {
       "id": "s20",
       "voice": "bqueen",
       "gap": 0.3,
-      "text": "O Christmas tree, O Christmas tree, how lovely are your branches!"
+      "text": "Feliz año nuevo! Happy new year! May all your dreams come true!"
     },
     {
       "id": "s21",
       "voice": "pip",
       "gap": 0.8,
-      "text": "We wish you a merry Christmas, we wish you a merry Christmas!"
+      "text": "Feliz Navidad! Sing it with me, one more time!"
     },
     {
       "id": "s22",
       "voice": "bking",
       "gap": 0.2,
-      "text": "We wish you a merry Christmas, and a happy new year!"
+      "text": "Feliz Navidad! The other king's a friend of mine!"
     },
     {
       "id": "s23",
       "voice": "santa",
       "gap": 0.4,
-      "text": "Good tidings we bring, to you and your kin!"
+      "text": "No more battles, no more checkmate, only joy and cheer!"
     },
     {
       "id": "s24",
       "voice": "wqueen",
       "gap": 0.2,
-      "text": "We wish you a merry Christmas, and a happy new year!"
+      "text": "Feliz Navidad! We are so glad that you are here!"
     },
     {
       "id": "s25",
       "voice": "bknight",
       "gap": 0.4,
-      "text": "Now bring us some figgy pudding, now bring us some figgy pudding!"
+      "text": "Shake it left, and shake it right, and spin around the floor!"
     },
     {
       "id": "s26",
       "voice": "pop",
       "gap": 0.2,
-      "text": "Now bring us some figgy pudding, and bring it right here!"
+      "text": "Jump up high, and touch the sky, then dance a little more!"
     },
     {
       "id": "s27",
       "voice": "wking",
       "gap": 0.4,
-      "text": "We won't go until we get some, we won't go until we get some!"
+      "text": "White and black, together now, the best team ever seen!"
     },
     {
       "id": "s28",
       "voice": "bqueen",
       "gap": 0.2,
-      "text": "We won't go until we get some, so bring it right here!"
+      "text": "One big family on the board, every pawn and king and queen!"
     },
     {
       "id": "s29",
       "voice": "wbishop",
       "gap": 0.4,
-      "text": "We wish you a merry Christmas,"
+      "text": "Feliz Navidad, everyone!"
     },
     {
       "id": "s30",
@@ -516,13 +531,19 @@
       "id": "n4",
       "voice": "narrator",
       "gap": 0.9,
-      "text": "And when the last carol faded, the white pieces and the black pieces stood side by side, and joined hands."
+      "text": "And when the last song faded, the white pieces and the black pieces stood side by side, and joined hands."
     },
     {
       "id": "e1",
       "voice": "santa",
       "gap": 0.8,
       "text": "The very best move of all, is peace. Merry Christmas, everyone!"
+    },
+    {
+      "id": "e2",
+      "voice": "santa",
+      "gap": 5.2,
+      "text": "Ho ho ho! Merry Christmas!"
     }
   ]
 }
