@@ -10,7 +10,8 @@ cast, voices, music, sound effects) and `scene.py` (the pictures). Follow `CLAUD
 1. If the story does not exist yet, pick a short folder name and run `python3 -m storyforge new <name>`.
 2. Write the script in `stories/<name>/story.json`: a title, a cast using the character kinds in
    `storyforge/castinfo.py`, 5 to 10 short lines with ids and voices, and music and sound effects that fit the
-   mood. Keep narration lines under about 20 words.
+   mood. Keep narration lines under about 20 words. `python3 -m storyforge doctor` lists the voices on this
+   computer: prefer the natural Piper voices when it lists them.
 3. Run `python3 -m storyforge voices <name>` and note each line's length.
 4. Write `stories/<name>/scene.py`: choose a set from `storyforge/bl/sets`, add characters, block the action
    line by line, and give every line at least one camera shot that shows faces. Time everything from
@@ -19,6 +20,14 @@ cast, voices, music, sound effects) and `scene.py` (the pictures). Follow `CLAUD
    characters facing the wrong way, objects intersecting, and over- or under-exposure. Repeat until right.
 6. Say what the story is and anything that did not work. The studio rebuilds the preview itself; render the
    full video (`python3 -m storyforge render <name>`, in the background) only when asked.
+
+The shared library: `library/characters/<id>.json` (name, kind, look, voice) and `library/music/<id>.json` are
+the person's own, shared by every story. When they ask for a character or music "from the library", copy that
+entry into this story's `story.json` (the character under `"cast"`, its voice under `"voices"` with the same
+id) instead of inventing a new one.
+
+ElevenLabs voices: only if `doctor` lists them and the person asks for them, use
+`{"engine": "elevenlabs", "voice": "<name>"}`. Their words are then sent to ElevenLabs and use their credits.
 
 What a film cannot do: the viewer cannot steer, tap or answer questions. If they ask for that, it is a story
 book: use the `story-book` skill instead.

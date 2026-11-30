@@ -13,7 +13,6 @@
     python3 -m storyforge render <story>         render the final MP4 with sound
     python3 -m storyforge make <story>           voices + build + render
     python3 -m storyforge export <story> reel    the film shaped for a platform (youtube, shorts, reel, instagram) + caption
-    python3 -m storyforge model <story>          export the set and its motion as a 3D file for the studio's immersive 3D mode
     python3 -m storyforge avatar <id>            build a photo/video/camera character in the background and render pictures of it
     python3 -m storyforge pack <story>           bundle a story into one file to send to someone (unpack <file> adds it)
     python3 -m storyforge post <story> youtube   upload to YouTube, private by default (after youtube-login; untested)
@@ -119,19 +118,12 @@ def cmd_setup(a):
     print("\nReady. Start the studio with:  uv run storyforge studio" if ok and found else "\nSome parts are missing; see above.")
 
 
-def new_book(d, title):
-    """A story book: one interactive page, started from the template page."""
-    shutil.copytree(os.path.join(REPO, "storyforge", "template_book"), os.path.join(d, "page"))
-    json.dump({"title": title, "kind": "book"}, open(os.path.join(d, "story.json"), "w"), indent=2)
-
-
 def cmd_new(a):
+    from . import storyfiles
     d = os.path.join(REPO, "stories", a.name)
-    if os.path.exists(d): sys.exit(f"{d} already exists")
-    if a.book:
-        new_book(d, a.name.replace("_", " ").title()); print("created", d, "- a story book: edit page/index.html (start with STORY at the top of its script)"); return
-    shutil.copytree(os.path.join(REPO, "storyforge", "template"), d)
-    print("created", d, "- edit story.json (the words) and scene.py (the pictures)")
+    try: storyfiles.new_story(d, "book" if a.book else "film")
+    except ValueError: sys.exit(f"{d} already exists")
+    print("created", d, "- a story book: edit page/index.html (start with STORY at the top of its script)" if a.book else "- edit story.json (the words) and scene.py (the pictures)")
 
 
 def cmd_look(a):
@@ -226,12 +218,6 @@ def cmd_draft(a):
     print(f"draft video: {video}")
 
 
-def cmd_model(a):
-    d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
-    if not os.path.exists(blend): cmd_build(a)
-    run_blender([blend, "--python", RUN, "--", "model", d], out(d, "model.log"))
-
-
 def cmd_avatar(a):
     """Build a webcam-captured avatar in Blender (in the background) and render pictures of it."""
     d = os.path.join(REPO, "avatars", a.id)
@@ -251,29 +237,31 @@ def cmd_previs(a):
 def cmd_pack(a):
     """Bundle a story into one file you can send to someone else who has story-forge."""
     import zipfile
+    from . import storyfiles
     d = story_dir(a.story); name = name_of(d); path = os.path.join(REPO, "stories", name + ".storyforge.zip")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in ("story.json", "scene.py"): z.write(os.path.join(d, f), f"{name}/{f}")
+        for src, rel in storyfiles.pack_names(d):
+            if storyfiles.pack_ok(rel): z.write(src, f"{name}/{rel}")
         video = out(d, name + ".mp4")
         if a.video and os.path.exists(video): z.write(video, f"{name}/{name}.mp4")
     print(f"packed: {path} ({os.path.getsize(path) / 1e6:.1f} MB)\nThe other person runs: storyforge unpack <that file>")
 
 
 def cmd_unpack(a):
-    """Add a story someone sent you. A story contains a scene script (code), so only unpack files from people you trust."""
+    """Add a story someone sent you. A story contains code (a scene script or a web page), so only unpack files from people you trust."""
     import zipfile
+    from . import storyfiles
     with zipfile.ZipFile(a.file) as z:
-        names = z.namelist(); roots = {n.split("/")[0] for n in names}
-        if len(roots) != 1 or any(n.startswith("/") or ".." in n.split("/") or n.count("/") != 1 for n in names):
-            sys.exit("This does not look like a story-forge pack.")
-        name = roots.pop(); dest = os.path.join(REPO, "stories", name)
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) or not {f"{name}/story.json", f"{name}/scene.py"} <= set(names): sys.exit("This does not look like a story-forge pack.")
+        names = [n for n in z.namelist() if not n.endswith("/")]; roots = {n.split("/")[0] for n in names}
+        if len(roots) != 1: sys.exit("This does not look like a story-forge pack.")
+        name = roots.pop(); dest = os.path.join(REPO, "stories", name); rels = [n[len(name) + 1:] for n in names]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) or "story.json" not in rels or not ("scene.py" in rels or "page/index.html" in rels) \
+                or any(not (storyfiles.pack_ok(r) or r == name + ".mp4") for r in rels): sys.exit("This does not look like a story-forge pack.")
         if os.path.exists(dest): sys.exit(f"You already have a story called {name}. Rename or remove it first.")
-        os.makedirs(os.path.join(dest, "build"))
-        for n in names:
-            base = os.path.basename(n); target = os.path.join(dest, base) if base in ("story.json", "scene.py") else os.path.join(dest, "build", base)
-            if base in ("story.json", "scene.py") or base == name + ".mp4": open(target, "wb").write(z.read(n))
-    print(f"added story '{name}'. Its scene.py is code that runs inside Blender; read it if you are not sure about the sender.")
+        for n, r in zip(names, rels):
+            target = os.path.join(dest, "build", r) if r == name + ".mp4" else os.path.join(dest, *r.split("/"))
+            os.makedirs(os.path.dirname(target), exist_ok=True); open(target, "wb").write(z.read(n))
+    print(f"added story '{name}'. It holds code (scene.py runs inside Blender; a story book's page runs in your browser); read it if you are not sure about the sender.")
 
 
 def cmd_youtube_login(a):
@@ -340,7 +328,7 @@ def main():
     p = sub.add_parser("new"); p.add_argument("name"); p.add_argument("--book", action="store_true", help="a story book (an interactive page) instead of a film"); p.set_defaults(fn=cmd_new)
     p = sub.add_parser("look"); p.add_argument("story"); p.add_argument("--press", help="CSS selectors to click in order, separated by commas"); p.add_argument("--wait", type=float, default=4.0, help="seconds to wait before the picture")
     p.add_argument("--out", help="picture file name inside build/ (default look.png)"); p.set_defaults(fn=cmd_look)
-    for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("previs", cmd_previs), ("model", cmd_model), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
+    for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("previs", cmd_previs), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
         p = sub.add_parser(name); p.add_argument("story"); p.set_defaults(fn=fn)
     p = sub.add_parser("stills"); p.add_argument("story"); p.add_argument("frames", help="comma-separated frame numbers")
     p.add_argument("--shape", choices=["wide", "vertical", "square"]); p.set_defaults(fn=cmd_stills)

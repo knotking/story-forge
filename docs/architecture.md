@@ -8,8 +8,9 @@ story-forge is deliberately small: one web page, one Python server built on the 
 
 | Layer | File | What it does |
 |---|---|---|
-| Browser page | `storyforge/studio.html` | The whole interface: home screen, story board, chat, immersive 3D, people builder, sound recorder. Plain JavaScript and CSS |
-| Studio server | `storyforge/studio.py` | Serves the page and a small web API on `127.0.0.1:8765`; runs one job at a time; keeps the queue, history and library |
+| Browser page | `storyforge/studio.html` | The whole interface: home screen, story board, chat, story books, versions, people builder, sound recorder. Plain JavaScript and CSS |
+| Studio server | `storyforge/studio.py` | Serves the page and a small web API on `127.0.0.1:8765`, and story book pages on the next port; runs one job at a time; keeps the queue, versions and library |
+| Story files | `storyforge/storyfiles.py` | The one place that says what a story is made of on disk. Undo, versions, pack/unpack and new stories all go through it |
 | Chat agent | `storyforge/agents.py` | Starts Claude Code for each request and turns its event stream into progress lines, a reply and usage numbers. Codex and Gemini adapters exist but are switched off |
 | Voices | `storyforge/tts.py` | Piper, Flite and ElevenLabs behind one `say()` function |
 | Music and effects | `storyforge/music.py` | A synthesizer in pure Python that writes WAV files |
@@ -43,7 +44,6 @@ stories/<name>/
 5. **Character pictures.** Blender renders front and back portraits of the cast.
 6. **Scene.** Blender runs `scene.py` against the timings and saves `build/<name>.blend`.
 7. **Preview frames, draft video.** Blender renders a handful of stills and a low-resolution MP4 with sound.
-8. **Immersive 3D.** Blender exports the animated scene as a glTF file plus a small JSON with the camera path and each character's track.
 
 The final video is a separate job: voices, scene, then a full-quality render.
 
@@ -58,8 +58,6 @@ Each job is a list of stages. The server knows roughly how long each takes (defa
 | Home and story board | The page asks the server for the list of stories, then for one story's data, and redraws |
 | Chat formatting | Replies are Markdown; the page escapes them first and then formats headings, lists, code, tables and links |
 | Attachments | Pictures are resized on a canvas; a video is stepped through and up to six frames are kept; sounds are converted to WAV with Web Audio; then they are uploaded to `attachments/` |
-| Immersive 3D | `<model-viewer>` shows the glTF file, paused and driven by the page's own clock. Sound is mixed in the browser with Web Audio from the same voice, music and effect files the film uses |
-| Moving characters | The page finds where the pointer's ray meets the ground, saves an offset under `"placements"` in `story.json`, and asks for a rebuild |
 | People builder | MediaPipe finds face and body points in a photo, video or camera picture, in the browser. The page sends a face crop and body proportions to the server; Blender builds the person |
 
 ## Shared across stories

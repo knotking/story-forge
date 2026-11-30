@@ -146,45 +146,6 @@ def render_cast(story_dir):
         for o in new: bpy.data.objects.remove(o, do_unlink=True)
 
 
-def export_model(story_dir, frame=None):
-    """The set and characters as one 3D file (build/<story>.glb) for the studio's 3D view."""
-    p = paths(story_dir); scene = bpy.data.scenes[p["name"]]; scene.frame_set(frame or max(1, scene.frame_end // 2))
-    from storyforge.bl import kit
-    kit.use(scene); floor_mat = None
-    for o in list(scene.collection.all_objects):
-        if o.name.startswith("Sub_"): o.hide_viewport = True
-        elif o.type == 'MESH' and max(o.dimensions) > 25:      # endless ground, star domes: they would dwarf the set in the viewer
-            if abs(o.location.z) < 1 and o.dimensions.z < 1 and floor_mat is None and o.data.materials: floor_mat = o.data.materials[0]
-            o.hide_viewport = True
-    if floor_mat: kit.box("Viewer_Floor", (-11, 11), (-8, 9), (-0.12, -0.01), floor_mat)
-    path = os.path.join(p["build"], p["name"] + ".glb"); opts = dict(filepath=path, export_format='GLB', export_apply=True, export_cameras=False,
-                                                                     export_lights=False, use_visible=True, export_yup=True)
-    try:        # the whole film's motion as one animation, so the studio's immersive mode can play the story in 3D
-        bpy.ops.export_scene.gltf(**opts, export_animations=True, export_animation_mode='SCENE', export_force_sampling=True, export_frame_step=2,
-                                  export_anim_scene_split_object=False, export_bake_animation=True)
-    except Exception as e:
-        print("[storyforge] the motion could not be exported, so the 3D view will be a still:", e)
-        bpy.ops.export_scene.gltf(**opts, export_animations=False)
-    # the film's own camera, sampled, so the immersive mode can follow the shots (positions in the 3D file's axes: x, up, -y)
-    try: cfg_cast = json.load(open(os.path.join(story_dir, "story.json"))).get("cast", {})
-    except Exception: cfg_cast = {}
-    fps = scene.render.fps; step = 3; cams = []; markers = sorted(scene.timeline_markers, key=lambda m: m.frame)
-    for f in range(scene.frame_start, scene.frame_end + 1, step):
-        scene.frame_set(f); cam = next((m.camera for m in reversed(markers) if m.frame <= f and m.camera), None) or scene.camera
-        if cam is None: break
-        m = cam.matrix_world; pos = m.translation; fwd = (m.to_quaternion() @ __import__("mathutils").Vector((0, 0, -1)))
-        vfov = 2 * __import__("math").atan(cam.data.sensor_width / 2 / cam.data.lens * scene.render.resolution_y / scene.render.resolution_x)
-        cams.append([round(v, 3) for v in (pos.x, pos.z, -pos.y, fwd.x, fwd.z, -fwd.y, __import__("math").degrees(vfov))])
-    who = {o["sf_cast"]: o for o in scene.collection.all_objects if "sf_cast" in o.keys()}; tracks = {k: [] for k in who}
-    for f in range(scene.frame_start, scene.frame_end + 1, step):      # where each character stands, so the studio can label and move them
-        scene.frame_set(f)
-        for k, o in who.items():
-            w = o.matrix_world.translation; tracks[k].append([round(w.x, 3), round(w.z, 3), round(-w.y, 3)])
-    names = {k: (cfg_cast.get(k, {}).get("name") or k.title()) for k in who}
-    json.dump({"fps": fps, "step": step, "start": scene.frame_start, "frames": cams, "actors": {k: {"name": names[k], "frames": v} for k, v in tracks.items()}}, open(os.path.join(p["build"], p["name"] + "_camera.json"), "w"))
-    print("[storyforge] model", path, f"{os.path.getsize(path) / 1e6:.1f} MB")
-
-
 def build_avatar(avatar_id):
     """Build a captured avatar on a plain stage in the background and render two pictures of it:
     avatars/<id>/preview_head.png and preview_body.png."""
@@ -311,8 +272,6 @@ if __name__ == "__main__":
         bpy.ops.wm.save_as_mainfile(filepath=paths(argv[1])["blend"])
     elif argv and argv[0] == "cast":
         render_cast(argv[1])
-    elif argv and argv[0] == "model":
-        export_model(argv[1], int(argv[2]) if len(argv) > 2 else None)
     elif argv and argv[0] == "avatar":
         build_avatar(argv[1])
     elif argv and argv[0] == "previs":

@@ -31,14 +31,6 @@
   #flow .bar.err > i { background:var(--bad); }
   #flow .steps { display:flex; gap:6px; flex-wrap:wrap; font-size:12px; } #flow .step { padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); }
   #flow .step.done { color:var(--ok); } #flow .step.run { background:var(--warn); color:#fff; } #flow .step.fail { background:var(--bad); color:#fff; }
-  #imm { position:fixed; inset:0; z-index:60; background:#0b0d12; color:#fff; } #immStage { position:absolute; inset:0; }
-  #imm .bar { position:absolute; left:0; right:0; display:flex; gap:8px; align-items:center; padding:10px 14px; background:linear-gradient(rgba(0,0,0,.55),transparent); } #imm .bar.top { top:0; }
-  #imm .bar.bottom { bottom:0; background:linear-gradient(transparent,rgba(0,0,0,.65)); } #imm .bar b { flex:1; font-size:15px; } #imm button { background:rgba(20,24,34,.8); color:#fff; border:1px solid rgba(255,255,255,.25); }
-  #immSeek { flex:1; } #immSub { position:absolute; left:50%; transform:translateX(-50%); bottom:64px; max-width:70%; text-align:center; font-size:20px; padding:6px 14px; border-radius:8px; background:rgba(0,0,0,.6); }
-  #immNote { position:absolute; left:14px; top:52px; font-size:13px; opacity:.85; text-shadow:0 1px 3px #000; }
-  #immSound { position:absolute; left:14px; top:72px; font-size:12px; opacity:.8; text-shadow:0 1px 3px #000; }
-  #imm .immTag { background:#ffd24a; color:#222; border:2px solid #fff; border-radius:99px; padding:4px 11px; font-size:13px; font-weight:600; cursor:grab; touch-action:none; box-shadow:0 2px 8px rgba(0,0,0,.5); }
-  #immFilm { position:absolute; right:14px; bottom:64px; width:min(26vw,380px); border-radius:8px; border:1px solid rgba(255,255,255,.3); background:#000; } #immFilm.small { width:1px; height:1px; opacity:0; pointer-events:none; }
   .pill { font-size:12px; padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); flex:none; }
   .pill.run { background:var(--warn); color:#fff; } .pill.err { background:var(--bad); color:#fff; } .pill.ok { background:var(--ok); color:#fff; }
   /* right: chat */
@@ -72,10 +64,10 @@
   /* centre: the film */
   main { order:2; padding:14px; display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto; }
   #stage { background:#000; border-radius:10px; aspect-ratio:16/9; max-height:58vh; display:grid; place-items:center; overflow:hidden; flex:none; align-self:center; width:100%; max-width:calc(58vh*16/9); }
-  #stage img, #stage video, #stage model-viewer { width:100%; height:100%; object-fit:contain; } #stage iframe { width:100%; height:100%; border:0; display:block; background:#000; }
+  #stage img, #stage video { width:100%; height:100%; object-fit:contain; } #stage iframe { width:100%; height:100%; border:0; display:block; background:#000; }
   #stage.live { position:relative; aspect-ratio:auto; max-height:none; max-width:none; flex:1; min-height:0; align-self:stretch; }
   body.bookstory { grid-template-columns:minmax(0,1fr) var(--wr, minmax(300px,390px)); } body.bookstory section, body.bookstory #strip, body.bookstory #strip + div, body.bookstory #chips,
-  body.bookstory #bPlay, body.bookstory #bPreview, body.bookstory #bShareTop, body.bookstory #bRender, body.bookstory #b3d, body.bookstory #bCompare { display:none; } #liveFull { position:absolute; right:8px; bottom:8px; z-index:2; opacity:.85; font-size:12px; padding:4px 10px; }
+  body.bookstory #bPlay, body.bookstory #bPreview, body.bookstory #bShareTop, body.bookstory #bRender, body.bookstory #bCompare { display:none; } #liveFull { position:absolute; right:8px; bottom:8px; z-index:2; opacity:.85; font-size:12px; padding:4px 10px; }
   .scard .pic .kind { position:absolute; right:8px; top:8px; background:#000b; color:#fff; padding:2px 8px; border-radius:999px; font-size:11px; } #stage .empty { color:#aab; padding:24px; text-align:center; }
   #stage .compare { display:grid; grid-template-columns:1fr 1fr; gap:2px; width:100%; height:100%; } #stage .compare figure { margin:0; position:relative; min-width:0; }
   #stage .compare figcaption { position:absolute; left:8px; top:8px; background:#000a; color:#fff; padding:2px 8px; border-radius:4px; font-size:12px; }
@@ -91,7 +83,7 @@
   /* left: menu and controls */
   section { order:1; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
   .tabs { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line); flex:none; } 
-  #home { position:fixed; top:52px; left:0; right:0; bottom:0; z-index:40; background:var(--bg); overflow:auto; padding:22px clamp(16px,4vw,56px) 40px; } body:not(.home) #home { display:none; } body.home .instoryonly { display:none; } #bNewTop, body.home #b3d, body.home #bCompare { display:none; }
+  #home { position:fixed; top:52px; left:0; right:0; bottom:0; z-index:40; background:var(--bg); overflow:auto; padding:22px clamp(16px,4vw,56px) 40px; } body:not(.home) #home { display:none; } body.home .instoryonly { display:none; } #bNewTop, body.home #bCompare { display:none; }
   .hometabs { display:flex; gap:6px; margin-bottom:18px; } .hometabs button { border-radius:999px; padding:6px 18px; } .hometabs button.on { background:var(--accent); color:var(--on); border-color:var(--accent); }
   .mgcard { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:14px 16px; margin-bottom:14px; max-width:980px; } #mgList h3 { margin:22px 0 10px; font-size:16px; }
   .meter { height:14px; border-radius:7px; background:var(--field); overflow:hidden; display:flex; margin:10px 0 6px; } .meter i { display:block; height:100%; } .meter .u { background:var(--dim); } .meter .m { background:var(--accent); }
@@ -145,7 +137,7 @@
   .swatchrow { display:flex; gap:8px; flex-wrap:wrap; } .swatchrow button { display:flex; align-items:center; gap:6px; } .dot { width:14px; height:14px; border-radius:50%; display:inline-block; border:1px solid #0003; }
   #code { flex:1; min-height:320px; font:12px/1.45 ui-monospace,Menlo,monospace; white-space:pre; tab-size:4; }
   .grip { position:absolute; top:0; bottom:0; width:7px; cursor:col-resize; z-index:6; touch-action:none; } .grip:hover, .grip.on, .grip:focus-visible { background:var(--accent); opacity:.55; outline:none; }
-  section, #chatcol { position:relative; } #gripL { right:0; } #gripR { left:0; } body.sizing { user-select:none; cursor:col-resize; } body.sizing video, body.sizing model-viewer, body.sizing iframe { pointer-events:none; }
+  section, #chatcol { position:relative; } #gripL { right:0; } #gripR { left:0; } body.sizing { user-select:none; cursor:col-resize; } body.sizing video, body.sizing iframe { pointer-events:none; }
   @media (max-width:1100px) { #gripL { display:none; } body { grid-template-columns:minmax(0,1fr) var(--wr, minmax(260px,320px)); } section { order:4; grid-column:1/-1; border-right:0; border-top:1px solid var(--line); } }
 </style>
 </head>
@@ -158,7 +150,6 @@
   <button id="bNewTop" title="Add a new story">＋ Add story</button>
   <button id="bUndoTop" class="instoryonly" disabled title="Undo the last change made in chat">↶ Undo</button>
   <button id="bVer" class="instoryonly" aria-haspopup="true" aria-expanded="false" aria-controls="verMenu" title="Save this story as a version you can come back to, or go back to an earlier one">🕘 Versions</button>
-  <button id="b3d" hidden title="Step inside the set and watch the story play in 3D, with its sound">Immersive 3D</button>
   <button id="bCompare" hidden title="Frames from before and after the last change, side by side">Before / after</button>
   <button class="instoryonly" id="bPlay" title="Play the preview video">▶ Play</button>
   <button class="instoryonly" id="bPreview" title="Rebuild voices, music, the scene, preview frames and the draft video">⟳ Rebuild preview</button>
@@ -192,13 +183,6 @@
   </div>
 </div>
 
-<div id="imm" hidden role="dialog" aria-label="Immersive 3D">
-  <div id="immStage"></div>
-  <div class="bar top"><b id="immTitle"></b><button id="immFollow" title="Watch through the film's own camera, shot by shot, or look around freely">🎥 Film camera: off</button><button id="immMove" title="Drag characters to a new spot in the set">✥ Move characters</button><button id="immInset">Hide the film</button><button id="immFull">Full screen</button><button id="immClose" aria-label="Close immersive 3D">✕ Close</button></div>
-  <div id="immNote"></div><div id="immSound"></div><div id="immSub" hidden></div>
-  <video id="immFilm" playsinline preload="auto" title="The film as it was shot"></video>
-  <div class="bar bottom"><button id="immPlay">▶ Play</button><input type="range" id="immSeek" min="0" max="1000" value="0" aria-label="Position in the story"><span id="immTime">0:00</span></div>
-</div>
 <div id="home">
   <div class="hometabs" role="tablist"><button id="hStories" class="on" role="tab">Stories</button><button id="hLibrary" role="tab" title="Characters, music and skills you can reuse in any story">Library</button><button id="hModels" role="tab" title="Open AI models that run on this computer's graphics card">Models</button></div>
   <div id="homeModels" hidden>
@@ -355,7 +339,7 @@
 const $ = id => document.getElementById(id), api = async (u, body) => {
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return r.json(); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0, comparing = false, focus = '', lastWorking = '', view3d = false;
+let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0, comparing = false, focus = '', lastWorking = '';
 let AV = [], ALLCHAT = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], eleven_voices:[], eleven:{}, kinds:{}, platforms:{}, shapes:{}, agents:[]};
 const COLORS = ['--v0','--v1','--v2','--v3','--v4'];
 const color = v => `var(${COLORS[Object.keys(S.cfg.voices||{}).indexOf(v) % COLORS.length] || '--v0'})`;
@@ -451,7 +435,7 @@ function drawHome() { const cards = META.cards || [];
       <span class="txt"><b>${esc(c.title)}</b><small>${c.page ? 'Story book · play it as it is' : `${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}`}</small>${busy ? '' : '<span class="del" role="button" tabindex="0" title="Delete this story. It goes to Recently deleted and can be brought back.">Delete</span>'}</span></button>`; }).join('')
     || '<p class="hint">No stories yet. Press ＋ Add story to make your first one.</p>';
   $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = async e => { const del = e.target.closest('.del');
-    if (del) { if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Press again to delete'; setTimeout(() => { if (del.isConnected) { del.classList.remove('sure'); del.textContent = 'Delete'; } }, 4000); return; } return deleteStory(b.dataset.n); }
+    if (del) { if (sure(del, 'Press again to delete')) deleteStory(b.dataset.n); return; }
     await enter(b.dataset.n); });
   const T = META.trash || []; $('homeTrash').hidden = !T.length || HOMETAB !== 'stories';
   $('trashList').innerHTML = T.map(t => `<div class="librow"><b>${esc(t.title)}</b><small>deleted ${new Date(t.when * 1000).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}</small><button data-id="${esc(t.id)}">Restore</button></div>`).join('');
@@ -490,7 +474,7 @@ $('addForm').onsubmit = async e => { e.preventDefault(); const idea = $('nsIdea'
 if (sessionStorage.getItem('sf-view') !== 'story' || !cur) document.body.classList.add('home');
 $('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
 async function open(n, keep) {
-  cur = n; localStorage.setItem('sf-story', n); if (!keep) { picked = null; view3d = false; }
+  cur = n; localStorage.setItem('sf-story', n); if (!keep) picked = null;
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
   ALLCHAT = (await api('/api/chat')).messages || [];
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
@@ -630,15 +614,14 @@ $('bMic').onclick = () => {
 function drawStage() {
   const base = `/file/${cur}/`;
   $('strip').innerHTML = S.stills.map(f => `<img src="${base}stills/${f}?t=${Date.now()}" data-f="${f}" alt="frame ${parseInt(f.slice(6))}" class="${f===picked?'on':''}">`).join('');
-  document.querySelectorAll('#strip img').forEach(i => i.onclick = () => { picked = i.dataset.f; view3d = false; const fr = parseInt(picked.slice(6));
+  document.querySelectorAll('#strip img').forEach(i => i.onclick = () => { picked = i.dataset.f; const fr = parseInt(picked.slice(6));
     setFocus(`the frame at ${((fr - 1) / S.fps).toFixed(1)} seconds (frame ${fr})`); drawStage(); });
   const before = picked && (S.stills_before || [])[S.stills.indexOf(picked)];
-  $('bCompare').hidden = !(S.stills_before || []).length; $('b3d').hidden = !S.model; $('b3d').classList.toggle('on-toggle', view3d);
+  $('bCompare').hidden = !(S.stills_before || []).length;
   const live = !!S.book; document.body.classList.toggle('bookstory', live); $('stage').classList.toggle('live', live);
   if (live) { const src = `http://${location.hostname}:${S.page_port}/${S.page}?t=${S.page_mtime}`, f = $('stage').querySelector('iframe');
     if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="The story book" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>`;
       $('liveFull').onclick = () => { const x = $('stage').querySelector('iframe'); if (x && x.requestFullscreen) x.requestFullscreen(); }; } }
-  else if (view3d && S.model) { if (!$('stage').querySelector('model-viewer')) $('stage').innerHTML = `<model-viewer src="${base}${S.model}?t=${S.model_mtime}" camera-controls autoplay shadow-intensity="0.6" exposure="0.9" style="background:#8fb4e8"></model-viewer>`; }
   else if (picked && S.stills.includes(picked) && comparing && before) $('stage').innerHTML = `<div class="compare">
       <figure><img src="${base}stills_before/${before}?t=${Date.now()}" alt="before the last change"><figcaption>Before</figcaption></figure>
       <figure><img src="${base}stills/${picked}?t=${Date.now()}" alt="after the last change"><figcaption>After</figcaption></figure></div>`;
@@ -669,8 +652,8 @@ const doUndo = async () => { const r = await api(`/api/story/${cur}/undo`, {}); 
 $('bNewTop').onclick = () => { goHome(); addForm(true); };
 $('bShareTop').onclick = () => showTab('share');
 $('bUndoTop').onclick = doUndo;
-$('bCompare').onclick = () => { comparing = !comparing; view3d = false; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };
-$('bPlay').onclick = () => { picked = null; view3d = false; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
+$('bCompare').onclick = () => { comparing = !comparing; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };
+$('bPlay').onclick = () => { picked = null; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
 const run = async cmd => { const r = await api(`/api/story/${cur}/run`, {cmd}); if (!r.ok) { $('log').textContent = r.error || 'Another job is still running.'; $('det').open = true; } poll(); };
 $('bPreview').onclick = () => run('preview'); $('bRender').onclick = () => run('render');
 async function save(what, body, okMsg) {
@@ -975,7 +958,7 @@ $('bPrevis').onclick = () => run('previs');
 function drawPrevis() { const pv = S.previs, base = `/file/${cur}/previs/`;
   $('previsList').innerHTML = !pv ? '' : `<div class="row"><a href="#" data-clip="${pv.film}">▶ Whole film</a><a href="${base}prompts.md" target="_blank" rel="noopener">Prompt sheet</a><a href="${base}shots.json" target="_blank" rel="noopener">shots.json</a></div>`
     + pv.shots.map(s => `<div class="card"><b>Shot ${s.shot}</b> · ${s.seconds}s · ${s.lens_mm} mm · ${esc(s.camera_move)}<br><span class="row"><a href="#" data-clip="${s.clip}">▶ Watch</a><a href="${base}${s.clip}" download>Clip</a><a href="${base}${s.start_frame_image}" download>Start frame</a></span></div>`).join('');
-  $('previsList').querySelectorAll('[data-clip]').forEach(a => a.onclick = e => { e.preventDefault(); picked = null; view3d = false;
+  $('previsList').querySelectorAll('[data-clip]').forEach(a => a.onclick = e => { e.preventDefault(); picked = null;
     $('stage').innerHTML = `<video controls autoplay src="${base}${a.dataset.clip}?t=${Date.now()}"></video>`; }); }
 $('bSavePub').onclick = () => { S.cfg.publish = {title:$('pubTitle').value.trim(), description:$('pubDesc').value.trim(), tags:$('pubTags').value.split(',').map(t => t.trim()).filter(Boolean)};
   save('config', {cfg:S.cfg}, 'Caption details saved.'); };
@@ -998,88 +981,6 @@ function storyTabs() { document.querySelectorAll('.tabs.instory button').forEach
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
-/* ---- immersive 3D: the story plays inside the set with its own sound; characters can be dragged to a new spot */
-let imm = null;
-function sndStop() { if (!imm) return; for (const s of imm.live) { try { s.stop(); } catch (e) {} } imm.live = []; }
-function sndStart(t) { sndStop(); const c = imm.ctx; if (c.state === 'suspended') c.resume(); const now = c.currentTime + 0.06;
-  for (const k of imm.clips) { if (k.at + k.buf.duration <= t) continue; const s = c.createBufferSource(), g = c.createGain(); s.buffer = k.buf; g.gain.value = k.volume;
-    s.connect(g); g.connect(imm.out); s.start(now + Math.max(0, k.at - t), Math.max(0, t - k.at)); imm.live.push(s); }
-  imm.t0 = now - t; imm.playing = true; }
-function immPause() { if (!imm) return; sndStop(); imm.playing = false; }
-function immSeekTo(t) { if (!imm) return; imm.t = Math.max(0, Math.min(S.end || 1, t)); if (imm.playing) sndStart(imm.t); }
-function closeImm() { if (!imm) return; cancelAnimationFrame(imm.raf); sndStop(); imm.ctx.close(); imm.v.pause(); if (document.fullscreenElement) document.exitFullscreen(); $('imm').hidden = true; $('immStage').innerHTML = ''; imm.v.removeAttribute('src'); imm.v.load(); imm = null; }
-async function immLoadSound() { const me = imm, list = S.audio || []; let n = 0; me.clips = [];
-  await Promise.all(list.map(async a => { try { const buf = await me.ctx.decodeAudioData(await (await fetch(a.url + '?t=' + (S.model_mtime || 0))).arrayBuffer()); me.clips.push({...a, buf, line:(S.timeline || [])[list.indexOf(a)] || null}); } catch (e) {}
-    if (imm === me) $('immSound').textContent = `Loading sound… ${++n} of ${list.length}`; }));
-  if (imm !== me) return; me.clips.sort((a, b) => a.at - b.at);
-  $('immSound').textContent = !list.length ? 'No sound yet: press Rebuild preview to make the voices.' : me.clips.length < list.length ? `🔊 Sound on (${list.length - me.clips.length} sounds could not be loaded)` : `🔊 Voices, music and effects: ${me.clips.length} sounds`;
-  me.v.muted = me.clips.length > 0;                  // with no separate sounds to mix, the film in the corner supplies the sound
-  if (!me.clips.length && !me.v.hidden) $('immSound').textContent = '🔊 Sound from the preview film';
-  if (me.playing) sndStart(me.t); }
-async function immLoadSet() { const me = imm, base = `/file/${cur}/`; me.mtime = S.model_mtime; me.moving = false; me.mv.src = `${base}${S.model}?t=${S.model_mtime}`;
-  try { me.cams = await fetch(`${base}${cur}_camera.json?t=${S.model_mtime}`).then(r => r.ok ? r.json() : null); } catch (e) { me.cams = null; }
-  if (imm !== me) return; $('immFollow').disabled = !(me.cams && me.cams.frames.length); $('immMove').disabled = !(me.cams && me.cams.actors && Object.keys(me.cams.actors).length);
-  me.mv.querySelectorAll('.immTag').forEach(x => x.remove());
-  for (const [id, a] of Object.entries((me.cams && me.cams.actors) || {})) { const b = document.createElement('button'); b.className = 'immTag'; b.slot = 'hotspot-' + id; b.dataset.id = id; b.dataset.position = '0m 0m 0m'; b.textContent = '✥ ' + a.name;
-    b.title = `Drag ${a.name} to a new spot`; b.hidden = !me.move; b.onpointerdown = e => dragStart(e, id); me.mv.appendChild(b); }
-}
-async function openImm() { if (!S || !S.model) return;
-  if (!customElements.get('model-viewer')) { const sc = document.createElement('script'); sc.type = 'module'; sc.src = 'https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js'; document.head.appendChild(sc); }
-  const base = `/file/${cur}/`, v = $('immFilm'), film = S.draft || S.video; $('imm').hidden = false; $('immTitle').textContent = S.cfg.title || cur;
-  $('immStage').innerHTML = `<model-viewer camera-controls shadow-intensity="0.7" exposure="0.95" interpolation-decay="60"
-    min-camera-orbit="auto 0deg 0.05m" max-camera-orbit="auto 180deg 500m" min-field-of-view="2deg" max-field-of-view="120deg" camera-orbit="35deg 72deg 14m" camera-target="0m 1m 0m" style="width:100%;height:100%;background:linear-gradient(#8fb4e8,#dfe9f7)"></model-viewer>`;
-  const mv = $('immStage').firstElementChild, ctx = new (window.AudioContext || window.webkitAudioContext)(), out = ctx.createDynamicsCompressor(), master = ctx.createGain(); master.gain.value = 0.7; out.connect(master); master.connect(ctx.destination);
-  imm = {mv, v, ctx, out, clips:[], live:[], follow:false, move:false, drag:null, cams:null, t:0, t0:0, playing:false, raf:0, moving:false, mtime:0};
-  v.muted = true; if (film) { const final = S.video && S.video_mtime >= S.draft_mtime; v.src = `${base}${cur}${final ? '' : '_draft'}.mp4?t=${final ? S.video_mtime : S.draft_mtime}`; v.hidden = false; } else v.hidden = true;
-  $('immNote').textContent = 'Loading the set…'; setFollow(false); setMove(false); immLoadSound(); await immLoadSet();
-  mv.addEventListener('load', () => { if (!imm || imm.mv !== mv) return; const names = mv.availableAnimations || []; imm.moving = names.length > 0;
-    if (imm.moving) { mv.animationName = names[0]; mv.pause(); } immHint(); });
-  const tick = () => { if (!imm) return; const end = S.end || 1;
-    if (imm.playing) { imm.t = Math.max(0, imm.ctx.currentTime - imm.t0); if (imm.t >= end) { imm.t = end; immPause(); } }
-    if (S.model_mtime && imm.mtime && S.model_mtime !== imm.mtime && !imm.drag) { immLoadSet(); immLoadSound(); }      // the set was rebuilt: show the new one
-    if (!v.hidden && v.readyState) { if (Math.abs(v.currentTime - imm.t) > 0.3) v.currentTime = imm.t; if (imm.playing && v.paused) v.play().catch(() => {}); if (!imm.playing && !v.paused) v.pause(); }
-    if (imm.moving) { try { mv.currentTime = Math.min(imm.t, Math.max(0, (mv.duration || end) - 0.05)); } catch (e) {} }
-    const c = imm.cams, fx = c ? Math.max(0, imm.t * c.fps / c.step) : 0;
-    if (imm.follow && c && c.frames.length) { const x = Math.min(c.frames.length - 1, fx), i = Math.floor(x), a = c.frames[i], b = c.frames[Math.min(c.frames.length - 1, i + 1)];
-      const cut = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1.2, k = cut ? 0 : x - i, p = a.map((q, n) => q + (b[n] - q) * k), d = 4;
-      const n = Math.hypot(p[3], p[4], p[5]) || 1, dx = p[3] / n, dy = p[4] / n, dz = p[5] / n;
-      mv.cameraTarget = `${p[0] + dx * d}m ${p[1] + dy * d}m ${p[2] + dz * d}m`; mv.cameraOrbit = `${Math.atan2(-dx, -dz)}rad ${Math.acos(Math.max(-1, Math.min(1, -dy)))}rad ${d}m`;
-      mv.fieldOfView = `${p[6]}deg`; if (mv.jumpCameraToGoal) mv.jumpCameraToGoal(); }
-    if (imm.move && c && c.actors) for (const [id, a] of Object.entries(c.actors)) { if (imm.drag && imm.drag.id === id) continue; const p = actorAt(a, fx); if (p) mv.updateHotspot({name:'hotspot-' + id, position:`${p[0]}m ${p[1] + 1.45}m ${p[2]}m`}); }
-    const line = (S.timeline || []).find(l => imm.t >= l.start && imm.t <= l.start + l.seconds + 0.3); $('immSub').textContent = line ? line.text : ''; $('immSub').hidden = !line;
-    if (document.activeElement !== $('immSeek')) $('immSeek').value = Math.round(1000 * imm.t / end);
-    const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; $('immTime').textContent = `${mmss(imm.t)} / ${mmss(end)}`; $('immPlay').textContent = imm.playing ? '❚❚ Pause' : '▶ Play';
-    imm.raf = requestAnimationFrame(tick); }; tick(); }
-const actorAt = (a, fx) => a.frames.length ? a.frames[Math.min(a.frames.length - 1, Math.round(fx))] : null;
-function immHint(text) { if (!imm) return; $('immNote').textContent = text || (!imm.moving ? 'This 3D file has no motion yet. Press Rebuild preview to make one that moves.' : imm.move ? 'Drag a name tag to move that character. Their whole path moves with them.'
-  : imm.follow ? 'Watching through the film\'s camera. Turn it off to look around yourself.' : 'Drag to look around, scroll to move closer. Press Play.'); }
-function setFollow(on) { if (!imm) return; imm.follow = on && !!imm.cams; if (imm.follow) imm.move = false; immButtons(); }
-function setMove(on) { if (!imm) return; imm.move = on && !!(imm.cams && imm.cams.actors); if (imm.move) { imm.follow = false; immPause(); } immButtons(); }
-function immButtons() { $('immFollow').textContent = imm.follow ? '🎥 Film camera: on' : '🎥 Film camera: off'; $('immFollow').classList.toggle('on-toggle', imm.follow);
-  $('immMove').textContent = imm.move ? '✥ Move characters: on' : '✥ Move characters'; $('immMove').classList.toggle('on-toggle', imm.move); imm.mv.querySelectorAll('.immTag').forEach(b => b.hidden = !(imm.move || imm.book));
-  if (imm.follow) imm.mv.removeAttribute('camera-controls'); else imm.mv.setAttribute('camera-controls', ''); immHint(); }
-/* where a point on the screen meets the ground at height y0, in the set's own coordinates */
-function groundAt(cx, cy, y0) { const mv = imm.mv, r = mv.getBoundingClientRect(), o = mv.getCameraOrbit(), tg = mv.getCameraTarget(), fov = mv.getFieldOfView() * Math.PI / 180;
-  const cam = [tg.x + o.radius * Math.sin(o.phi) * Math.sin(o.theta), tg.y + o.radius * Math.cos(o.phi), tg.z + o.radius * Math.sin(o.phi) * Math.cos(o.theta)];
-  const f = [tg.x - cam[0], tg.y - cam[1], tg.z - cam[2]].map(x => x / o.radius), rt = [-f[2], 0, f[0]], rl = Math.hypot(rt[0], rt[2]) || 1; rt[0] /= rl; rt[2] /= rl;
-  const up = [rt[1] * f[2] - rt[2] * f[1], rt[2] * f[0] - rt[0] * f[2], rt[0] * f[1] - rt[1] * f[0]], th = Math.tan(fov / 2), nx = ((cx - r.left) / r.width * 2 - 1) * th * r.width / r.height, ny = (1 - (cy - r.top) / r.height * 2) * th;
-  const d = [0, 1, 2].map(i => f[i] + rt[i] * nx + up[i] * ny); if (d[1] > -1e-4) return null; const k = (y0 - cam[1]) / d[1]; return k > 0 && k < 200 ? [cam[0] + d[0] * k, y0, cam[2] + d[2] * k] : null; }
-function dragStart(e, id) { if (!imm || !imm.move || JOBBUSY) { if (JOBBUSY) immHint('Still rebuilding; wait for it to finish before moving someone else.'); return; } e.preventDefault(); e.stopPropagation();
-  const a = imm.cams.actors[id], from = actorAt(a, imm.t * imm.cams.fps / imm.cams.step); if (!from) return; const g0 = groundAt(e.clientX, e.clientY, from[1]); if (!g0) return; imm.drag = {id, from, to:null}; imm.mv.removeAttribute('camera-controls'); e.target.setPointerCapture(e.pointerId);
-  e.target.onpointermove = ev => { const g = groundAt(ev.clientX, ev.clientY, from[1]); if (!g) return; const p = [from[0] + g[0] - g0[0], from[1], from[2] + g[2] - g0[2]]; imm.drag.to = p; imm.mv.updateHotspot({name:'hotspot-' + id, position:`${p[0]}m ${p[1] + 1.45}m ${p[2]}m`});
-    immHint(`Moving ${a.name}: ${Math.hypot(p[0] - from[0], p[2] - from[2]).toFixed(1)} m from where they were. Let go to drop.`); };
-  e.target.onpointerup = async () => { e.target.onpointermove = e.target.onpointerup = null; const d = imm.drag; imm.drag = null; if (!imm.follow) imm.mv.setAttribute('camera-controls', '');
-    if (!d.to || Math.hypot(d.to[0] - d.from[0], d.to[2] - d.from[2]) < 0.15) { immHint(); return; }
-    const old = (S.cfg.placements || {})[id] || [0, 0], next = [+(old[0] + d.to[0] - d.from[0]).toFixed(2), +(old[1] - (d.to[2] - d.from[2])).toFixed(2)];      // the set's z axis is the story's -y
-    S.cfg.placements = {...(S.cfg.placements || {}), [id]:next}; if (!next[0] && !next[1]) delete S.cfg.placements[id];
-    const r = await api(`/api/story/${cur}/config`, {cfg:S.cfg}); if (r.error) { immHint('Not moved: ' + r.error); return; }
-    const j = await api(`/api/story/${cur}/run`, {cmd:'place'}); immHint(j.ok ? `Moving ${a.name}… rebuilding the scene.` : 'Saved, but the studio is busy: press Rebuild preview when it is free.'); poll(); }; }
-$('b3d').onclick = openImm; $('immClose').onclick = closeImm; $('immFollow').onclick = () => setFollow(!imm.follow); $('immMove').onclick = () => setMove(!imm.move);
-$('immPlay').onclick = () => { if (!imm) return; if (imm.playing) immPause(); else { if (imm.t >= (S.end || 1) - 0.05) imm.t = 0; sndStart(imm.t); } };
-$('immSeek').oninput = () => immSeekTo((S.end || 1) * $('immSeek').value / 1000);
-$('immFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $('imm').requestFullscreen().catch(() => {}); };
-$('immInset').onclick = () => { const v = $('immFilm'); v.classList.toggle('small'); $('immInset').textContent = v.classList.contains('small') ? 'Show the film' : 'Hide the film'; };
-document.addEventListener('keydown', e => { if (!imm) return; if (e.key === 'Escape' && !document.fullscreenElement) closeImm(); if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('immPlay').click(); } });
 
 /* ---- the workflow: each step with its state, and how far along the whole job is */
 function drawFlow(j, name) { const f = $('flow'), st = j.stages || [];
@@ -1098,7 +999,7 @@ function flowText(j) { const st = j.stages || []; if (!st.length) return j.steps
 let uiVersion = 0;
 let JOBBUSY = false;
 async function poll() {
-  const j = await api('/api/job'); JOBBUSY = j.running; HOMEJOB = j; if (atHome() && (j.running || wasRunning)) { if (wasRunning && !j.running) loadStories(); else drawHome(); } if (imm && j.running && j.title === 'place') immHint(`Rebuilding the scene with the character moved… ${j.percent}%`);
+  const j = await api('/api/job'); JOBBUSY = j.running; HOMEJOB = j; if (atHome() && (j.running || wasRunning)) { if (wasRunning && !j.running) loadStories(); else drawHome(); }
   const  st = $('status'), isAgent = META.agents.some(a => a.id === j.title), name = isAgent ? agentLabel(j.title) : j.title;
   st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? name + ' working…' : j.code ? name + ' failed' : j.code === 0 ? name + ' done' : 'idle';
   ['bPreview','bRender'].forEach(b => $(b).disabled = j.running || !cur);
@@ -1110,31 +1011,31 @@ async function poll() {
   else if (qk !== queueKey) drawChat();
   queueKey = qk;
   if (j.ui) { if (!uiVersion) uiVersion = j.ui;                    // the studio itself was updated: pick up the new page when nothing is in progress here
-    else if (j.ui !== uiVersion && !imm && !srcMode && !$('prompt').value.trim() && !homeDirty() && !ATT.length && !attBusy && !(sndRec && sndRec.state === 'recording')) { location.reload(); return; } }
+    else if (j.ui !== uiVersion && !srcMode && !$('prompt').value.trim() && !homeDirty() && !ATT.length && !attBusy && !(sndRec && sndRec.state === 'recording')) { location.reload(); return; } }
   if (wasRunning && !j.running && cur) { picked = null; wasRunning = false; loadSkills(); loadAvatars().then(() => open(cur, true)); }
   else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;
 }
-(() => { const m = $('lookMenu'), b = $('bLook'), show = on => { m.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on-toggle', on); };
-  b.onclick = e => { e.stopPropagation(); show(m.hidden); }; m.addEventListener('click', e => e.stopPropagation());      // choosing a colour redraws the buttons; keep the menu open
+/* ---- shared: a menu that drops from a top-bar button, and a button that must be pressed twice */
+const MENUS = []; function menu(b, m, onOpen) { const show = on => { if (on) MENUS.forEach(x => x !== show && x(false)); m.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on-toggle', on); if (on && onOpen) onOpen(); };
+  MENUS.push(show); b.onclick = e => { e.stopPropagation(); show(m.hidden); }; m.addEventListener('click', e => e.stopPropagation());      // what is inside may redraw itself; keep the menu open
   document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target)) show(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { show(false); b.focus(); } }); })();
-/* ---- versions: named copies of the story to come back to */
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { show(false); b.focus(); } }); }
+function sure(b, again = 'Press again') { if (b.classList.contains('sure')) return true; const was = b.textContent; b.classList.add('sure'); b.textContent = again;
+  setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = was; } }, 4000); return false; }
+/* ---- versions: named copies of the story to come back to, and the automatic ones behind Undo */
 function drawVersions() { const V = (S && S.versions) || [];
-  $('verList').innerHTML = V.length ? V.map(v => `<div class="vrow" data-id="${esc(v.id)}"><span><b>${esc(v.label)}</b><small>${new Date(v.when * 1000).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${v.auto ? ' · kept automatically' : ''}</small></span><button class="vgo" title="Make the story what it was in this version. The story as it is now is kept as a version first.">Go back to this</button><button class="vdel" title="Delete this version">Delete</button></div>`).join('')
-    : '<p class="hint" style="margin:0">No versions saved yet. Save one before a big change, so you can always come back.</p>';
+  $('verList').innerHTML = V.length ? V.map(v => `<div class="vrow" data-id="${esc(v.id)}"><span><b>${esc(v.label)}</b><small>${new Date(v.when * 1000).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${v.auto ? ' · kept automatically, used by Undo' : ''}</small></span><button class="vgo" title="Make the story what it was in this version. The story as it is now is kept as a version first.">Go back to this</button><button class="vdel" title="Delete this version">Delete</button></div>`).join('')
+    : '<p class="hint" style="margin:0">No versions yet. Save one before a big change, so you can always come back. The studio also keeps one by itself before every chat change.</p>';
   $('verList').querySelectorAll('.vrow').forEach(r => { const id = r.dataset.id, say = t => $('verNote').textContent = t;
     r.querySelector('.vgo').onclick = async () => { say('Going back…'); const j = await api(`/api/story/${cur}/version-restore`, {id}); if (j.error || !j.ok) { say(j.error || 'That did not work.'); return; }
       say(S.book ? 'The story is back to that version.' : 'The story is back to that version. The preview is being rebuilt.'); await open(cur, true); drawVersions(); poll(); };
-    r.querySelector('.vdel').onclick = async e => { const b = e.currentTarget; if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = 'Delete'; } }, 4000); return; }
+    r.querySelector('.vdel').onclick = async e => { if (!sure(e.currentTarget)) return;
       const j = await api(`/api/story/${cur}/version-delete`, {id}); if (j.versions) { S.versions = j.versions; drawVersions(); say('Version deleted.'); } else say(j.error || 'That did not work.'); }; }); }
 $('verSave').onclick = async () => { if (!S) return; const j = await api(`/api/story/${cur}/version`, {label:$('verName').value.trim()});
   if (j.error || !j.ok) { $('verNote').textContent = j.error || 'The version could not be saved.'; return; } S.versions = j.versions; $('verName').value = ''; $('verNote').textContent = 'Saved.'; drawVersions(); };
 $('verName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('verSave').click(); } });
-(() => { const m = $('verMenu'), b = $('bVer'), show = on => { m.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on-toggle', on); if (on) { $('verNote').textContent = ''; drawVersions(); $('verName').focus(); } };
-  b.onclick = e => { e.stopPropagation(); show(m.hidden); }; m.addEventListener('click', e => e.stopPropagation());
-  document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target)) show(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { show(false); b.focus(); } }); })();
+menu($('bVer'), $('verMenu'), () => { $('verNote').textContent = ''; drawVersions(); $('verName').focus(); }); menu($('bLook'), $('lookMenu'));
 applyLook(); setInterval(poll, 1500); loadLib(); loadModels(); loadSkills(); loadAvatars().then(loadStories); poll();
 </script>
 </body>

@@ -5,7 +5,9 @@ description: Template for a story book, an interactive 3D web page the reader st
 
 A **story book** is played, not watched. It lives in `stories/<name>/page/` as one self-contained web page,
 `index.html` (plus any `.js`, pictures or sounds it uses). The studio shows that page exactly as it is. There
-is no `scene.py`, no script file and nothing to render; `story.json` holds only the title and `"kind": "book"`.
+is no `scene.py`, no script file and nothing to render, so never run the voices, stills or render commands; `story.json` holds only the title and `"kind": "book"`.
+
+When changing a book that already exists, make small exact edits and keep everything else as it is.
 
 **Start from the template.** `python3 -m storyforge new <name> --book` copies `storyforge/template_book/index.html`
 into `stories/<name>/page/`. (When the studio made the story, the template is already there.) The template is a

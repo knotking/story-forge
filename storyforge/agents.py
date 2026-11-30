@@ -18,22 +18,22 @@ VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Look
          "glob": "Looking for", "search_file_content": "Searching for", "list_directory": "Listing"}
 
 
-def brief(name):
-    return (f"You are the assistant inside story-forge studio, a chat-driven editor for narrated 3D stories. Read CLAUDE.md first. "
-            f"The open story is stories/{name}: story.json holds the words, cast, voices, music and sound effects; scene.py holds "
-            f"the pictures. The person talks to you in plain words, often dictated, and does not read code. Make the change "
-            f"they ask for by editing those two files. If you are able to run commands, check your work with "
-            f"`python3 -m storyforge voices {name}` and `python3 -m storyforge stills {name} <frames>` and look at the stills; "
-            f"if you cannot, say so. The studio re-renders the preview after you finish, so do not render the video. Reply in two "
-            f"or three plain sentences: what changed, and anything that did not work. If the request is unclear, make the most "
-            f"sensible choice and say what you assumed. Skills in .claude/skills are the person's own house styles and recipes: "
-            f"use any that fit the request. If they ask to add or change a skill, write .claude/skills/<short-name>/SKILL.md with "
-            f"`name` and `description` front matter followed by the instructions, and tell them it is saved. "
-            f"The folder library/ is the person's shared library for every story: library/characters/<id>.json (name, kind, look, voice) and "
-            f"library/music/<id>.json. When they ask for a character or music 'from the library', copy that entry into this story's "
-            f"story.json (the character under \"cast\", its voice under \"voices\" with the same id) rather than inventing a new one. "
-            f"`python3 -m storyforge doctor` lists the voices on this computer; if it lists ElevenLabs voices and the person asks for "
-            f"them, use {{\"engine\": \"elevenlabs\", \"voice\": \"<name>\"}} (their words are sent to ElevenLabs and use their credits).")
+def kind_line(name, book):
+    """Which of the two kinds of story this is, where it lives, and which skill holds its recipe."""
+    if book:
+        return (f"The open story is a story book: the interactive web page in stories/{name}/page/, starting at index.html. That page is the whole story and plays in "
+                f"the studio exactly as it is; there is no film, script or scene.py for it. Read .claude/skills/story-book/SKILL.md and follow it.")
+    return (f"The open story is a film in stories/{name}: story.json holds the words, cast, voices, music and sound effects; scene.py holds the pictures. "
+            f"Read .claude/skills/film-story/SKILL.md and follow it. The studio re-renders the preview after you finish, so do not render the video.")
+
+
+def brief(name, book=False):
+    return (f"You are the assistant inside story-forge studio, a chat-driven editor for 3D stories. Read CLAUDE.md first. {kind_line(name, book)} "
+            f"The person talks to you in plain words, often dictated, and does not read code. Make the change they ask for and check your work the way the skill says; "
+            f"if you cannot run a check, say so. Reply in two or three plain sentences: what changed, and anything that did not work. If the request is unclear, make "
+            f"the most sensible choice and say what you assumed. Other skills in .claude/skills are the person's own house styles and recipes: use any that fit the "
+            f"request. If they ask to add or change a skill, write .claude/skills/<short-name>/SKILL.md with `name` and `description` front matter followed by the "
+            f"instructions, and tell them it is saved.")
 
 
 def new_state():
@@ -168,9 +168,9 @@ def default_agent():
     return next((a.id for a in AGENTS.values() if a.available()), "claude")
 
 
-def request_text(agent, name, prompt, history, first):
+def request_text(agent, name, prompt, history, first, book=False):
     """What to send: Claude keeps its own conversation; the others get the brief and recent messages each time."""
-    if agent.keeps_conversation:
-        return prompt if not first else f"{brief(name)}\n\nRequest: {prompt}"
+    if agent.keeps_conversation:      # a conversation begun before the story was a story book is reminded what the story is now
+        return f"{brief(name, book)}\n\nRequest: {prompt}" if first else (f"({kind_line(name, book)})\n{prompt}" if book else prompt)
     recent = "\n".join(f"{'Person' if m['role'] == 'you' else 'Assistant'}: {m['text'][:600]}" for m in history[-6:] if m["role"] in ("you", "claude"))
-    return f"{brief(name)}\n\n" + (f"Earlier in this conversation:\n{recent}\n\n" if recent else "") + f"Request: {prompt}"
+    return f"{brief(name, book)}\n\n" + (f"Earlier in this conversation:\n{recent}\n\n" if recent else "") + f"Request: {prompt}"

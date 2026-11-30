@@ -45,7 +45,7 @@ Press **Create story**. You land on the new story's board, and the chat shows th
 
 | Area | What it is for |
 |---|---|
-| **Top bar** | ← Stories (back to home), Undo, Immersive 3D, Before / after, Play, Rebuild preview, Share, Render video, and 🎨 Colours at the far right (also on the home screen) |
+| **Top bar** | ← Stories (back to home), Undo, Versions, Before / after, Play, Rebuild preview, Share, Render video, and 🎨 Colours at the far right (also on the home screen) |
 | **Left menu, Studio** | People (characters built from a photo, video or camera), Skills |
 | **Left menu, This story** | Script, Characters, Sound, Share, Usage, Code |
 | **Middle** | Progress bar, the film or a preview frame, the strip of frames, the timeline |
@@ -72,7 +72,7 @@ Type or dictate what you want, in your own words: "make it night time", "give Lu
 
 ### Watch the progress
 
-Each request runs the same steps, shown as a bar above the film and a checklist in the chat, with a percentage and the time left: writing, voices and sound, character pictures, building the scene, preview frames, draft video, immersive 3D.
+Each request runs the same steps, shown as a bar above the film and a checklist in the chat, with a percentage and the time left: writing, voices and sound, character pictures, building the scene, preview frames, draft video.
 
 ### Edit by hand (optional)
 
@@ -84,10 +84,6 @@ Each request runs the same steps, shown as a bar above the film and a checklist 
 | Share | Versions for YouTube, Shorts, Instagram reel and post, with captions |
 | Usage | Tokens, cost and time of each chat request |
 | Code | The story's `scene.py`, for people who want to see it |
-
-## 4. Immersive 3D
-
-**Immersive 3D** plays the story inside its set, in the browser, with voices and music. You can orbit the camera or follow the film's own camera. **Move characters** lets you drag a character to a new spot on the ground; the studio then rebuilds the scene with that character moved.
 
 ## 4b. The two kinds of story
 
@@ -110,15 +106,14 @@ The skills are in `.claude/skills/` and show in the Skills list. Edit them there
 
 Pages are served from their own address (the studio's port plus one), separate from the studio. A page that loads its 3D library or fonts from the internet needs a connection to run. `python3 -m storyforge look <name> --press "#bStart"` opens a story book unseen, saves a picture of it and lists its errors; the agent uses it to check its work.
 
-## 4b-2. Versions
+## 4b-2. Versions and Undo
 
-**🕘 Versions** in the top bar keeps named copies of a story, for both kinds.
+**🕘 Versions** in the top bar keeps copies of a story, for both kinds. It is one list with two sorts of entry.
 
-- **Save version:** keeps the story as it is now (a film's script, scene and sounds; a story book's page). Name it or leave the name empty.
-- **Go back to this:** makes the story what it was in that version. The story as it was just before is kept first as a version of its own, so going back can itself be undone. A film's preview is rebuilt afterwards; a story book changes at once.
+- **Versions you save:** press Save version to keep the story as it is now (a film's script, scene and sounds; a story book's page). Name it or leave the name empty. These live in `stories/<name>/versions/` and travel with the story in git.
+- **Versions kept automatically:** the studio keeps one before every chat change and before every "go back". The latest twenty are kept, on this computer only. **↶ Undo** simply goes back to the one from before the last chat change.
+- **Go back to this:** makes the story what it was in that version. A film's preview is rebuilt afterwards; a story book changes at once.
 - **Delete:** removes a version; press twice to confirm.
-
-Versions live in `stories/<name>/versions/` and travel with the story in git. Undo is separate: it steps back one chat change at a time.
 
 ## 4c. Models
 
@@ -166,7 +161,6 @@ Everything the studio does is also a command. `uv run storyforge <command>`:
 | `render <story>` | Final MP4 |
 | `make <story>` | voices + build + render |
 | `export <story> reel` | Version for a platform, with caption |
-| `model <story>` | 3D file for Immersive mode |
 | `pack <story>` | One file to send a story to someone |
 
 See [architecture.md](architecture.md) for how it works inside.

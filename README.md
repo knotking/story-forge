@@ -48,7 +48,6 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `render <story>` | Render the final MP4 with the full sound mix |
 | `make <story>` | `voices` + `build` + `render` |
 | `export <story> reel` | The film in a platform's shape (`youtube`, `shorts`, `reel`, `instagram`) plus a caption file |
-| `model <story>` | Export the set and characters as one 3D file for the studio's 3D view |
 | `avatar <id>` | Rebuild a character made from a photo, video or the camera in the background and render pictures of it |
 | `pack <story>` / `unpack <file>` | Bundle a story into one file to send to another story-forge user, and add one you received |
 | `post <story> youtube` | Upload to YouTube, private by default. Needs the one-time Google setup in `storyforge/youtube.py`. **Never tried against a real account** |
@@ -81,12 +80,6 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 - **Progress**: while the studio works, a bar above the film shows every step of the workflow (writing, voices and
   sound, scene, preview frames, draft video, 3D view), which one is running, the overall percent and the time left.
   Video steps count real frames; the others go by how long that step took last time for the story.
-- **Immersive 3D** (top bar): step inside the set and watch the story play in 3D, in step with the film's sound and
-  subtitles. Drag to look around and scroll to move, or switch on **Film camera** to see each shot through the
-  film's own camera; the film as shot plays in a corner. Voices, music and effects are mixed in the browser from the
-  story's own sound files, so there is sound even while the preview video is being rebuilt. **Move characters** puts
-  a name tag on each character: drag a tag to a new spot and the scene is rebuilt with that character's whole path
-  shifted (saved as `"placements"` in `story.json`). The motion is exported with every preview rebuild.
 - **The left menu** has two groups. **Studio** holds what belongs to every story: Stories, People (characters built
   from a photo, video or the camera), and Skills. **This story** holds what belongs to the open story, in the
   order you work: Script, Characters, Sound, Share, Usage and Code; these are greyed out until a story is open.
