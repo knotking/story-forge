@@ -110,6 +110,16 @@ The skills are in `.claude/skills/` and show in the Skills list. Edit them there
 
 Pages are served from their own address (the studio's port plus one), separate from the studio. A page that loads its 3D library or fonts from the internet needs a connection to run. `python3 -m storyforge look <name> --press "#bStart"` opens a story book unseen, saves a picture of it and lists its errors; the agent uses it to check its work.
 
+## 4b-2. Versions
+
+**🕘 Versions** in the top bar keeps named copies of a story, for both kinds.
+
+- **Save version:** keeps the story as it is now (a film's script, scene and sounds; a story book's page). Name it or leave the name empty.
+- **Go back to this:** makes the story what it was in that version. The story as it was just before is kept first as a version of its own, so going back can itself be undone. A film's preview is rebuilt afterwards; a story book changes at once.
+- **Delete:** removes a version; press twice to confirm.
+
+Versions live in `stories/<name>/versions/` and travel with the story in git. Undo is separate: it steps back one chat change at a time.
+
 ## 4c. Models
 
 The **Models** tab on the home screen is the local model garden. It shows this computer's graphics card and how full it is, the open models that fit on it, and which are downloaded and running. Text models (such as Gemma) can be downloaded there with one button; they run through Ollama, which the studio keeps in your home folder. The downloaded helper model powers "✨ Suggest the basics" in the add-story form and the story book's questions, on this computer only. Voice, music, picture and 3D models are listed so you can see what fits, but are not connected yet.

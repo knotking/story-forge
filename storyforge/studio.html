@@ -138,6 +138,9 @@
   th:first-child, td:first-child { text-align:left; } th { color:var(--dim); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
   .tabs.studio { grid-template-columns:repeat(2,1fr); }
   #lookMenu { position:fixed; top:56px; right:10px; z-index:70; width:min(330px,94vw); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px 14px; box-shadow:0 12px 34px rgba(0,0,0,.4); } #lookMenu[hidden] { display:none; }
+  #verMenu { position:fixed; top:56px; right:10px; z-index:70; width:min(400px,94vw); max-height:70vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px 14px; box-shadow:0 12px 34px rgba(0,0,0,.4); display:flex; flex-direction:column; gap:10px; } #verMenu[hidden] { display:none; }
+  #verMenu .vrow { display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:center; border-top:1px solid var(--line); padding-top:8px; } #verMenu .vrow small { display:block; color:var(--dim); font-size:12px; } #verMenu .vrow b { overflow-wrap:anywhere; }
+  #verMenu input { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; flex:1; min-width:0; } #verMenu button { font-size:13px; padding:5px 10px; }
   #lookMenu .swatchrow button { font-size:13px; padding:5px 10px; }
   .swatchrow { display:flex; gap:8px; flex-wrap:wrap; } .swatchrow button { display:flex; align-items:center; gap:6px; } .dot { width:14px; height:14px; border-radius:50%; display:inline-block; border:1px solid #0003; }
   #code { flex:1; min-height:320px; font:12px/1.45 ui-monospace,Menlo,monospace; white-space:pre; tab-size:4; }
@@ -154,6 +157,7 @@
   <span id="status" class="pill">idle</span>
   <button id="bNewTop" title="Add a new story">＋ Add story</button>
   <button id="bUndoTop" class="instoryonly" disabled title="Undo the last change made in chat">↶ Undo</button>
+  <button id="bVer" class="instoryonly" aria-haspopup="true" aria-expanded="false" aria-controls="verMenu" title="Save this story as a version you can come back to, or go back to an earlier one">🕘 Versions</button>
   <button id="b3d" hidden title="Step inside the set and watch the story play in 3D, with its sound">Immersive 3D</button>
   <button id="bCompare" hidden title="Frames from before and after the last change, side by side">Before / after</button>
   <button class="instoryonly" id="bPlay" title="Play the preview video">▶ Play</button>
@@ -162,6 +166,12 @@
   <button id="bRender" class="primary instoryonly" title="Render the full-quality video with sound">● Render video</button>
   <button id="bLook" aria-haspopup="true" aria-expanded="false" aria-controls="lookMenu" title="Choose the studio's background and highlight colour">🎨 Colours</button>
 </header>
+<div id="verMenu" hidden role="group" aria-label="Versions of this story">
+  <div class="label">Save the story as it is now</div>
+  <div class="row"><input id="verName" maxlength="60" placeholder="Name it, for example: before the new ending" aria-label="Name for this version"><button id="verSave" class="primary">Save version</button></div>
+  <div class="hint" id="verNote" role="status"></div>
+  <div id="verList"></div>
+</div>
 <div id="lookMenu" hidden role="group" aria-label="Colours">
   <div class="label">Background</div><div class="swatchrow" id="themes"></div>
   <div class="label" style="margin-top:10px">Highlight colour</div><div class="swatchrow" id="accents"></div>
@@ -1106,7 +1116,24 @@ async function poll() {
   wasRunning = j.running;
 }
 (() => { const m = $('lookMenu'), b = $('bLook'), show = on => { m.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on-toggle', on); };
-  b.onclick = e => { e.stopPropagation(); show(m.hidden); }; m.addEventListener('click', e => e.stopPropagation());      // choosing a colour redraws the buttons; keep the menu open document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target)) show(false); });
+  b.onclick = e => { e.stopPropagation(); show(m.hidden); }; m.addEventListener('click', e => e.stopPropagation());      // choosing a colour redraws the buttons; keep the menu open
+  document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target)) show(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { show(false); b.focus(); } }); })();
+/* ---- versions: named copies of the story to come back to */
+function drawVersions() { const V = (S && S.versions) || [];
+  $('verList').innerHTML = V.length ? V.map(v => `<div class="vrow" data-id="${esc(v.id)}"><span><b>${esc(v.label)}</b><small>${new Date(v.when * 1000).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}${v.auto ? ' · kept automatically' : ''}</small></span><button class="vgo" title="Make the story what it was in this version. The story as it is now is kept as a version first.">Go back to this</button><button class="vdel" title="Delete this version">Delete</button></div>`).join('')
+    : '<p class="hint" style="margin:0">No versions saved yet. Save one before a big change, so you can always come back.</p>';
+  $('verList').querySelectorAll('.vrow').forEach(r => { const id = r.dataset.id, say = t => $('verNote').textContent = t;
+    r.querySelector('.vgo').onclick = async () => { say('Going back…'); const j = await api(`/api/story/${cur}/version-restore`, {id}); if (j.error || !j.ok) { say(j.error || 'That did not work.'); return; }
+      say(S.book ? 'The story is back to that version.' : 'The story is back to that version. The preview is being rebuilt.'); await open(cur, true); drawVersions(); poll(); };
+    r.querySelector('.vdel').onclick = async e => { const b = e.currentTarget; if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Press again'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = 'Delete'; } }, 4000); return; }
+      const j = await api(`/api/story/${cur}/version-delete`, {id}); if (j.versions) { S.versions = j.versions; drawVersions(); say('Version deleted.'); } else say(j.error || 'That did not work.'); }; }); }
+$('verSave').onclick = async () => { if (!S) return; const j = await api(`/api/story/${cur}/version`, {label:$('verName').value.trim()});
+  if (j.error || !j.ok) { $('verNote').textContent = j.error || 'The version could not be saved.'; return; } S.versions = j.versions; $('verName').value = ''; $('verNote').textContent = 'Saved.'; drawVersions(); };
+$('verName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('verSave').click(); } });
+(() => { const m = $('verMenu'), b = $('bVer'), show = on => { m.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.classList.toggle('on-toggle', on); if (on) { $('verNote').textContent = ''; drawVersions(); $('verName').focus(); } };
+  b.onclick = e => { e.stopPropagation(); show(m.hidden); }; m.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target)) show(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { show(false); b.focus(); } }); })();
 applyLook(); setInterval(poll, 1500); loadLib(); loadModels(); loadSkills(); loadAvatars().then(loadStories); poll();
 </script>

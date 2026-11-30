@@ -241,6 +241,7 @@ JOB_NOTES = {"place": ("The character is moved and the preview is rebuilt. If a 
                         "The previs could not be made; open Details below the film to see why."),
              "avatar": ("Your avatar is built. Its pictures are under Studio → People; in a story's Characters tab, choose it under \"face\" on any person to put it in a story.",
                         "The avatar could not be built; open Details below the film to see why."),
+             "version": ("The preview now shows that version.", "The story is back to that version, but the preview could not be rebuilt; open Details."),
              "undo": ("Undone. The preview shows the story as it was before.", "The change was undone, but the preview could not be rebuilt; open Details."),
              "preview": ("The preview is rebuilt.", "The preview could not be rebuilt; open Details below the film to see why."),
              "render": ("The full-quality video is ready. Press Play to watch it.", "The render failed; open Details below the film to see why."),
@@ -274,6 +275,62 @@ def undo(name):
             json.dump(c, open(chat_path(name), "w"), indent=1)
             return True
     return False
+
+
+VERSION_PARTS = ("story.json", "scene.py", "page", "sounds")       # what makes a story: its words, its pictures, its story book page, its own sounds
+VERSION_ID = re.compile(r"^v\d{3}$")
+
+
+def versions_dir(name):
+    return os.path.join(sdir(name), "versions")
+
+
+def version_list(name):
+    """The saved versions of a story, newest first."""
+    out = []; vd = versions_dir(name)
+    for v in sorted(os.listdir(vd), reverse=True) if os.path.isdir(vd) else []:
+        try: m = json.load(open(os.path.join(vd, v, "version.json")))
+        except (OSError, ValueError): continue
+        out.append({"id": v, "label": m.get("label") or v, "when": m.get("when", 0), "auto": bool(m.get("auto"))})
+    return out
+
+
+def version_save(name, label="", auto=False):
+    """Keep a copy of the story as it is now, to come back to later. Returns the new version's id."""
+    d = sdir(name); vd = versions_dir(name); os.makedirs(vd, exist_ok=True)
+    n = 1 + max([int(x[1:]) for x in os.listdir(vd) if VERSION_ID.match(x)] or [0])
+    if n > 999: raise ValueError("this story has too many versions; delete some first")
+    vid = f"v{n:03d}"; dst = os.path.join(vd, vid); os.makedirs(dst)
+    for f in VERSION_PARTS:
+        src = os.path.join(d, f)
+        if os.path.isdir(src): shutil.copytree(src, os.path.join(dst, f))
+        elif os.path.isfile(src): shutil.copy(src, dst)
+    label = re.sub(r"\s+", " ", str(label or "")).strip()[:60] or f"Version {n}"
+    json.dump({"label": label, "when": time.time(), "auto": auto}, open(os.path.join(dst, "version.json"), "w"))
+    return vid
+
+
+def version_restore(name, vid):
+    """Make the story what it was in a saved version. The story as it is now is kept first, as a version of its own."""
+    d = sdir(name); src = os.path.join(versions_dir(name), vid)
+    if not VERSION_ID.match(vid) or not os.path.isfile(os.path.join(src, "version.json")): raise ValueError("that version was not found")
+    label = json.load(open(os.path.join(src, "version.json"))).get("label") or vid
+    version_save(name, f"Before going back to “{label}”"[:60], auto=True)
+    for f in VERSION_PARTS:
+        cur = os.path.join(d, f); old = os.path.join(src, f)
+        if os.path.isdir(cur): shutil.rmtree(cur)
+        elif os.path.isfile(cur): os.remove(cur)
+        if os.path.isdir(old): shutil.copytree(old, cur)
+        elif os.path.isfile(old): shutil.copy(old, cur)
+    try: chat_add(name, "note", f"Went back to the version “{label}”. The story as it was just before is saved as a version too.")
+    except Exception: pass
+    return label
+
+
+def version_delete(name, vid):
+    src = os.path.join(versions_dir(name), vid)
+    if not VERSION_ID.match(vid) or not os.path.isdir(src): raise ValueError("that version was not found")
+    shutil.rmtree(src)
 
 
 LIB = os.path.join(REPO, "library")        # the shared library: characters and music saved once and reused in any story
@@ -441,7 +498,7 @@ def load(name):
     d = sdir(name); b = os.path.join(d, "build"); cfg = json.load(open(os.path.join(d, "story.json")))
     if has_page(name):                                  # a story book: the interactive page is the whole story, there is no film
         msgs = chat_load(name)["messages"]
-        return dict(name=name, cfg=cfg, book=True, page=f"{name}/index.html", page_port=PAGE_PORT, page_mtime=os.path.getmtime(os.path.join(page_dir(name), "index.html")),
+        return dict(name=name, cfg=cfg, book=True, versions=version_list(name), page=f"{name}/index.html", page_port=PAGE_PORT, page_mtime=os.path.getmtime(os.path.join(page_dir(name), "index.html")),
                     scene="", fps=24, timeline=[], sfx=[], music=False, end=0, sounds=[], audio=[], chat=msgs, usage=usage(msgs), exports={}, portraits=[], stills=[],
                     stills_before=[], video=False, video_mtime=0, previs=None, model="", model_mtime=0, draft=False, draft_mtime=0, voices_stale=False)
     mpath = os.path.join(b, "audio", "manifest.json"); manifest = json.load(open(mpath)) if os.path.exists(mpath) else []
@@ -470,7 +527,7 @@ def load(name):
                 model=(name + ".glb") if os.path.exists(os.path.join(b, name + ".glb")) else "",
                 model_mtime=os.path.getmtime(os.path.join(b, name + ".glb")) if os.path.exists(os.path.join(b, name + ".glb")) else 0,
                 draft=done(draft), draft_mtime=os.path.getmtime(draft) if done(draft) else 0,
-                book=False, page="",
+                book=False, page="", versions=version_list(name),
                 voices_stale=[l["text"] for l in cfg.get("lines", [])] != [m["text"] for m in manifest])
 
 
@@ -866,7 +923,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True, "trash": delete_story(m.group(1))})
             if path == "/api/trash/restore":
                 return self.send({"ok": True, "name": restore_story(data.get("id"))})
-            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo|sound|sound-delete)", path)
+            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
             name, what = m.group(1), m.group(2); d = sdir(name)
@@ -875,6 +932,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not undo(name): return self.send({"error": "nothing to undo"}, 400)
                 start_job("undo", name, [sf("voices", name), sf("cast", name), sf("build", name), later("stills", lambda: sf("stills", name, preview_frames(name))), sf("draft", name), sf("model", name)])
                 return self.send({"ok": True})
+            if what == "version":
+                return self.send({"ok": True, "id": version_save(name, data.get("label")), "versions": version_list(name)})
+            if what == "version-delete":
+                version_delete(name, data.get("id") or ""); return self.send({"ok": True, "versions": version_list(name)})
+            if what == "version-restore":
+                if JOB["running"]: return self.send({"error": "the studio is busy; wait for it to finish, then go back to that version"}, 409)
+                version_restore(name, data.get("id") or "")
+                if not has_page(name):                      # a film has to be built again to show the version
+                    start_job("version", name, [sf("voices", name), sf("cast", name), sf("build", name), later("stills", lambda: sf("stills", name, preview_frames(name))), sf("draft", name), sf("model", name)])
+                return self.send({"ok": True, "versions": version_list(name)})
             if what == "sound":
                 return self.send({"ok": True, "file": save_sound(name, data)})
             if what == "sound-delete":
