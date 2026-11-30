@@ -86,7 +86,17 @@
   #log { background:var(--field); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:12px/1.4 ui-monospace,Menlo,monospace; white-space:pre-wrap; overflow:auto; max-height:200px; color:var(--dim); margin:6px 0 0; }
   /* left: menu and controls */
   section { order:1; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
-  .tabs { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line); flex:none; } .tabs.studio { grid-template-columns:repeat(4,1fr); }
+  .tabs { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line); flex:none; } 
+  #home { position:fixed; top:52px; left:0; right:0; bottom:0; z-index:40; background:var(--bg); overflow:auto; padding:22px clamp(16px,4vw,56px) 40px; } body:not(.home) #home { display:none; } body.home .instoryonly { display:none; } #bNewTop, body.home #b3d, body.home #bCompare { display:none; }
+  .homehead { display:flex; align-items:center; gap:12px; margin-bottom:16px; } .homehead h2 { margin:0; font-size:22px; } .homehead .hint { flex:1; }
+  #homeGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
+  .scard { border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden; cursor:pointer; text-align:left; padding:0; color:inherit; font:inherit; display:flex; flex-direction:column; }
+  .scard:hover, .scard:focus-visible { border-color:var(--accent); outline:none; } .scard .pic { aspect-ratio:16/9; background:var(--field); display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:13px; position:relative; }
+  .scard .pic img { width:100%; height:100%; object-fit:cover; display:block; } .scard .badge { position:absolute; left:8px; top:8px; background:var(--accent); color:var(--on); border-radius:999px; padding:1px 9px; font-size:11px; }
+  .scard .txt { padding:10px 12px 12px; } .scard b { display:block; font-size:15px; overflow-wrap:anywhere; } .scard small { color:var(--dim); }
+  #addForm { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:16px 18px; margin-bottom:20px; max-width:760px; display:flex; flex-direction:column; gap:10px; } #addForm[hidden] { display:none; }
+  #addForm h3 { margin:0; } #addForm p { margin:0; } #addForm label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--dim); } #addForm .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #addForm input, #addForm textarea, #addForm select { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
   .tabs button:disabled { opacity:.4; cursor:default; }
   .grp { flex:none; padding:8px 12px 2px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .grp span { font-weight:400; text-transform:none; letter-spacing:0; color:var(--dim); margin-left:6px; }
@@ -118,16 +128,17 @@
 <body>
 <header>
   <h1>story<span>-forge</span></h1>
-  <div id="title">Pick or create a story on the left</div>
+  <button id="bHome" class="instoryonly" title="Back to all your stories">← Stories</button>
+  <div id="title">Your stories</div>
   <span id="status" class="pill">idle</span>
-  <button id="bNewTop" title="Start a new story from an idea">＋ New story</button>
-  <button id="bUndoTop" disabled title="Undo the last change made in chat">↶ Undo</button>
+  <button id="bNewTop" title="Add a new story">＋ Add story</button>
+  <button id="bUndoTop" class="instoryonly" disabled title="Undo the last change made in chat">↶ Undo</button>
   <button id="b3d" hidden title="Step inside the set and watch the story play in 3D, with its sound">Immersive 3D</button>
   <button id="bCompare" hidden title="Frames from before and after the last change, side by side">Before / after</button>
-  <button id="bPlay" title="Play the preview video">▶ Play</button>
-  <button id="bPreview" title="Rebuild voices, music, the scene, preview frames and the draft video">⟳ Rebuild preview</button>
-  <button id="bShareTop" title="Make versions for YouTube and Instagram">Share</button>
-  <button id="bRender" class="primary" title="Render the full-quality video with sound">● Render video</button>
+  <button class="instoryonly" id="bPlay" title="Play the preview video">▶ Play</button>
+  <button class="instoryonly" id="bPreview" title="Rebuild voices, music, the scene, preview frames and the draft video">⟳ Rebuild preview</button>
+  <button class="instoryonly" id="bShareTop" title="Make versions for YouTube and Instagram">Share</button>
+  <button id="bRender" class="primary instoryonly" title="Render the full-quality video with sound">● Render video</button>
 </header>
 
 <div id="chatcol">
@@ -152,6 +163,21 @@
   <video id="immFilm" playsinline preload="auto" title="The film as it was shot"></video>
   <div class="bar bottom"><button id="immPlay">▶ Play</button><input type="range" id="immSeek" min="0" max="1000" value="0" aria-label="Position in the story"><span id="immTime">0:00</span></div>
 </div>
+<div id="home">
+  <div class="homehead"><h2>Your stories</h2><span class="hint" id="homeCount"></span><button id="bAddStory" class="primary">＋ Add story</button></div>
+  <form id="addForm" hidden autocomplete="off">
+    <h3>Add a story</h3>
+    <p class="hint">Give the basics; the studio writes the script, picks the characters, voices and music, and builds the first preview. You can change everything afterwards on the story board.</p>
+    <label>Title<input id="nsTitle" maxlength="80" placeholder="For example: Luna and the Lost Kitten"></label>
+    <label>What happens <span class="hint">(needed)</span><textarea id="nsIdea" rows="3" maxlength="4000" placeholder="A few sentences: who it is about, what they want, how it ends."></textarea></label>
+    <div class="two"><label>Main characters<input id="nsChars" maxlength="300" placeholder="A girl called Luna, a small grey kitten"></label>
+      <label>Where it happens<input id="nsPlace" maxlength="300" placeholder="A park at sunset"></label></div>
+    <div class="two"><label>Mood<select id="nsMood"><option value="">Let the studio choose</option><option>Warm and gentle</option><option>Funny and playful</option><option>Exciting adventure</option><option>Calm bedtime</option><option>Mysterious</option><option>Sad, then hopeful</option></select></label>
+      <label>Length<select id="nsLength"><option value="">About a minute (5 to 8 lines)</option><option value="short, 3 to 5 lines, about half a minute">Short (about half a minute)</option><option value="long, 10 to 14 lines, about two minutes">Long (about two minutes)</option></select></label></div>
+    <div class="row"><button type="submit" class="primary" id="nsGo">Create story</button><button type="button" id="nsCancel">Cancel</button><span class="hint" id="nsNote" role="status"></span></div>
+  </form>
+  <div id="homeGrid"></div>
+</div>
 <main>
   <div id="flow" hidden role="status" aria-live="polite"></div>
   <div id="stage"><div class="empty">No preview yet.</div></div>
@@ -163,15 +189,10 @@
 <section>
   <div class="grip" id="gripL" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the menu" title="Drag to make the menu wider or narrower. Double-click to reset."></div>
   <div class="grp">Studio <span>everything you have, for every story</span></div>
-  <div class="tabs studio"><button data-t="stories" class="on">Stories</button><button data-t="people" title="Characters built from a photo, a video or the camera">People</button><button data-t="skills">Skills</button><button data-t="look">Colours</button></div>
+  <div class="tabs studio"><button data-t="people" title="Characters built from a photo, a video or the camera">People</button><button data-t="skills">Skills</button><button data-t="look">Colours</button></div>
   <div class="grp">This story <span id="grpStory">open a story to edit it</span></div>
   <div class="tabs instory"><button data-t="script" disabled>Script</button><button data-t="cast" disabled>Characters</button><button data-t="sound" disabled>Sound</button>
     <button data-t="share" disabled>Share</button><button data-t="usage" disabled>Usage</button><button data-t="code" disabled>Code</button></div>
-  <div class="pane on" id="p-stories">
-    <h2>Your stories</h2>
-    <p class="hint">Pick one to work on. To start a new one, press <b>＋ New story</b> and describe it in the chat.</p>
-    <div id="stories" style="display:flex;flex-direction:column;gap:6px"></div>
-  </div>
   <div class="pane" id="p-people">
     <div class="card" id="avatarCard">
       <b>Build a character from a photo, a video or the camera</b>
@@ -300,27 +321,49 @@ function applyLook() { const h = document.documentElement; h.dataset.theme = loc
 /* ---- stories */
 async function loadStories() {
   const r = await api('/api/stories'); META = r;
-  $('stories').innerHTML = r.stories.map(n => `<div class="story ${n===cur?'on':''}" data-n="${esc(n)}">${esc(n.replace(/_/g,' '))}</div>`).join('') || '<p class="hint">No stories yet.</p>';
-  document.querySelectorAll('.story').forEach(e => e.onclick = async () => { await open(e.dataset.n); if (S) showTab('script'); });
+  drawHome();
   const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
   $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available?'':'disabled'} ${a.id===pick?'selected':''}>${esc(a.label)} · ${esc(a.vendor)}${a.available?'':' (not installed)'}</option>`).join('');
   $('agent').hidden = r.agents.length < 2;
   const any = r.agents.some(a => a.available); $('bAsk').disabled = !any; $('claudeNote').textContent = any ? '' : 'No AI agent is installed on this computer, so chat is unavailable.';
-  if (!cur && r.stories.length) open(r.stories[0]); else if (cur) open(cur, true);
+  if (cur && !r.stories.includes(cur)) cur = null;
+  if (cur && !atHome()) open(cur, true).then(() => { if (S && !document.querySelector('.pane.on')) showTab('script'); }); else if (!atHome()) goHome(true);
 }
+/* ---- home: all the stories as cards, and the form that adds one. Clicking a card enters that story's board. */
+const atHome = () => document.body.classList.contains('home');
+let HOMEJOB = null;
+function drawHome() { const cards = META.cards || [];
+  $('homeCount').textContent = cards.length ? `${cards.length} ${cards.length === 1 ? 'story' : 'stories'} · click one to open its story board` : '';
+  $('homeGrid').innerHTML = cards.map(c => { const busy = HOMEJOB && HOMEJOB.running && HOMEJOB.story === c.name, waiting = !busy && HOMEJOB && (HOMEJOB.queue || []).some(q => q.story === c.name);
+    return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
+      <span class="txt"><b>${esc(c.title)}</b><small>${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}</small></span></button>`; }).join('')
+    || '<p class="hint">No stories yet. Press ＋ Add story to make your first one.</p>';
+  $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = () => enter(b.dataset.n)); }
+async function enter(n) { document.body.classList.remove('home'); sessionStorage.setItem('sf-view', 'story'); await open(n); if (S) showTab('script'); else goHome(); }
+function goHome(quiet) { document.body.classList.add('home'); sessionStorage.setItem('sf-view', 'home'); $('title').textContent = 'Your stories'; const v = document.querySelector('#stage video'); if (v) v.pause(); if (!quiet) loadStories(); }
+function addForm(show) { $('addForm').hidden = !show; $('bAddStory').hidden = show; if (show) { $('nsNote').textContent = ''; $('nsTitle').focus(); } }
+const homeDirty = () => !$('addForm').hidden && [...$('addForm').querySelectorAll('input,textarea')].some(e => e.value.trim());
+$('bHome').onclick = () => goHome(); $('bAddStory').onclick = () => addForm(true); $('nsCancel').onclick = () => addForm(false);
+$('addForm').onsubmit = async e => { e.preventDefault(); const idea = $('nsIdea').value.trim(), say = t => $('nsNote').textContent = t;
+  if (!idea) { say('Say what happens in the story first.'); $('nsIdea').focus(); return; }
+  $('nsGo').disabled = true; say('Creating…');
+  const r = await api('/api/new', {title:$('nsTitle').value.trim(), idea, characters:$('nsChars').value.trim(), place:$('nsPlace').value.trim(), mood:$('nsMood').value, length:$('nsLength').value, agent:$('agent').value});
+  $('nsGo').disabled = false; if (r.error || !r.ok) { say(r.error || 'The story could not be created.'); return; }
+  $('addForm').reset(); addForm(false); await loadStories(); await enter(r.name); poll(); };
+if (sessionStorage.getItem('sf-view') !== 'story' || !cur) document.body.classList.add('home');
 $('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
 async function open(n, keep) {
   cur = n; localStorage.setItem('sf-story', n); if (!keep) { picked = null; view3d = false; }
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
   ALLCHAT = (await api('/api/chat')).messages || [];
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
-  $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
+  if (!atHome()) $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
   storyTabs(); drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
 async function newStory(idea) {
   const r = await api('/api/new', {idea, agent:$('agent').value, attachments:attList()}); if (r.error) { $('claudeNote').textContent = r.error; return false; }
-  cur = r.name; localStorage.setItem('sf-story', cur); await loadStories(); poll(); return true; }
+  await loadStories(); await enter(r.name); poll(); return true; }
 
 /* ---- the three panes: drag the edge of the menu or the chat to resize; the film takes the rest. Sizes are remembered. */
 (() => { const B = document.body, MIN = 220, MID = 340, sizes = JSON.parse(localStorage.getItem('sf-panes') || '{}');
@@ -482,7 +525,7 @@ function drawTimeline() {
 }
 const showTab = t => document.querySelector(`.tabs button[data-t=${t}]`).click();
 const doUndo = async () => { const r = await api(`/api/story/${cur}/undo`, {}); if (r.error) $('claudeNote').textContent = r.error; await open(cur, true); poll(); };
-$('bNewTop').onclick = () => { $('prompt').value = 'New story: '; $('prompt').focus(); $('claudeNote').textContent = 'Describe the story idea, then press Send.'; };
+$('bNewTop').onclick = () => { goHome(); addForm(true); };
 $('bShareTop').onclick = () => showTab('share');
 $('bUndoTop').onclick = doUndo;
 $('bCompare').onclick = () => { comparing = !comparing; view3d = false; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };
@@ -912,7 +955,7 @@ function flowText(j) { const st = j.stages || []; if (!st.length) return j.steps
 let uiVersion = 0;
 let JOBBUSY = false;
 async function poll() {
-  const j = await api('/api/job'); JOBBUSY = j.running; if (imm && j.running && j.title === 'place') immHint(`Rebuilding the scene with the character moved… ${j.percent}%`);
+  const j = await api('/api/job'); JOBBUSY = j.running; HOMEJOB = j; if (atHome() && (j.running || wasRunning)) { if (wasRunning && !j.running) loadStories(); else drawHome(); } if (imm && j.running && j.title === 'place') immHint(`Rebuilding the scene with the character moved… ${j.percent}%`);
   const  st = $('status'), isAgent = META.agents.some(a => a.id === j.title), name = isAgent ? agentLabel(j.title) : j.title;
   st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? name + ' working…' : j.code ? name + ' failed' : j.code === 0 ? name + ' done' : 'idle';
   ['bPreview','bRender'].forEach(b => $(b).disabled = j.running || !cur);
@@ -924,7 +967,7 @@ async function poll() {
   else if (qk !== queueKey) drawChat();
   queueKey = qk;
   if (j.ui) { if (!uiVersion) uiVersion = j.ui;                    // the studio itself was updated: pick up the new page when nothing is in progress here
-    else if (j.ui !== uiVersion && !imm && !srcMode && !$('prompt').value.trim() && !ATT.length && !attBusy && !(sndRec && sndRec.state === 'recording')) { location.reload(); return; } }
+    else if (j.ui !== uiVersion && !imm && !srcMode && !$('prompt').value.trim() && !homeDirty() && !ATT.length && !attBusy && !(sndRec && sndRec.state === 'recording')) { location.reload(); return; } }
   if (wasRunning && !j.running && cur) { picked = null; wasRunning = false; loadSkills(); loadAvatars().then(() => open(cur, true)); }
   else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;

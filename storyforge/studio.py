@@ -224,6 +224,22 @@ def undo(name):
     return False
 
 
+def story_cards():
+    """Every story as the home screen shows it: title, a picture, how big it is and when it last changed; newest first."""
+    out = []
+    for n in os.listdir(STORIES):
+        d = os.path.join(STORIES, n); f = os.path.join(d, "story.json")
+        if not os.path.isfile(f): continue
+        try: cfg = json.load(open(f))
+        except ValueError: cfg = {}
+        sd = os.path.join(d, "build", "stills"); stills = sorted(x for x in os.listdir(sd) if x.endswith(".png")) if os.path.isdir(sd) else []
+        changed = max(os.path.getmtime(f), os.path.getmtime(os.path.join(d, "scene.py")) if os.path.isfile(os.path.join(d, "scene.py")) else 0)
+        out.append({"name": n, "title": cfg.get("title") or n.replace("_", " "), "lines": len(cfg.get("lines") or []), "cast": len(cfg.get("cast") or []),
+                    "thumb": f"/file/{n}/stills/{stills[len(stills) // 2]}" if stills else None, "changed": changed,
+                    "video": playable(os.path.join(d, "build", n + ".mp4"))})
+    return sorted(out, key=lambda c: -c["changed"])
+
+
 def slug(text):
     words = re.findall(r"[a-z0-9]+", text.lower()); stop = {"a", "an", "the", "and", "who", "that", "of", "to", "in", "on", "with", "about", "story"}
     base = "_".join([w for w in words if w not in stop][:4]) or "new_story"; name = base[:48]; k = 2
@@ -513,7 +529,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
+                return self.send({"stories": names, "cards": story_cards(), "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/skills":
                 return self.send({"skills": skills()})
@@ -569,19 +585,32 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK: QUEUE[:] = [q for q in QUEUE if q["id"] != data.get("id")]
                 return self.send({"ok": True})
             if path == "/api/new":
-                idea = (data.get("idea") or "").strip(); name = data.get("name") or (slug(idea) if idea else "")
+                idea = (data.get("idea") or "").strip()[:4000]; title = re.sub(r"\s+", " ", data.get("title") or "").strip()[:80]
+                name = data.get("name") or (slug(title or idea) if (title or idea) else "")
+                more = [f"{label}: {re.sub(chr(10), ' ', str(data.get(key) or '')).strip()[:300]}" for key, label in
+                        (("characters", "Main characters"), ("place", "Where it happens"), ("mood", "Mood"), ("length", "Length"), ("audience", "Who it is for")) if str(data.get(key) or "").strip()]
                 if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
                 if os.path.exists(os.path.join(STORIES, name)): return self.send({"error": "a story with that name exists"}, 400)
-                if idea and JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
+                if idea and len(QUEUE) >= 20: return self.send({"error": "twenty requests are already waiting; let some finish first"}, 409)
                 shutil.copytree(os.path.join(os.path.dirname(__file__), "template"), os.path.join(STORIES, name))
+                if title:                                   # the card on the home screen shows the title straight away
+                    try:
+                        cp = os.path.join(STORIES, name, "story.json"); c0 = json.load(open(cp)); c0["title"] = title; json.dump(c0, open(cp, "w"), indent=2)
+                    except Exception: pass
                 if idea:
-                    brief = (f"Create a complete new story from this idea: {idea}\n\nThe folder was just made from the template; replace all of it. "
+                    brief = (f"Create a complete new story from this idea: {idea}\n" + (f"Its title is: {title}\n" if title else "") + "".join(m + "\n" for m in more) +
+                             f"\nThe folder was just made from the template; replace all of it. "
                              f"Write story.json (a title, a cast using the character kinds in storyforge/castinfo.py, natural Piper voices if "
-                             f"`python3 -m storyforge doctor` lists them, music, a few sound effects, and 5 to 8 short lines) and scene.py "
+                             f"`python3 -m storyforge doctor` lists them, music, a few sound effects, and 5 to 8 short lines unless a length is given above) and scene.py "
                              f"(pick the best-fitting set from storyforge/bl/sets, direct the characters with the Actor methods, and give every "
                              f"line a camera shot that shows faces). Use stories/luna_and_the_lost_kitten as the model.")
                     note, kept = attachments_for(name, data.get("attachments"))
-                    ask(name, note + brief, shown=f"New story: {idea}", agent_id=data.get("agent"), attachments=kept)
+                    shown = f"New story: {title + ' — ' if title else ''}{idea}" + "".join("\n" + m for m in more)
+                    with LOCK:
+                        busy = JOB["running"]
+                        if busy: QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": note + brief, "shown": shown, "agent": data.get("agent"), "attachments": kept})
+                    if not busy: ask(name, note + brief, shown=shown, agent_id=data.get("agent"), attachments=kept)
+                    return self.send({"ok": True, "name": name, "queued": busy})
                 return self.send({"ok": True, "name": name})
             m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo|sound|sound-delete)", path)
             if not m:
