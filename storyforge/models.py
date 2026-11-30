@@ -82,6 +82,17 @@ def gpu():
         return None
 
 
+def runner_gb():
+    """Graphics memory the model runner really holds right now, in GB (the runner's own report can be far too low)."""
+    exe_ = shutil.which("nvidia-smi")
+    if not exe_: return 0.0
+    try:
+        rows = subprocess.run([exe_, "--query-compute-apps=name,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5).stdout.splitlines()
+        return round(sum(int(r.rsplit(",", 1)[1]) for r in rows if "ollama" in r.lower() or "llama-server" in r.lower()) / 1024, 1)
+    except Exception:
+        return 0.0
+
+
 def need_gb(m):
     """Graphics memory a model takes while running: its file size plus room for the text it is working on."""
     return m["need"] if m.get("need") else round(_sizes.get(m["id"], m["gb"]) * 1.1 + 1.2, 1)
@@ -164,12 +175,13 @@ def view():
             loaded = {x["name"]: x for x in call("/api/ps").get("models", [])}
         except Exception: pass
     def find(d, mid): return d.get(mid) or d.get(mid + ":latest")
+    held = runner_gb() if loaded else 0.0; share = held / len(loaded) if loaded else 0.0
     out = []
     for m in CATALOG:
         h = find(have, m["id"]); l = find(loaded, m["id"]); p = _pulls.get(m["id"])
         out.append({**{k: m.get(k) for k in ("id", "name", "by", "job", "note", "sees", "pick")}, "gb": round(h["size"] / 1e9, 1) if h else _sizes.get(m["id"], m["gb"]),
                     "need": need_gb(m), "fit": fit(m, card), "can": m.get("runner") == "ollama", "installed": bool(h),
-                    "loaded": bool(l), "vram": round(l.get("size_vram", 0) / 1e9, 1) if l else 0,
+                    "loaded": bool(l), "vram": max(round(l.get("size_vram", 0) / 1e9, 1), round(share, 1)) if l else 0,
                     "pull": p if p and not p.get("done") else None, "error": (p or {}).get("error")})
     return {"gpu": card, "runner": {"installed": bool(exe()), "running": up}, "jobs": JOBS, "models": out, "use": choices(),
             "disk_free": round(shutil.disk_usage(os.path.expanduser("~")).free / 1e9)}
