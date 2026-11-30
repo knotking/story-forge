@@ -73,7 +73,10 @@
   #log { background:var(--field); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:12px/1.4 ui-monospace,Menlo,monospace; white-space:pre-wrap; overflow:auto; max-height:200px; color:var(--dim); margin:6px 0 0; }
   /* left: menu and controls */
   section { order:1; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
-  .tabs { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line); flex:none; }
+  .tabs { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line); flex:none; } .tabs.studio { grid-template-columns:repeat(4,1fr); }
+  .tabs button:disabled { opacity:.4; cursor:default; }
+  .grp { flex:none; padding:8px 12px 2px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .grp span { font-weight:400; text-transform:none; letter-spacing:0; color:var(--dim); margin-left:6px; }
   .tabs button { border:0; border-radius:0; background:none; padding:9px 4px; color:var(--dim); font-size:13px; } .tabs button.on { color:var(--text); box-shadow:inset 0 -2px var(--accent); }
   .pane { display:none; padding:12px; overflow:auto; flex:1; min-height:0; } .pane.on { display:flex; flex-direction:column; gap:10px; }
   .card { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:9px; }
@@ -140,17 +143,20 @@
 </main>
 
 <section>
-  <div class="tabs"><button data-t="stories" class="on">Stories</button><button data-t="cast">Characters</button><button data-t="script">Script</button><button data-t="sound">Sound</button>
-    <button data-t="share">Share</button><button data-t="usage">Usage</button><button data-t="skills">Skills</button><button data-t="look">Colours</button><button data-t="code">Code</button></div>
+  <div class="grp">Studio <span>everything you have, for every story</span></div>
+  <div class="tabs studio"><button data-t="stories" class="on">Stories</button><button data-t="people" title="Characters built from a photo, a video or the camera">People</button><button data-t="skills">Skills</button><button data-t="look">Colours</button></div>
+  <div class="grp">This story <span id="grpStory">open a story to edit it</span></div>
+  <div class="tabs instory"><button data-t="script" disabled>Script</button><button data-t="cast" disabled>Characters</button><button data-t="sound" disabled>Sound</button>
+    <button data-t="share" disabled>Share</button><button data-t="usage" disabled>Usage</button><button data-t="code" disabled>Code</button></div>
   <div class="pane on" id="p-stories">
     <h2>Your stories</h2>
     <p class="hint">Pick one to work on. To start a new one, press <b>＋ New story</b> and describe it in the chat.</p>
     <div id="stories" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
-  <div class="pane" id="p-cast">
+  <div class="pane" id="p-people">
     <div class="card" id="avatarCard">
       <b>Build a character from a photo, a video or the camera</b>
-      <p class="hint">Choose a source. The studio tracks the face and body as live data points, measures them, and builds a character with that face, colouring and build. Pictures and videos stay on this computer; the detection models are downloaded from Google the first time.</p>
+      <p class="hint">People you build here can be used in any story: open the story's Characters tab and choose them under "face". Choose a source. The studio tracks the face and body as live data points, measures them, and builds a character with that face, colouring and build. Pictures and videos stay on this computer; the detection models are downloaded from Google the first time.</p>
       <div class="row" style="margin-top:6px"><button id="bSrcPhoto">Photo…</button><button id="bSrcVideo">Video…</button><button id="bCam">Camera</button></div>
       <input type="file" id="fPhoto" accept="image/*" hidden><input type="file" id="fVideo" accept="video/*" hidden>
       <div id="camWrap" hidden style="position:relative;margin-top:6px"><video id="cam" playsinline muted style="width:100%;border-radius:8px;display:block"></video>
@@ -169,6 +175,9 @@
       <p class="hint" id="avNote"></p>
       <div id="avList" style="display:flex;gap:8px;flex-wrap:wrap"></div>
     </div>
+  </div>
+  <div class="pane" id="p-cast">
+    <p class="hint">These are the characters in this story. To put a real person's face on one, build that person under <a href="#" id="toPeople">Studio → People</a>, then choose them under "face" here.</p>
     <p class="hint">Change a type, colour or size, then save to see new pictures. To bring a new character into the film, add it here and tell Chat what it should do.</p>
     <div id="castList" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="row"><button id="bAddCast">+ Add character</button><button id="bSaveCast" class="primary">Save &amp; update pictures</button></div>
@@ -273,7 +282,7 @@ function applyLook() { const h = document.documentElement; h.dataset.theme = loc
 async function loadStories() {
   const r = await api('/api/stories'); META = r;
   $('stories').innerHTML = r.stories.map(n => `<div class="story ${n===cur?'on':''}" data-n="${esc(n)}">${esc(n.replace(/_/g,' '))}</div>`).join('') || '<p class="hint">No stories yet.</p>';
-  document.querySelectorAll('.story').forEach(e => e.onclick = () => open(e.dataset.n));
+  document.querySelectorAll('.story').forEach(e => e.onclick = async () => { await open(e.dataset.n); if (S) showTab('script'); });
   const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
   $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available?'':'disabled'} ${a.id===pick?'selected':''}>${esc(a.label)} · ${esc(a.vendor)}${a.available?'':' (not installed)'}</option>`).join('');
   $('agent').hidden = r.agents.length < 2;
@@ -287,7 +296,7 @@ async function open(n, keep) {
   ALLCHAT = (await api('/api/chat')).messages || [];
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
-  drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
+  storyTabs(); drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
 async function newStory(idea) {
@@ -694,6 +703,8 @@ function drawUsage() {
 }
 
 /* ---- tabs, polling */
+$('toPeople').onclick = e => { e.preventDefault(); showTab('people'); };
+function storyTabs() { document.querySelectorAll('.tabs.instory button').forEach(b => b.disabled = !S); $('grpStory').textContent = S ? (S.cfg.title || cur.replace(/_/g, ' ')) : 'open a story to edit it'; }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });

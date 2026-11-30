@@ -194,7 +194,7 @@ def cmd_model(a):
 def cmd_avatar(a):
     """Build a webcam-captured avatar in Blender (in the background) and render pictures of it."""
     d = os.path.join(REPO, "avatars", a.id)
-    if not os.path.exists(os.path.join(d, "avatar.json")): sys.exit(f"No avatar called {a.id}. Capture one in the studio's Characters tab first.")
+    if not os.path.exists(os.path.join(d, "avatar.json")): sys.exit(f"No avatar called {a.id}. Build one under People in the studio first.")
     run_blender(["--python", RUN, "--", "avatar", a.id], os.path.join(d, "build.log"))
     print("avatar pictures:", d)
 

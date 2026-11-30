@@ -85,6 +85,9 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   story's own sound files, so there is sound even while the preview video is being rebuilt. **Move characters** puts
   a name tag on each character: drag a tag to a new spot and the scene is rebuilt with that character's whole path
   shifted (saved as `"placements"` in `story.json`). The motion is exported with every preview rebuild.
+- **The left menu** has two groups. **Studio** holds what belongs to every story: Stories, People (characters built
+  from a photo, video or the camera), Skills and Colours. **This story** holds what belongs to the open story, in the
+  order you work: Script, Characters, Sound, Share, Usage and Code; these are greyed out until a story is open.
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
   voice lines, music and effects. Click a line on the timeline to jump there.
 - **Characters** shows a picture of each character and lets you change its type, colours, size, hair, outfit,

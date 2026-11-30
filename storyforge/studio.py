@@ -151,7 +151,7 @@ JOB_NOTES = {"place": ("The character is moved and the preview is rebuilt. If a 
                        "The character could not be moved; open Details below the film to see why."),
              "previs": ("The gray-box previs is ready: one reference clip and start frame per shot, plus a prompt sheet, in the Share tab.",
                         "The previs could not be made; open Details below the film to see why."),
-             "avatar": ("Your avatar is built. Its pictures are in the Characters tab; choose it under \"face\" on any person to put it in a story.",
+             "avatar": ("Your avatar is built. Its pictures are under Studio → People; in a story's Characters tab, choose it under \"face\" on any person to put it in a story.",
                         "The avatar could not be built; open Details below the film to see why."),
              "undo": ("Undone. The preview shows the story as it was before.", "The change was undone, but the preview could not be rebuilt; open Details."),
              "preview": ("The preview is rebuilt.", "The preview could not be rebuilt; open Details below the film to see why."),
