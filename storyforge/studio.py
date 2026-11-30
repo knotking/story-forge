@@ -67,6 +67,46 @@ def save_sound(name, data):
     return "sounds/" + f + ".wav"
 
 
+ATTACH = os.path.join(REPO, "attachments")       # examples attached in the chat (pictures, video frames, sounds, documents); never committed
+ATT_NAME = re.compile(r"^[a-z0-9_]{1,70}\.(jpg|png|webp|gif|wav|txt|md|json|pdf)$")
+ATT_MAGIC = {"jpg": b"\xff\xd8", "png": b"\x89PNG", "webp": b"RIFF", "gif": b"GIF8", "wav": b"RIFF", "pdf": b"%PDF"}
+
+
+def save_attachment(data):
+    """Keep one example file sent from the chat box. Returns its file name inside attachments/."""
+    import base64
+    ext = (data.get("ext") or "").lower(); url = data.get("data") or ""
+    if ext not in ("jpg", "png", "webp", "gif", "wav", "txt", "md", "json", "pdf"): raise ValueError("this kind of file cannot be attached")
+    if "," not in url or len(url) > 45_000_000: raise ValueError("the file was not understood or is too large")
+    raw = base64.b64decode(url.split(",", 1)[1])
+    if not raw or not raw.startswith(ATT_MAGIC.get(ext, b"")): raise ValueError("the file does not look like a ." + ext + " file")
+    label = re.sub(r"[^a-z0-9]+", "_", (data.get("name") or "example").lower()).strip("_")[:40] or "example"
+    os.makedirs(ATTACH, exist_ok=True); f = f"{label}_{uuid.uuid4().hex[:6]}.{ext}"
+    open(os.path.join(ATTACH, f), "wb").write(raw)
+    return f
+
+
+def attachments_for(name, items):
+    """Check the attachments sent with a request. Returns (what to tell the agent, the list kept with the chat message).
+    Sounds are also copied into the story's sounds folder so the agent can use them in the film."""
+    lines = []; kept = []
+    for it in (items or [])[:12]:
+        f = str(it.get("file") or ""); label = re.sub(r"[\r\n\"]+", " ", str(it.get("label") or f))[:90]
+        if not ATT_NAME.match(f) or not os.path.isfile(os.path.join(ATTACH, f)): continue
+        ext = f.rsplit(".", 1)[1]; kind = "audio" if ext == "wav" else "doc" if ext in ("txt", "md", "json", "pdf") else "frame" if it.get("kind") == "frame" else "image"
+        if kind == "audio":
+            d = os.path.join(sdir(name), "sounds"); os.makedirs(d, exist_ok=True); shutil.copyfile(os.path.join(ATTACH, f), os.path.join(d, f))
+            lines.append(f'- stories/{name}/sounds/{f}: the sound "{label}". You cannot listen to it; go by what the person says about it. '
+                         f'It is already in the story\'s sounds, so it can be used as "sounds/{f}" for music, a sound effect or a spoken line.')
+        else:
+            what = {"image": "the picture", "frame": "a frame from the video", "doc": "the document"}[kind]
+            lines.append(f'- attachments/{f}: {what} "{label}"')
+        kept.append({"file": f, "kind": kind, "label": label})
+    note = ("(The person attached examples to show what they mean. Open each one with the Read tool and look at it before making the change; "
+            "they are examples to learn from, not files to edit:\n" + "\n".join(lines) + ")\n") if lines else ""
+    return note, kept
+
+
 def avatars():
     out = []
     for n in sorted(os.listdir(AVATARS)) if os.path.isdir(AVATARS) else []:
@@ -327,7 +367,7 @@ def job_view():
         done += f * s["expected"]; left += (1 - f) * s["expected"] if s["state"] in ("run", "todo") else 0
     j["doing"] = (j.get("steps") or [""])[-1] if j["running"] and any(o["key"] == "agent" and o["state"] == "run" for o in out) else ""
     j["ui"] = os.path.getmtime(os.path.join(os.path.dirname(__file__), "studio.html"))
-    j["queue"] = [{"id": q["id"], "story": q["story"], "text": q["shown"]} for q in list(QUEUE)]
+    j["queue"] = [{"id": q["id"], "story": q["story"], "text": q["shown"], "attachments": q.get("attachments") or []} for q in list(QUEUE)]
     j["stages"] = out; j["percent"] = round(100 * done / total) if out else None; j["seconds_left"] = round(left) if j["running"] else 0
     return j
 
@@ -383,7 +423,7 @@ def run_queue():
             if JOB["running"] or not QUEUE: return
             q = QUEUE.pop(0)
         try:
-            if os.path.isdir(os.path.join(STORIES, q["story"])) and ask(q["story"], q["prompt"], shown=q["shown"], agent_id=q["agent"]): return
+            if os.path.isdir(os.path.join(STORIES, q["story"])) and ask(q["story"], q["prompt"], shown=q["shown"], agent_id=q["agent"], attachments=q.get("attachments")): return
         except Exception as e:
             try: chat_add(q["story"], "note", f"A queued request could not be started ({e}): {q['shown'][:120]}")
             except Exception: pass
@@ -393,7 +433,7 @@ def sf(*args):
     return [sys.executable, "-m", "storyforge", *args]
 
 
-def ask(name, prompt, shown=None, agent_id=None):
+def ask(name, prompt, shown=None, agent_id=None, attachments=None):
     """Send a request to a coding agent for this story, then rebuild the preview. Returns False if busy."""
     agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
     if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
@@ -413,7 +453,7 @@ def ask(name, prompt, shown=None, agent_id=None):
     snap = snapshot(name)
     if not start_job(agent.id, name, steps, done, state["steps"]): return False
     sessions[agent.id] = session
-    chat_add(name, "you", shown or prompt, meta={"snapshot": snap, "agent": agent.id}, sessions=sessions)
+    chat_add(name, "you", shown or prompt, meta={"snapshot": snap, "agent": agent.id, **({"attachments": attachments} if attachments else {})}, sessions=sessions)
     return True
 
 
@@ -489,6 +529,8 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/story/([^/]+)", path)
             if m:
                 return self.send(load(m.group(1)))
+            if path.startswith("/attach/") and ATT_NAME.match(path[8:]):
+                return self.file(os.path.join(ATTACH, path[8:]))
             m = re.fullmatch(r"/sound/([^/]+)/([A-Za-z0-9_]{1,64}\.wav)", path)
             if m:
                 return self.file(os.path.join(sdir(m.group(1)), "sounds", m.group(2)))
@@ -521,6 +563,8 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/avatar/([A-Za-z0-9_-]{1,64})/delete", path)
             if m:
                 shutil.rmtree(os.path.join(AVATARS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
+            if path == "/api/attach":
+                return self.send({"ok": True, "file": save_attachment(data)})
             if path == "/api/queue/remove":
                 with LOCK: QUEUE[:] = [q for q in QUEUE if q["id"] != data.get("id")]
                 return self.send({"ok": True})
@@ -536,7 +580,8 @@ class Handler(BaseHTTPRequestHandler):
                              f"`python3 -m storyforge doctor` lists them, music, a few sound effects, and 5 to 8 short lines) and scene.py "
                              f"(pick the best-fitting set from storyforge/bl/sets, direct the characters with the Actor methods, and give every "
                              f"line a camera shot that shows faces). Use stories/luna_and_the_lost_kitten as the model.")
-                    ask(name, brief, shown=f"New story: {idea}", agent_id=data.get("agent"))
+                    note, kept = attachments_for(name, data.get("attachments"))
+                    ask(name, note + brief, shown=f"New story: {idea}", agent_id=data.get("agent"), attachments=kept)
                 return self.send({"ok": True, "name": name})
             m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo|sound|sound-delete)", path)
             if not m:
@@ -587,14 +632,15 @@ class Handler(BaseHTTPRequestHandler):
                 prompt = data.get("prompt", "").strip()
                 if not prompt: return self.send({"error": "empty request"}, 400)
                 focus = (data.get("focus") or "").strip()[:300]
-                full = f"(The person is pointing at: {focus})\n{prompt}" if focus else prompt
+                note, kept = attachments_for(name, data.get("attachments"))
+                full = note + (f"(The person is pointing at: {focus})\n{prompt}" if focus else prompt)
                 with LOCK:
                     busy = JOB["running"]
                     if busy:                                # busy: keep it and run it when the current work is done
                         if len(QUEUE) >= 20: return self.send({"error": "twenty requests are already waiting; let some finish first"}, 409)
-                        QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": full, "shown": prompt, "agent": data.get("agent")})
+                        QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": full, "shown": prompt, "agent": data.get("agent"), "attachments": kept})
                 if busy: return self.send({"ok": True, "queued": len(QUEUE)})
-                return self.send({"ok": ask(name, full, shown=prompt, agent_id=data.get("agent"))})
+                return self.send({"ok": ask(name, full, shown=prompt, agent_id=data.get("agent"), attachments=kept)})
         except KeyError:
             self.send({"error": "unknown story"}, 404)
         except (FileNotFoundError, ValueError) as e:

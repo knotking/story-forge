@@ -109,6 +109,9 @@ The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model fo
 - Blender 5 API: read enum values before setting them; material colours go on shader node inputs.
 - New reusable pieces go in `storyforge/bl/` (a set in `sets/`, a character in `characters.py` and `cast.py`,
   a voice engine in `tts.py`, music in `music.py`). Story-specific action stays in the story's `scene.py`.
+- Chat messages can carry examples (the Attach button, paste or drop): pictures, videos (the page keeps up to six frames),
+  sounds and PDF or text files. They are saved in `attachments/` (never committed), sounds are also copied into the story's
+  `sounds/`, and the request tells the agent to open them with Read. A message sent while a job runs waits in line.
 - The studio's chat goes through `storyforge/agents.py`. Each agent builds a command, reads the tool's event
   stream into progress lines and a reply, and reports metrics (tokens, cost, turns). Keep new agents sandboxed.
 - `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py` must not import `bpy`; they run on the

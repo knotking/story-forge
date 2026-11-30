@@ -50,6 +50,12 @@
   .msg.you { align-self:flex-end; background:var(--you); } .msg.claude { align-self:flex-start; background:var(--bg); border:1px solid var(--line); }
   .msg.working { color:var(--dim); font-size:13px; } .msg.intro { color:var(--dim); background:none; border:1px dashed var(--line); max-width:100%; }
   .msg.queued { opacity:.65; border:1px dashed var(--line); } .msg .unq { font-size:11px; padding:1px 7px; margin-left:6px; }
+  #atts { display:flex; flex-wrap:wrap; gap:6px; } #atts:empty { display:none; } #composer.drop { outline:2px dashed var(--accent, #6aa0ff); outline-offset:2px; }
+  .att { position:relative; display:flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:8px; padding:3px 22px 3px 3px; font-size:11px; color:var(--dim); max-width:170px; }
+  .att img, .msg .ex img { width:44px; height:44px; object-fit:cover; border-radius:6px; display:block; } .att span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .att button { position:absolute; right:2px; top:2px; padding:0 5px; font-size:12px; line-height:16px; border:none; background:none; }
+  .msg .ex { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; align-items:center; } .msg .ex img { width:72px; height:72px; cursor:zoom-in; } .msg .ex audio { height:30px; max-width:210px; }
+  .msg .ex .doc { border:1px solid var(--line); border-radius:6px; padding:4px 8px; font-size:11px; color:inherit; text-decoration:none; }
   .msg.note { align-self:center; color:var(--dim); font-size:12px; background:none; padding:0; } .msg .undo { display:block; margin-top:8px; font-size:12px; padding:3px 9px; }
   .msg .meta { display:block; margin-top:6px; font-size:11px; color:var(--dim); }
   #composer { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 12px 12px; border-top:1px solid var(--line); } #composer textarea { min-height:78px; }
@@ -122,8 +128,10 @@
   <div id="composer">
     <div id="chips"></div>
     <div id="focus" hidden><span id="focusText"></span><button id="bUnfocus" aria-label="Stop pointing" title="Stop pointing">×</button></div>
-    <textarea id="prompt" aria-label="Message" placeholder="Say what you want to change, in your own words."></textarea>
-    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Clear the conversation">Clear</button><button id="bAsk" class="primary">Send</button></div>
+    <div id="atts"></div>
+    <textarea id="prompt" aria-label="Message" placeholder="Say what you want to change, in your own words. Attach, paste or drop a picture, video, sound or document as an example."></textarea>
+    <input type="file" id="attFile" multiple hidden accept="image/*,video/*,audio/*,.txt,.md,.json,.pdf">
+    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><button id="bAttach" title="Attach a picture, video, sound or document as an example of what you want">📎 Attach</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Clear the conversation">Clear</button><button id="bAsk" class="primary">Send</button></div>
     <p class="hint" id="claudeNote"></p>
   </div>
 </div>
@@ -301,8 +309,44 @@ async function open(n, keep) {
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
 async function newStory(idea) {
-  const r = await api('/api/new', {idea, agent:$('agent').value}); if (r.error) { $('claudeNote').textContent = r.error; return false; }
+  const r = await api('/api/new', {idea, agent:$('agent').value, attachments:attList()}); if (r.error) { $('claudeNote').textContent = r.error; return false; }
   cur = r.name; localStorage.setItem('sf-story', cur); await loadStories(); poll(); return true; }
+
+/* ---- examples attached to a chat message: pictures, frames taken from a video, sounds and documents */
+let ATT = [], attBusy = 0;
+const attList = () => ATT.map(a => ({file:a.file, kind:a.kind, label:a.label}));
+function clearAtt() { ATT = []; drawAtt(); }
+function drawAtt() { $('atts').innerHTML = ATT.map((a, i) => `<div class="att" title="${esc(a.label)}">${a.kind === 'image' || a.kind === 'frame' ? `<img src="/attach/${a.file}" alt="">` : a.kind === 'audio' ? '🔊' : '📄'}<span>${esc(a.label)}</span><button data-i="${i}" aria-label="Remove ${esc(a.label)}" title="Remove">×</button></div>`).join('');
+  $('atts').querySelectorAll('button').forEach(b => b.onclick = () => { ATT.splice(+b.dataset.i, 1); drawAtt(); }); }
+const dataUrl = blob => new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => bad(new Error('the file could not be read')); fr.readAsDataURL(blob); });
+async function putAtt(blob, ext, name, kind, label) { if (ATT.length >= 8) throw new Error('eight examples at most per message');
+  const r = await api('/api/attach', {ext, name, data: await dataUrl(blob)}); if (!r.ok) throw new Error(r.error || 'the studio did not accept it');
+  ATT.push({file:r.file, kind, label}); drawAtt(); }
+function shrink(src, w, h, max) { const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9)); }
+async function videoFrames(file, base) { const v = document.createElement('video'), url = URL.createObjectURL(file); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  try { await new Promise((ok, bad) => { v.onloadeddata = ok; v.onerror = () => bad(new Error('this video could not be opened')); setTimeout(() => bad(new Error('this video took too long to open')), 15000); });
+    const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 0, n = dur ? Math.min(6, Math.max(1, Math.round(dur))) : 1;
+    for (let i = 0; i < n; i++) { const t = dur ? dur * (i + 0.5) / n : 0;
+      await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 4000); v.currentTime = t; });
+      await putAtt(await shrink(v, v.videoWidth, v.videoHeight, 1024), 'jpg', base, 'frame', `${file.name} at ${t.toFixed(1)}s`); }
+  } finally { URL.revokeObjectURL(url); } }
+async function attach(files) { const say = t => $('claudeNote').textContent = t; attBusy++;
+  try { for (const f of files) { const name = f.name || 'pasted', base = name.replace(/\.[^.]*$/, ''), ext = (name.split('.').pop() || '').toLowerCase(), type = f.type || '';
+      try { say(`Preparing ${name}…`);
+        if (type.startsWith('image/')) { const bm = await createImageBitmap(f).catch(() => { throw new Error('this picture could not be opened'); }); await putAtt(await shrink(bm, bm.width, bm.height, 1568), 'jpg', base, 'image', name); }
+        else if (type.startsWith('video/')) await videoFrames(f, base);
+        else if (type.startsWith('audio/')) await putAtt(await toWav(f), 'wav', base, 'audio', name);
+        else if (['txt', 'md', 'json', 'pdf'].includes(ext)) { if (f.size > 20e6) throw new Error('documents can be 20 MB at most'); await putAtt(f, ext, base, 'doc', name); }
+        else throw new Error('only pictures, videos, sounds, PDF and text files can be attached');
+        say(''); } catch (e) { say(`${name} was not attached: ${e.message}.`); break; } }
+  } finally { attBusy--; } }
+$('bAttach').onclick = () => $('attFile').click();
+$('attFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; attach(fs); };
+$('prompt').addEventListener('paste', e => { const fs = [...(e.clipboardData ? e.clipboardData.files : [])]; if (fs.length) { e.preventDefault(); attach(fs); } });
+(c => { c.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); c.classList.add('drop'); } });
+  c.addEventListener('dragleave', () => c.classList.remove('drop'));
+  c.addEventListener('drop', e => { c.classList.remove('drop'); if (e.dataTransfer.files.length) { e.preventDefault(); attach([...e.dataTransfer.files]); } }); })($('composer'));
 
 /* ---- chat */
 function setFocus(t) { focus = t || ''; $('focus').hidden = !focus; $('focusText').textContent = 'Pointing at ' + focus; }
@@ -313,27 +357,32 @@ function metaLine(m) { const x = m.metrics || {}, bits = [agentLabel(m.agent), d
   if (x.tokens_in != null || x.tokens_out != null) bits.push(`${num((x.tokens_in || 0) + (x.tokens_cached || 0))} in / ${num(x.tokens_out || 0)} out tokens`);
   if (x.cost_usd) bits.push('$' + x.cost_usd.toFixed(2)); return bits.filter(Boolean).join(' · '); }
 let QUEUED = [], queueKey = '';      // requests sent while the studio was busy, waiting their turn
+function exHtml(list) { return list && list.length ? '<div class="ex">' + list.map(a => { const u = '/attach/' + encodeURIComponent(a.file), t = esc(a.label || a.file);
+  return a.kind === 'audio' ? `<audio controls preload="none" src="${u}" title="${t}"></audio>` : a.kind === 'doc' ? `<a class="doc" href="${u}" target="_blank" rel="noopener">📄 ${t}</a>`
+    : `<a href="${u}" target="_blank" rel="noopener" title="${t}"><img src="${u}" alt="${t}" loading="lazy"></a>`; }).join('') + '</div>' : ''; }
 function drawChat(working) {
   if (working === undefined) working = wasRunning ? lastWorking : '';
   const c = $('chat'), mine = (S && S.chat) || [], msgs = ALLCHAT.length ? ALLCHAT : mine; let lastStory = null;
   const head = m => { if (!m.story || m.story === lastStory) return ''; lastStory = m.story; return `<div class="msg note">— ${esc(m.story.replace(/_/g, ' '))} —</div>`; };
   c.innerHTML = (msgs.length ? '' : '<div class="msg intro">This is the one place to talk to story-forge. Say what you want, typed or dictated: start a new story, change the script, characters, voices, music or scenes. Results and problems are reported back here. Click a line on the timeline, a frame or a character to point at it.</div>')
     + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1 && (!m.story || m.story === cur), canUndo = mine.some(x => x.snapshot && !x.undone);
-        return head(m) + `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude'}">${esc(m.text)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
+        return head(m) + `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude'}">${esc(m.text)}${exHtml(m.attachments)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
     + (working ? `<div class="msg claude working">${esc(working)}</div>` : '')
-    + QUEUED.map((q, i) => `<div class="msg you queued">${esc(q.text)}<span class="meta">Waiting${q.story !== cur ? ' · ' + esc(q.story.replace(/_/g, ' ')) : ''} · ${i ? 'number ' + (i + 1) + ' in line' : 'runs next'} <button class="unq" data-id="${q.id}">Remove</button></span></div>`).join('');
+    + QUEUED.map((q, i) => `<div class="msg you queued">${esc(q.text)}${exHtml(q.attachments)}<span class="meta">Waiting${q.story !== cur ? ' · ' + esc(q.story.replace(/_/g, ' ')) : ''} · ${i ? 'number ' + (i + 1) + ' in line' : 'runs next'} <button class="unq" data-id="${q.id}">Remove</button></span></div>`).join('');
   lastWorking = working || ''; c.scrollTop = c.scrollHeight;
   const u = c.querySelector('.undo'); if (u) u.onclick = doUndo;
   c.querySelectorAll('.unq').forEach(b => b.onclick = async () => { await api('/api/queue/remove', {id: b.dataset.id}); poll(); });
   $('bUndoTop').disabled = !!working || !mine.some(x => x.snapshot && !x.undone);
 }
-$('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text) return;
+$('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text) { if (ATT.length) $('claudeNote').textContent = 'Say what these examples are for, then send.'; return; }
   const idea = /^new story\s*[:\-–]?\s*/i.test(text) ? text.replace(/^new story\s*[:\-–]?\s*/i, '') : (!cur ? text : '');
   if (idea || /^new story/i.test(text)) { if (!idea) { $('claudeNote').textContent = 'Describe the story after "New story:".'; return; }
-    if (await newStory(idea)) { $('prompt').value = ''; $('claudeNote').textContent = ''; } return; }
-  const r = await api(`/api/story/${cur}/ask`, {prompt:text, focus, agent:$('agent').value}); setFocus('');
+    if (attBusy) { $('claudeNote').textContent = 'Still preparing the attachments; try again in a moment.'; return; }
+    if (await newStory(idea)) { $('prompt').value = ''; $('claudeNote').textContent = ''; clearAtt(); } return; }
+  if (attBusy) { $('claudeNote').textContent = 'Still preparing the attachments; try again in a moment.'; return; }
+  const r = await api(`/api/story/${cur}/ask`, {prompt:text, focus, agent:$('agent').value, attachments:attList()}); setFocus('');
   if (!r.ok) { $('claudeNote').textContent = r.error || 'Still working on the previous request.'; return; }
-  $('prompt').value = ''; $('claudeNote').textContent = r.queued ? 'Added to the line: it starts when the current work is done.' : '';
+  clearAtt(); $('prompt').value = ''; $('claudeNote').textContent = r.queued ? 'Added to the line: it starts when the current work is done.' : '';
   if (r.queued) return poll(); await open(cur, true); poll(); };
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
 $('bNewChat').onclick = async () => { await api(`/api/story/${cur}/newchat`, {}); open(cur, true); };
@@ -824,7 +873,7 @@ async function poll() {
   else if (qk !== queueKey) drawChat();
   queueKey = qk;
   if (j.ui) { if (!uiVersion) uiVersion = j.ui;                    // the studio itself was updated: pick up the new page when nothing is in progress here
-    else if (j.ui !== uiVersion && !imm && !srcMode && !$('prompt').value.trim() && !(sndRec && sndRec.state === 'recording')) { location.reload(); return; } }
+    else if (j.ui !== uiVersion && !imm && !srcMode && !$('prompt').value.trim() && !ATT.length && !attBusy && !(sndRec && sndRec.state === 'recording')) { location.reload(); return; } }
   if (wasRunning && !j.running && cur) { picked = null; wasRunning = false; loadSkills(); loadAvatars().then(() => open(cur, true)); }
   else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;
