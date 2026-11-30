@@ -285,13 +285,37 @@ def stage_fraction(story, st, now):
     return guess
 
 
+# What the assistant is doing while it writes, worked out from the files it touches and the commands it runs.
+WRITING = [("Understanding the request", None), ("Writing the script", "story.json"), ("Directing the scene", "scene.py"), ("Checking its work", "storyforge")]
+
+
+def writing_phase(steps):
+    """How far the assistant has got: the furthest phase whose sign has shown up in its steps (0 to 3)."""
+    reached = 0
+    for s in steps:
+        act = s.startswith(("Editing", "Writing", "Running"))
+        for i, (_, mark) in enumerate(WRITING):
+            if mark and act and mark in s: reached = max(reached, i)
+    return reached
+
+
 def job_view():
     """The job as the page sees it: every stage with its state and percent, the overall percent and the seconds left."""
     j = dict(JOB); now = time.time(); out = []; done = left = 0.0; total = sum(s["expected"] for s in j.get("stages", [])) or 1.0
     for s in j.get("stages", []):
         f = 1.0 if s["state"] == "done" else stage_fraction(j["story"], s, now) if s["state"] == "run" else 0.0
+        if s["key"] == "agent":                        # the writing stage is shown as its own four steps
+            ph = writing_phase(j.get("steps", [])); n = len(WRITING)
+            if s["state"] == "run": f = min(0.95, max(f, ph / n) if ph else f * 0.6)
+            for i, (label, _) in enumerate(WRITING):
+                state = s["state"] if s["state"] in ("done", "todo") else ("done" if i < ph else s["state"] if i == ph else "todo")
+                out.append({"key": "agent", "label": label, "state": state, "percent": 100 if state == "done" else round(100 * min(0.95, max(0.0, f * n - i))) if state == "run" else 0,
+                            "seconds": s.get("seconds") if i == n - 1 else None, "by": s["label"].replace("Writing with ", "")})
+        else:
+            out.append({"key": s["key"], "label": s["label"], "state": s["state"], "percent": round(100 * f), "seconds": s.get("seconds")})
         done += f * s["expected"]; left += (1 - f) * s["expected"] if s["state"] in ("run", "todo") else 0
-        out.append({"key": s["key"], "label": s["label"], "state": s["state"], "percent": round(100 * f), "seconds": s.get("seconds")})
+    j["doing"] = (j.get("steps") or [""])[-1] if j["running"] and any(o["key"] == "agent" and o["state"] == "run" for o in out) else ""
+    j["ui"] = os.path.getmtime(os.path.join(os.path.dirname(__file__), "studio.html"))
     j["stages"] = out; j["percent"] = round(100 * done / total) if out else None; j["seconds_left"] = round(left) if j["running"] else 0
     return j
 
@@ -326,7 +350,7 @@ def start_job(title, story, steps, on_done=None, step_list=None):
                 JOB["log"] += f"{e}\n"; code = 127
             outputs.append(text); times.append(time.time() - t0); st.update(state="fail" if code else "done", seconds=round(times[-1], 1))
             if code: break
-            if st["key"] != "agent": timings(story, {st["key"]: times[-1]})
+            timings(story, {st["key"]: times[-1]})
         if on_done:
             try: on_done(outputs, code, times)
             except Exception as e: JOB["log"] += f"{e}\n"

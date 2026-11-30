@@ -740,9 +740,15 @@ function drawFlow(j, name) { const f = $('flow'), st = j.stages || [];
   const now = st.find(s => s.state === 'run'), bad = st.find(s => s.state === 'fail'), left = j.seconds_left, pct = bad ? j.percent : j.running ? j.percent : 100;
   const time = s => s >= 90 ? `about ${Math.round(s / 60)} min left` : s > 5 ? `about ${Math.max(10, Math.round(s / 10) * 10)} s left` : 'nearly done';
   const head = bad ? `Stopped at “${bad.label}”. Open Details below to see why.` : now ? `Step ${st.indexOf(now) + 1} of ${st.length}: ${now.label}` : 'Finished';
-  f.innerHTML = `<div class="top"><b>${esc(head)}</b><span>${pct}%${j.running ? ' · ' + time(left) : ''}</span></div>
+  const doing = j.doing ? `<span class="hint" style="margin-left:10px">${esc(j.doing.slice(0, 90))}</span>` : '';
+  f.innerHTML = `<div class="top"><span><b>${esc(head)}</b>${doing}</span><span>${pct}%${j.running ? ' · ' + time(left) : ''}</span></div>
     <div class="bar ${bad ? 'err' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
     <div class="steps">${st.map((s, i) => `<span class="step ${s.state}" title="${s.seconds != null ? 'took ' + s.seconds + ' s' : ''}">${s.state === 'done' ? '✓ ' : s.state === 'fail' ? '✕ ' : (i + 1) + '. '}${esc(s.label)}${s.state === 'run' ? ' ' + s.percent + '%' : ''}</span>`).join('')}</div>`; }
+/* the same workflow as plain text, for the chat */
+function flowText(j) { const st = j.stages || []; if (!st.length) return j.steps.length ? j.steps.slice(-6).map(s => '• ' + s).join('\n') : 'Thinking…';
+  return `${j.percent}% done` + (j.seconds_left > 5 ? ` · about ${j.seconds_left >= 90 ? Math.round(j.seconds_left / 60) + ' min' : Math.max(10, Math.round(j.seconds_left / 10) * 10) + ' s'} left` : '') + '\n'
+    + st.map(s => `${s.state === 'done' ? '✓' : s.state === 'run' ? '▸' : s.state === 'fail' ? '✕' : '○'} ${s.label}${s.state === 'run' ? ' … ' + s.percent + '%' : ''}`).join('\n') + (j.doing ? '\n\n' + j.doing.slice(0, 120) : ''); }
+let uiVersion = 0;
 async function poll() {
   const j = await api('/api/job'), st = $('status'), isAgent = META.agents.some(a => a.id === j.title), name = isAgent ? agentLabel(j.title) : j.title;
   st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? name + ' working…' : j.code ? name + ' failed' : j.code === 0 ? name + ' done' : 'idle';
@@ -750,7 +756,9 @@ async function poll() {
   drawFlow(j, name); if (j.running && j.percent != null) st.textContent = `${name} working… ${j.percent}%`;
   if (j.log) { const l = $('log'); l.textContent = j.log; l.scrollTop = l.scrollHeight; }
   if (j.running && isAgent && j.story === cur)
-    drawChat(j.log.includes('storyforge voices') ? 'Rebuilding the preview…' : (j.steps.length ? j.steps.slice(-6).map(s => '• ' + s).join('\n') : 'Thinking…'));
+    drawChat(flowText(j));
+  if (j.ui) { if (!uiVersion) uiVersion = j.ui;                    // the studio itself was updated: pick up the new page when nothing is in progress here
+    else if (j.ui !== uiVersion && !imm && !srcMode && !$('prompt').value.trim() && !(sndRec && sndRec.state === 'recording')) { location.reload(); return; } }
   if (wasRunning && !j.running && cur) { picked = null; wasRunning = false; loadSkills(); loadAvatars().then(() => open(cur, true)); }
   else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;
