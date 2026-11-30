@@ -87,6 +87,19 @@ Each request runs the same steps, shown as a bar above the film and a checklist 
 
 **Immersive 3D** plays the story inside its set, in the browser, with voices and music. You can orbit the camera or follow the film's own camera. **Move characters** lets you drag a character to a new spot on the ground; the studio then rebuilds the scene with that character moved.
 
+## 4b. Story book
+
+**📖 Story book** (top bar, or "Read as a book" on a story's card) turns the story into a 3D book the reader takes part in:
+
+- **Pages:** each spoken line is a page. It is read aloud inside the 3D set while the words light up, then the book waits. Turn pages with the buttons or the arrow keys; "turn pages for me" does it for you.
+- **Play a part:** choose a character and the book stops reading that character's lines. On those pages it says "Your turn" and waits for you to read them aloud.
+- **Tap a character** to hear what they last said. Switch the film camera off (top) to look around the set yourself.
+- **The end:** if a local helper model is downloaded (see Models), the last page asks three questions about the story.
+
+## 4c. Models
+
+The **Models** tab on the home screen is the local model garden. It shows this computer's graphics card and how full it is, the open models that fit on it, and which are downloaded and running. Text models (such as Gemma) can be downloaded there with one button; they run through Ollama, which the studio keeps in your home folder. The downloaded helper model powers "✨ Suggest the basics" in the add-story form and the story book's questions, on this computer only. Voice, music, picture and 3D models are listed so you can see what fits, but are not connected yet.
+
 ## 5. Render and share
 
 - **● Render video** makes the full-quality MP4 with sound.

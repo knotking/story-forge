@@ -13,6 +13,7 @@ story-forge is deliberately small: one web page, one Python server built on the 
 | Chat agent | `storyforge/agents.py` | Starts Claude Code for each request and turns its event stream into progress lines, a reply and usage numbers. Codex and Gemini adapters exist but are switched off |
 | Voices | `storyforge/tts.py` | Piper, Flite and ElevenLabs behind one `say()` function |
 | Music and effects | `storyforge/music.py` | A synthesizer in pure Python that writes WAV files |
+| Local models | `storyforge/models.py` | The model garden: reads the graphics card, lists open models that fit, starts Ollama on its own port (11435) and asks it questions |
 | Timing | `storyforge/timing.py` | Works out when each line starts from the lengths of the voice files |
 | Blender side | `storyforge/bl/` | `run.py` (entry point inside Blender), `kit.py` (helpers and the `Story` object), `cast.py`, `people.py`, `characters.py`, `heroes.py` (characters), `acting.py` (walk, talk, wave, dance), `sets/` (park, kitchen, street, forest, stage and more) |
 | Command line | `storyforge/cli.py` | Every step as a command; the studio calls these same commands |

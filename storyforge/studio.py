@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import agents, castinfo, music, share, timing, tts, youtube
+from . import agents, castinfo, models, music, share, timing, tts, youtube
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -308,6 +308,32 @@ def lib_delete(data):
         if os.path.isfile(f): os.remove(f)
 
 
+def book_quiz(name):
+    """Three questions about the story for the reader at the end of the story book, written by the local helper model.
+    Kept in build/book_quiz.json until the words of the story change. Returns [] when no local model is available."""
+    import hashlib
+    d = sdir(name); cfg = json.load(open(os.path.join(d, "story.json"))); text = "\n".join(f"{l.get('voice', '')}: {l.get('text', '')}" for l in cfg.get("lines", []))
+    tag = hashlib.sha256(text.encode()).hexdigest()[:16]; path = os.path.join(d, "build", "book_quiz.json")
+    if os.path.isfile(path):
+        try:
+            kept = json.load(open(path))
+            if kept.get("tag") == tag: return kept["questions"]
+        except ValueError: pass
+    if not models.helper() or not text.strip(): return []
+    raw = models.ask("Here is a short story, line by line:\n\n" + text[:6000] + "\n\nWrite 3 friendly questions a child could answer after hearing it, each about something that clearly happens "
+                     "in the story. Answer with one JSON object: {\"questions\": [{\"q\": \"...\", \"choices\": [\"...\", \"...\", \"...\"], \"answer\": 0}]} where \"answer\" is the "
+                     "position (0, 1 or 2) of the right choice. Mix up where the right choice sits. Keep every question and choice short.", as_json=True)
+    out = []
+    try:
+        for q in json.loads(raw).get("questions", [])[:3]:
+            ch = [str(c)[:80] for c in q.get("choices", [])][:3]; a = q.get("answer")
+            if len(ch) == 3 and isinstance(a, int) and 0 <= a < 3 and str(q.get("q") or "").strip(): out.append({"q": str(q["q"])[:160], "choices": ch, "answer": a})
+    except (ValueError, AttributeError): pass
+    if out:
+        os.makedirs(os.path.dirname(path), exist_ok=True); json.dump({"tag": tag, "questions": out}, open(path, "w"), indent=1)
+    return out
+
+
 def story_cards():
     """Every story as the home screen shows it: title, a picture, how big it is and when it last changed; newest first."""
     out = []
@@ -320,7 +346,7 @@ def story_cards():
         changed = max(os.path.getmtime(f), os.path.getmtime(os.path.join(d, "scene.py")) if os.path.isfile(os.path.join(d, "scene.py")) else 0)
         out.append({"name": n, "title": cfg.get("title") or n.replace("_", " "), "lines": len(cfg.get("lines") or []), "cast": len(cfg.get("cast") or []),
                     "thumb": f"/file/{n}/stills/{stills[len(stills) // 2]}" if stills else None, "changed": changed,
-                    "video": playable(os.path.join(d, "build", n + ".mp4"))})
+                    "video": playable(os.path.join(d, "build", n + ".mp4")), "book": os.path.isfile(os.path.join(d, "build", n + ".glb"))})
     return sorted(out, key=lambda c: -c["changed"])
 
 
@@ -619,6 +645,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"skills": skills()})
             if path == "/api/library":
                 return self.send(lib_list())
+            if path == "/api/models":
+                return self.send(models.view())
             m = re.fullmatch(r"/library/(characters|music)/([a-z0-9_]{1,48}\.(png|wav))", path)
             if m:
                 return self.file(os.path.join(LIB, m.group(1), m.group(2)))
@@ -668,6 +696,26 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/avatar/([A-Za-z0-9_-]{1,64})/delete", path)
             if m:
                 shutil.rmtree(os.path.join(AVATARS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
+            if path == "/api/models/pull":
+                models.pull(data.get("id") or ""); return self.send({"ok": True})
+            if path == "/api/models/remove":
+                models.remove(data.get("id") or ""); return self.send({"ok": True})
+            if path == "/api/models/use":
+                if data.get("id") not in models.BY_ID: raise ValueError("unknown model")
+                models.choices({"helper": data["id"]}); return self.send({"ok": True})
+            if path == "/api/models/try":
+                t0 = time.time(); text = models.ask((data.get("prompt") or "").strip()[:2000] or "Say hello in one short sentence.", model=data.get("id") or None)
+                return self.send({"ok": True, "text": text, "seconds": round(time.time() - t0, 1)})
+            if path == "/api/models/draft":                # the add-story form: a local model suggests the basics from the idea
+                idea = (data.get("idea") or "").strip()[:2000]
+                if not idea: raise ValueError("say what happens in the story first")
+                raw = models.ask("A person wants a short narrated 3D animated film for a general audience. Their idea:\n\n" + idea + "\n\nSuggest the basics. Answer with one JSON object with exactly these keys: "
+                                 '"title" (at most 6 words), "happens" (the idea told as 2 or 3 clear sentences with a beginning, middle and end), "characters" (2 to 4 main characters, each with a name and a few words), '
+                                 '"place" (where it happens, a few words), "mood" (one of: Warm and gentle, Funny and playful, Exciting adventure, Calm bedtime, Mysterious, "Sad, then hopeful").', as_json=True)
+                try: d = json.loads(raw)
+                except ValueError: raise RuntimeError("the local model did not answer in the expected form; try again")
+                flat = lambda v: ", ".join(flat(x) for x in v) if isinstance(v, list) else ": ".join(str(x) for x in v.values()) if isinstance(v, dict) else str(v or "")
+                return self.send({"ok": True, **{k: flat(d.get(k))[:600] for k in ("title", "happens", "characters", "place", "mood")}, "model": models.helper()})
             if path == "/api/library/save":
                 return self.send({"ok": True, **lib_save(data)})
             if path == "/api/library/use":
@@ -707,6 +755,9 @@ class Handler(BaseHTTPRequestHandler):
                     if not busy: ask(name, note + brief, shown=shown, agent_id=data.get("agent"), attachments=kept)
                     return self.send({"ok": True, "name": name, "queued": busy})
                 return self.send({"ok": True, "name": name})
+            m = re.fullmatch(r"/api/story/([^/]+)/quiz", path)
+            if m:
+                return self.send({"ok": True, "questions": book_quiz(m.group(1))})
             m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo|sound|sound-delete)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
@@ -776,6 +827,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port=8765):
+    threading.Thread(target=lambda: (models.start(), models.learn_sizes()), daemon=True).start()      # the local model runner, if installed
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"story-forge studio: http://127.0.0.1:{port}  (Ctrl+C to stop)")
     try: srv.serve_forever()

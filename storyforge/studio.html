@@ -35,6 +35,20 @@
   #imm .bar { position:absolute; left:0; right:0; display:flex; gap:8px; align-items:center; padding:10px 14px; background:linear-gradient(rgba(0,0,0,.55),transparent); } #imm .bar.top { top:0; }
   #imm .bar.bottom { bottom:0; background:linear-gradient(transparent,rgba(0,0,0,.65)); } #imm .bar b { flex:1; font-size:15px; } #imm button { background:rgba(20,24,34,.8); color:#fff; border:1px solid rgba(255,255,255,.25); }
   #immSeek { flex:1; } #immSub { position:absolute; left:50%; transform:translateX(-50%); bottom:64px; max-width:70%; text-align:center; font-size:20px; padding:6px 14px; border-radius:8px; background:rgba(0,0,0,.6); }
+  #imm.book #immSub, #imm.book .bar.bottom, #imm.book #immMove, #imm.book #immInset, #imm.book #immFilm, #imm.book #immSound { display:none; }
+  #immBook { position:absolute; left:50%; transform:translateX(-50%); bottom:22px; width:min(820px,92vw); background:#fbf5e6; color:#2b2218; border-radius:6px 16px 16px 6px; padding:18px 24px 14px 30px;
+    box-shadow:0 10px 40px rgba(0,0,0,.5), inset 10px 0 14px -8px rgba(90,60,20,.35); font-family:Georgia,"Iowan Old Style","Times New Roman",serif; } #immBook[hidden] { display:none; }
+  #immBook.cover { bottom:50%; transform:translate(-50%,50%); text-align:center; padding:44px 30px; background:#7b2d3b; color:#fbf5e6; width:min(560px,90vw); box-shadow:0 10px 50px rgba(0,0,0,.6), inset 14px 0 18px -8px rgba(0,0,0,.45); }
+  #immBook.cover h2 { font-size:34px; margin:0 0 10px; line-height:1.2; } #immBook h2 { margin:0 0 8px; } #immBook .who { font:600 12px system-ui,sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#9a6a2a; }
+  #immBook .words { font-size:25px; line-height:1.45; margin:6px 0 12px; min-height:72px; animation:pageIn .45s ease; } #immBook .words span { transition:color .15s; color:#a89c86; } #immBook .words span.lit { color:#2b2218; }
+  #immBook .words.mine span { color:#2b2218; } #immBook .turn { font:600 13px system-ui,sans-serif; color:#b3401f; margin-bottom:6px; }
+  @keyframes pageIn { from { opacity:0; transform:translateX(26px) rotateY(-12deg); transform-origin:left; } to { opacity:1; transform:none; } }
+  #immBook .ctl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font:13px system-ui,sans-serif; } #immBook .ctl .sp { flex:1; text-align:center; color:#8a7a60; }
+  #imm #immBook button, #immBook select { background:#efe4c8; color:#2b2218; border:1px solid #cdbd96; border-radius:8px; padding:6px 12px; font:13px system-ui,sans-serif; cursor:pointer; } #imm #immBook button:disabled { opacity:.4; }
+  #imm #immBook button.go { background:#7b2d3b; color:#fbf5e6; border-color:#7b2d3b; } #imm #immBook.done button.go { animation:nudge 1.2s ease-in-out infinite; } @keyframes nudge { 50% { transform:translateX(5px); } }
+  #imm #immBook.cover button.go { background:#fbf5e6; color:#7b2d3b; font-size:17px; padding:10px 26px; margin-top:16px; } #immBook .quiz { font:14px system-ui,sans-serif; margin:10px 0; } #immBook .quiz p { margin:10px 0 5px; font-weight:600; }
+  #imm #immBook .quiz button { margin:0 6px 6px 0; } #imm #immBook .quiz button.right { background:#2e8b57; color:#fff; border-color:#2e8b57; } #imm #immBook .quiz button.wrong { background:#c96a5a; color:#fff; border-color:#c96a5a; }
+  @media (prefers-reduced-motion:reduce) { #immBook .words, #imm #immBook.done button.go { animation:none; } }
   #immNote { position:absolute; left:14px; top:52px; font-size:13px; opacity:.85; text-shadow:0 1px 3px #000; }
   #immSound { position:absolute; left:14px; top:72px; font-size:12px; opacity:.8; text-shadow:0 1px 3px #000; }
   #imm .immTag { background:#ffd24a; color:#222; border:2px solid #fff; border-radius:99px; padding:4px 11px; font-size:13px; font-weight:600; cursor:grab; touch-action:none; box-shadow:0 2px 8px rgba(0,0,0,.5); }
@@ -87,8 +101,15 @@
   /* left: menu and controls */
   section { order:1; border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
   .tabs { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line); flex:none; } 
-  #home { position:fixed; top:52px; left:0; right:0; bottom:0; z-index:40; background:var(--bg); overflow:auto; padding:22px clamp(16px,4vw,56px) 40px; } body:not(.home) #home { display:none; } body.home .instoryonly { display:none; } #bNewTop, body.home #b3d, body.home #bCompare { display:none; }
+  #home { position:fixed; top:52px; left:0; right:0; bottom:0; z-index:40; background:var(--bg); overflow:auto; padding:22px clamp(16px,4vw,56px) 40px; } body:not(.home) #home { display:none; } body.home .instoryonly { display:none; } #bNewTop, body.home #b3d, body.home #bBook, body.home #bCompare { display:none; }
   .hometabs { display:flex; gap:6px; margin-bottom:18px; } .hometabs button { border-radius:999px; padding:6px 18px; } .hometabs button.on { background:var(--accent); color:var(--on); border-color:var(--accent); }
+  .mgcard { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:14px 16px; margin-bottom:14px; max-width:980px; } #mgList h3 { margin:22px 0 10px; font-size:16px; }
+  .meter { height:14px; border-radius:7px; background:var(--field); overflow:hidden; display:flex; margin:10px 0 6px; } .meter i { display:block; height:100%; } .meter .u { background:var(--dim); } .meter .m { background:var(--accent); }
+  .mrow { border:1px solid var(--line); border-radius:10px; background:var(--panel); padding:10px 14px; display:grid; grid-template-columns:minmax(0,1fr) 150px 190px; gap:12px; align-items:center; max-width:980px; margin-bottom:8px; }
+  .mrow b { font-size:14px; } .mrow small { color:var(--dim); display:block; } .mrow .acts { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; } .mrow .acts button { font-size:12px; padding:4px 10px; }
+  .chip { display:inline-block; border-radius:999px; padding:1px 9px; font-size:11px; border:1px solid var(--line); margin-left:6px; white-space:nowrap; } .chip.fits { color:#4fd1a1; border-color:#4fd1a1; } .chip.tight { color:#f0b354; border-color:#f0b354; } .chip.too_big { color:#f0609e; border-color:#f0609e; }
+  .chip.on { background:var(--accent); color:var(--on); border-color:var(--accent); } .mbar { height:6px; border-radius:3px; background:var(--field); overflow:hidden; margin-top:5px; } .mbar i { display:block; height:100%; background:var(--accent); }
+  @media (max-width:800px) { .mrow { grid-template-columns:1fr; } .mrow .acts { justify-content:flex-start; } }
   #homeLib h3 { margin:22px 0 10px; font-size:16px; } .libgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; } .liblist { display:flex; flex-direction:column; gap:8px; max-width:760px; }
   .libcard { border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden; display:flex; flex-direction:column; } .libcard .pic { aspect-ratio:1; background:var(--field); display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:12px; }
   .libcard .pic img { width:100%; height:100%; object-fit:cover; object-position:top; } .libcard .txt { padding:8px 10px 10px; display:flex; flex-direction:column; gap:3px; } .libcard small, .librow small { color:var(--dim); }
@@ -99,7 +120,7 @@
   .scard { border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden; cursor:pointer; text-align:left; padding:0; color:inherit; font:inherit; display:flex; flex-direction:column; }
   .scard:hover, .scard:focus-visible { border-color:var(--accent); outline:none; } .scard .pic { aspect-ratio:16/9; background:var(--field); display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:13px; position:relative; }
   .scard .pic img { width:100%; height:100%; object-fit:cover; display:block; } .scard .badge { position:absolute; left:8px; top:8px; background:var(--accent); color:var(--on); border-radius:999px; padding:1px 9px; font-size:11px; }
-  .scard .txt { padding:10px 12px 12px; } .scard b { display:block; font-size:15px; overflow-wrap:anywhere; } .scard small { color:var(--dim); }
+  .scard .txt { padding:10px 12px 12px; } .scard .tobook { display:inline-block; margin-top:8px; font-size:12px; border:1px solid var(--line); border-radius:999px; padding:2px 10px; } .scard .tobook:hover { border-color:var(--accent); color:var(--accent); } .scard b { display:block; font-size:15px; overflow-wrap:anywhere; } .scard small { color:var(--dim); }
   #addForm { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:16px 18px; margin-bottom:20px; max-width:760px; display:flex; flex-direction:column; gap:10px; } #addForm[hidden] { display:none; }
   #addForm h3 { margin:0; } #addForm p { margin:0; } #addForm label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--dim); } #addForm .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   #addForm input, #addForm textarea, #addForm select { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
@@ -139,6 +160,7 @@
   <span id="status" class="pill">idle</span>
   <button id="bNewTop" title="Add a new story">＋ Add story</button>
   <button id="bUndoTop" class="instoryonly" disabled title="Undo the last change made in chat">↶ Undo</button>
+  <button id="bBook" hidden title="Read the story as a 3D story book: turn the pages, hear it read, play a part yourself">📖 Story book</button>
   <button id="b3d" hidden title="Step inside the set and watch the story play in 3D, with its sound">Immersive 3D</button>
   <button id="bCompare" hidden title="Frames from before and after the last change, side by side">Before / after</button>
   <button class="instoryonly" id="bPlay" title="Play the preview video">▶ Play</button>
@@ -166,11 +188,20 @@
   <div id="immStage"></div>
   <div class="bar top"><b id="immTitle"></b><button id="immFollow" title="Watch through the film's own camera, shot by shot, or look around freely">🎥 Film camera: off</button><button id="immMove" title="Drag characters to a new spot in the set">✥ Move characters</button><button id="immInset">Hide the film</button><button id="immFull">Full screen</button><button id="immClose" aria-label="Close immersive 3D">✕ Close</button></div>
   <div id="immNote"></div><div id="immSound"></div><div id="immSub" hidden></div>
+  <div id="immBook" hidden></div>
   <video id="immFilm" playsinline preload="auto" title="The film as it was shot"></video>
   <div class="bar bottom"><button id="immPlay">▶ Play</button><input type="range" id="immSeek" min="0" max="1000" value="0" aria-label="Position in the story"><span id="immTime">0:00</span></div>
 </div>
 <div id="home">
-  <div class="hometabs" role="tablist"><button id="hStories" class="on" role="tab">Stories</button><button id="hLibrary" role="tab" title="Characters, music and skills you can reuse in any story">Library</button></div>
+  <div class="hometabs" role="tablist"><button id="hStories" class="on" role="tab">Stories</button><button id="hLibrary" role="tab" title="Characters, music and skills you can reuse in any story">Library</button><button id="hModels" role="tab" title="Open AI models that run on this computer's graphics card">Models</button></div>
+  <div id="homeModels" hidden>
+    <p class="hint" style="max-width:820px">Open models that run on this computer's graphics card, so they are free to use and nothing they read leaves this machine. The list shows what fits; download one to use it.</p>
+    <div id="mgGpu" class="mgcard"></div>
+    <div id="mgTry" class="mgcard" hidden><b>Try the helper</b> <span class="hint" id="mgHelper"></span>
+      <div class="row" style="margin-top:8px"><input id="mgPrompt" placeholder="Ask something, for example: three titles for a story about a brave little kite" aria-label="Question for the local model" style="flex:1"><button id="mgAsk">Ask</button></div>
+      <div id="mgAnswer" class="msg claude md" style="margin-top:8px;max-width:100%" hidden></div></div>
+    <div id="mgList"></div>
+  </div>
   <div id="homeLib" hidden>
     <p class="hint" style="max-width:760px">Everything here can be reused in any story. Save a character from a story's Characters tab or music from its Sound tab; bring them into another story from the same tabs, or ask in the chat ("add Santa from the library").</p>
     <h3>Characters <span class="hint" id="libCN"></span></h3><div id="libChars" class="libgrid"></div>
@@ -188,7 +219,7 @@
       <label>Where it happens<input id="nsPlace" maxlength="300" placeholder="A park at sunset"></label></div>
     <div class="two"><label>Mood<select id="nsMood"><option value="">Let the studio choose</option><option>Warm and gentle</option><option>Funny and playful</option><option>Exciting adventure</option><option>Calm bedtime</option><option>Mysterious</option><option>Sad, then hopeful</option></select></label>
       <label>Length<select id="nsLength"><option value="">About a minute (5 to 8 lines)</option><option value="short, 3 to 5 lines, about half a minute">Short (about half a minute)</option><option value="long, 10 to 14 lines, about two minutes">Long (about two minutes)</option></select></label></div>
-    <div class="row"><button type="submit" class="primary" id="nsGo">Create story</button><button type="button" id="nsCancel">Cancel</button><span class="hint" id="nsNote" role="status"></span></div>
+    <div class="row"><button type="submit" class="primary" id="nsGo">Create story</button><button type="button" id="nsDraft" hidden title="A local model on this computer reads your idea and fills in the title, characters, place and mood. Nothing leaves this machine.">✨ Suggest the basics</button><button type="button" id="nsCancel">Cancel</button><span class="hint" id="nsNote" role="status"></span></div>
   </form>
   <div id="homeGrid"></div>
 </div>
@@ -361,8 +392,37 @@ function drawLib() { const kindName = k => (META.kinds && META.kinds[k] || {}).l
     await api('/api/library/delete', {type:b.dataset.t, id:b.dataset.id}); loadLib(); });
   $('libCast').innerHTML = `<option value="">${C.length ? '＋ From library…' : 'Library is empty'}</option>` + C.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(kindName(c.kind))})</option>`).join(''); $('libCast').disabled = !C.length;
   $('libMusic').innerHTML = `<option value="">${M.length ? 'Music from library…' : 'No music in the library yet'}</option>` + M.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join(''); $('libMusic').disabled = !M.length; }
-function homeTab(lib) { $('hStories').classList.toggle('on', !lib); $('hLibrary').classList.toggle('on', lib); $('homeLib').hidden = !lib; $('homeStories').hidden = lib; $('homeGrid').hidden = lib; if (lib) { addForm(false); $('bAddStory').hidden = false; loadLib(); loadSkills().then(drawLib); } }
-$('hStories').onclick = () => homeTab(false); $('hLibrary').onclick = () => homeTab(true);
+let HOMETAB = 'stories';
+function homeTab(t) { if (t === true) t = 'library'; if (!t) t = 'stories'; HOMETAB = t; const lib = t === 'library', mod = t === 'models';
+  $('hStories').classList.toggle('on', t === 'stories'); $('hLibrary').classList.toggle('on', lib); $('hModels').classList.toggle('on', mod);
+  $('homeLib').hidden = !lib; $('homeModels').hidden = !mod; $('homeStories').hidden = t !== 'stories'; $('homeGrid').hidden = t !== 'stories';
+  if (t !== 'stories') { addForm(false); $('bAddStory').hidden = false; } if (lib) { loadLib(); loadSkills().then(drawLib); } if (mod) loadModels(); }
+$('hStories').onclick = () => homeTab('stories'); $('hLibrary').onclick = () => homeTab('library'); $('hModels').onclick = () => homeTab('models');
+/* ---- the local model garden: what fits on this graphics card, what is downloaded, what is in use */
+let MG = null, mgTimer = null;
+async function loadModels() { const r = await api('/api/models'); if (r.models) { MG = r; drawModels(); }
+  clearTimeout(mgTimer); if (atHome() && HOMETAB === 'models') mgTimer = setTimeout(loadModels, MG && MG.models.some(m => m.pull) ? 1200 : 5000); $('nsDraft').hidden = !(MG && MG.use.helper && MG.models.some(m => m.id === MG.use.helper && m.installed)); }
+function drawModels() { const g = MG.gpu, held = MG.models.filter(m => m.loaded).reduce((a, m) => a + m.vram, 0), fitWord = {fits:'fits', tight:'tight fit', too_big:'too big', unknown:'unknown'};
+  $('mgGpu').innerHTML = g ? `<b>${esc(g.name)}</b> <span class="hint">· ${g.total} GB of graphics memory</span>
+      <div class="meter" role="img" aria-label="${g.used} of ${g.total} GB in use"><i class="m" style="width:${100 * held / g.total}%"></i><i class="u" style="width:${100 * Math.max(0, g.used - held) / g.total}%"></i></div>
+      <span class="hint">${g.used} GB in use now${held ? ` (${held.toFixed(1)} GB by local models, shown in colour)` : ''} · ${g.free} GB free · ${MG.disk_free} GB of disk free for downloads</span>`
+    : '<b>No NVIDIA graphics card was found.</b> <span class="hint">Models would run on the processor, slowly.</span>';
+  if (!MG.runner.installed) $('mgGpu').innerHTML += '<p class="hint" style="margin:8px 0 0">The model runner (Ollama) is not installed on this computer yet, so nothing can be downloaded from here.</p>';
+  const helper = MG.models.find(m => m.id === MG.use.helper && m.installed); $('mgTry').hidden = !helper; if (helper) $('mgHelper').textContent = `· ${helper.name} answers quick writing jobs, such as "Suggest the basics" when you add a story`;
+  $('mgList').innerHTML = Object.entries(MG.jobs).map(([job, label]) => { const list = MG.models.filter(m => m.job === job); if (!list.length) return '';
+    return `<h3>${esc(label)}</h3>` + list.map(m => { const isHelper = m.id === MG.use.helper && m.installed;
+      const acts = !m.can ? '<small>not connected to the studio yet</small>' : m.pull ? `<small>${esc(m.pull.status || 'downloading')} · ${m.pull.percent}%</small>`
+        : m.installed ? `${isHelper ? '' : `<button data-a="use" data-id="${m.id}">Use as helper</button>`}<button data-a="remove" data-id="${m.id}">Remove</button>`
+        : `<button data-a="pull" data-id="${m.id}" ${MG.runner.installed && m.fit !== 'too_big' ? '' : 'disabled'} ${m.pick ? 'class="primary"' : ''}>Download · ${m.gb} GB</button>`;
+      return `<div class="mrow"><div><b>${esc(m.name)}</b> <small style="display:inline">${esc(m.by)}</small>${m.pick && !m.installed ? '<span class="chip">suggested</span>' : ''}${m.sees ? '<span class="chip">sees pictures</span>' : ''}${m.loaded ? `<span class="chip on">running · ${m.vram} GB</span>` : m.installed ? '<span class="chip on">downloaded</span>' : ''}${isHelper ? '<span class="chip on">helper</span>' : ''}
+          <small>${esc(m.note)}</small>${m.error ? `<small style="color:#f0609e">Download failed: ${esc(m.error)}</small>` : ''}${m.pull ? `<div class="mbar"><i style="width:${m.pull.percent}%"></i></div>` : ''}</div>
+        <div><span class="chip ${m.fit}" style="margin-left:0">${fitWord[m.fit]}</span><small>needs about ${m.need} GB${g ? ' of ' + g.total : ''}</small></div><div class="acts">${acts}</div></div>`; }).join(''); }).join('');
+  $('mgList').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => { const a = b.dataset.a;
+    if (a === 'remove' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to remove'; return; }
+    b.disabled = true; const r = await api('/api/models/' + a, {id:b.dataset.id}); if (r.error) { b.disabled = false; b.textContent = r.error.slice(0, 60); return; } loadModels(); }); }
+$('mgAsk').onclick = async () => { const out = $('mgAnswer'); out.hidden = false; out.textContent = 'Thinking… (the first answer takes longer while the model loads onto the card)'; $('mgAsk').disabled = true;
+  const r = await api('/api/models/try', {prompt:$('mgPrompt').value}); $('mgAsk').disabled = false; out.innerHTML = r.ok ? md(r.text) + `<span class="meta">${r.seconds} seconds · on this computer</span>` : esc(r.error || 'No answer.'); loadModels(); };
+$('mgPrompt').addEventListener('keydown', e => { if (e.key === 'Enter') $('mgAsk').click(); });
 $('libCast').onchange = async e => { const id = e.target.value; if (!id || !cur) return; e.target.value = ''; e.target.blur();
   const r = await api('/api/library/use', {story:cur, type:'character', id}); if (!r.ok) { $('castNote').textContent = r.error || 'Not added.'; return; }
   await open(cur, true); const j = await api(`/api/story/${cur}/run`, {cmd:'cast'}); poll();
@@ -381,13 +441,19 @@ function drawHome() { const cards = META.cards || [];
   $('homeCount').textContent = cards.length ? `${cards.length} ${cards.length === 1 ? 'story' : 'stories'} · click one to open its story board` : '';
   $('homeGrid').innerHTML = cards.map(c => { const busy = HOMEJOB && HOMEJOB.running && HOMEJOB.story === c.name, waiting = !busy && HOMEJOB && (HOMEJOB.queue || []).some(q => q.story === c.name);
     return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
-      <span class="txt"><b>${esc(c.title)}</b><small>${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}</small></span></button>`; }).join('')
+      <span class="txt"><b>${esc(c.title)}</b><small>${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}</small>${c.book ? '<span class="tobook" role="button" tabindex="0" title="Read it as a 3D story book">📖 Read as a book</span>' : ''}</span></button>`; }).join('')
     || '<p class="hint">No stories yet. Press ＋ Add story to make your first one.</p>';
-  $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = () => enter(b.dataset.n)); }
+  $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = async e => { const book = e.target.closest('.tobook'); await enter(b.dataset.n); if (book && S && S.model) openBook(); }); }
 async function enter(n) { document.body.classList.remove('home'); sessionStorage.setItem('sf-view', 'story'); await open(n); if (S) showTab('script'); else goHome(); }
 function goHome(quiet) { document.body.classList.add('home'); sessionStorage.setItem('sf-view', 'home'); $('title').textContent = 'Your stories'; const v = document.querySelector('#stage video'); if (v) v.pause(); if (!quiet) loadStories(); }
 function addForm(show) { $('addForm').hidden = !show; $('bAddStory').hidden = show; if (show) { $('nsNote').textContent = ''; $('nsTitle').focus(); } }
 const homeDirty = () => !$('addForm').hidden && [...$('addForm').querySelectorAll('input,textarea')].some(e => e.value.trim());
+$('nsDraft').onclick = async () => { const idea = $('nsIdea').value.trim(), say = t => $('nsNote').textContent = t; if (!idea) { say('Say what happens first, even in a few words.'); $('nsIdea').focus(); return; }
+  $('nsDraft').disabled = true; say('The local model is reading your idea…'); const r = await api('/api/models/draft', {idea}); $('nsDraft').disabled = false;
+  if (!r.ok) { say(r.error || 'No suggestion came back.'); return; }
+  if (r.title && !$('nsTitle').value.trim()) $('nsTitle').value = r.title; if (r.happens) $('nsIdea').value = r.happens; if (r.characters) $('nsChars').value = r.characters; if (r.place) $('nsPlace').value = r.place;
+  const opt = [...$('nsMood').options].find(o => o.value && r.mood && r.mood.toLowerCase().includes(o.value.toLowerCase().split(' ')[0])); if (opt) $('nsMood').value = opt.value;
+  say('Filled in by the local model. Change anything you like, then create the story.'); };
 $('bHome').onclick = () => goHome(); $('bAddStory').onclick = () => addForm(true); $('nsCancel').onclick = () => addForm(false);
 $('addForm').onsubmit = async e => { e.preventDefault(); const idea = $('nsIdea').value.trim(), say = t => $('nsNote').textContent = t;
   if (!idea) { say('Say what happens in the story first.'); $('nsIdea').focus(); return; }
@@ -541,7 +607,7 @@ function drawStage() {
   document.querySelectorAll('#strip img').forEach(i => i.onclick = () => { picked = i.dataset.f; view3d = false; const fr = parseInt(picked.slice(6));
     setFocus(`the frame at ${((fr - 1) / S.fps).toFixed(1)} seconds (frame ${fr})`); drawStage(); });
   const before = picked && (S.stills_before || [])[S.stills.indexOf(picked)];
-  $('bCompare').hidden = !(S.stills_before || []).length; $('b3d').hidden = !S.model; $('b3d').classList.toggle('on-toggle', view3d);
+  $('bCompare').hidden = !(S.stills_before || []).length; $('b3d').hidden = !S.model; $('bBook').hidden = !S.model; $('b3d').classList.toggle('on-toggle', view3d);
   if (view3d && S.model) { if (!$('stage').querySelector('model-viewer')) $('stage').innerHTML = `<model-viewer src="${base}${S.model}?t=${S.model_mtime}" camera-controls autoplay shadow-intensity="0.6" exposure="0.9" style="background:#8fb4e8"></model-viewer>`; }
   else if (picked && S.stills.includes(picked) && comparing && before) $('stage').innerHTML = `<div class="compare">
       <figure><img src="${base}stills_before/${before}?t=${Date.now()}" alt="before the last change"><figcaption>Before</figcaption></figure>
@@ -906,14 +972,14 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
 let imm = null;
 function sndStop() { if (!imm) return; for (const s of imm.live) { try { s.stop(); } catch (e) {} } imm.live = []; }
 function sndStart(t) { sndStop(); const c = imm.ctx; if (c.state === 'suspended') c.resume(); const now = c.currentTime + 0.06;
-  for (const k of imm.clips) { if (k.at + k.buf.duration <= t) continue; const s = c.createBufferSource(), g = c.createGain(); s.buffer = k.buf; g.gain.value = k.volume;
+  for (const k of imm.clips) { if (k.at + k.buf.duration <= t) continue; if (imm.book && imm.book.role && k.line && k.line.voice === imm.book.role) continue; const s = c.createBufferSource(), g = c.createGain(); s.buffer = k.buf; g.gain.value = k.volume;
     s.connect(g); g.connect(imm.out); s.start(now + Math.max(0, k.at - t), Math.max(0, t - k.at)); imm.live.push(s); }
   imm.t0 = now - t; imm.playing = true; }
 function immPause() { if (!imm) return; sndStop(); imm.playing = false; }
 function immSeekTo(t) { if (!imm) return; imm.t = Math.max(0, Math.min(S.end || 1, t)); if (imm.playing) sndStart(imm.t); }
-function closeImm() { if (!imm) return; cancelAnimationFrame(imm.raf); sndStop(); imm.ctx.close(); imm.v.pause(); if (document.fullscreenElement) document.exitFullscreen(); $('imm').hidden = true; $('immStage').innerHTML = ''; imm.v.removeAttribute('src'); imm.v.load(); imm = null; }
+function closeImm() { if (!imm) return; if (imm.book) clearTimeout(imm.book.timer); $('imm').classList.remove('book'); $('immBook').hidden = true; cancelAnimationFrame(imm.raf); sndStop(); imm.ctx.close(); imm.v.pause(); if (document.fullscreenElement) document.exitFullscreen(); $('imm').hidden = true; $('immStage').innerHTML = ''; imm.v.removeAttribute('src'); imm.v.load(); imm = null; }
 async function immLoadSound() { const me = imm, list = S.audio || []; let n = 0; me.clips = [];
-  await Promise.all(list.map(async a => { try { const buf = await me.ctx.decodeAudioData(await (await fetch(a.url + '?t=' + (S.model_mtime || 0))).arrayBuffer()); me.clips.push({...a, buf}); } catch (e) {}
+  await Promise.all(list.map(async a => { try { const buf = await me.ctx.decodeAudioData(await (await fetch(a.url + '?t=' + (S.model_mtime || 0))).arrayBuffer()); me.clips.push({...a, buf, line:(S.timeline || [])[list.indexOf(a)] || null}); } catch (e) {}
     if (imm === me) $('immSound').textContent = `Loading sound… ${++n} of ${list.length}`; }));
   if (imm !== me) return; me.clips.sort((a, b) => a.at - b.at);
   $('immSound').textContent = !list.length ? 'No sound yet: press Rebuild preview to make the voices.' : me.clips.length < list.length ? `🔊 Sound on (${list.length - me.clips.length} sounds could not be loaded)` : `🔊 Voices, music and effects: ${me.clips.length} sounds`;
@@ -925,7 +991,8 @@ async function immLoadSet() { const me = imm, base = `/file/${cur}/`; me.mtime =
   if (imm !== me) return; $('immFollow').disabled = !(me.cams && me.cams.frames.length); $('immMove').disabled = !(me.cams && me.cams.actors && Object.keys(me.cams.actors).length);
   me.mv.querySelectorAll('.immTag').forEach(x => x.remove());
   for (const [id, a] of Object.entries((me.cams && me.cams.actors) || {})) { const b = document.createElement('button'); b.className = 'immTag'; b.slot = 'hotspot-' + id; b.dataset.id = id; b.dataset.position = '0m 0m 0m'; b.textContent = '✥ ' + a.name;
-    b.title = `Drag ${a.name} to a new spot`; b.hidden = !me.move; b.onpointerdown = e => dragStart(e, id); me.mv.appendChild(b); } }
+    b.title = `Drag ${a.name} to a new spot`; b.hidden = !me.move; b.onpointerdown = e => dragStart(e, id); b.onclick = () => { if (imm && imm.book) bookTap(id); }; me.mv.appendChild(b); }
+  if (me.book) bookTags(); }
 async function openImm() { if (!S || !S.model) return;
   if (!customElements.get('model-viewer')) { const sc = document.createElement('script'); sc.type = 'module'; sc.src = 'https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js'; document.head.appendChild(sc); }
   const base = `/file/${cur}/`, v = $('immFilm'), film = S.draft || S.video; $('imm').hidden = false; $('immTitle').textContent = S.cfg.title || cur;
@@ -938,7 +1005,8 @@ async function openImm() { if (!S || !S.model) return;
   mv.addEventListener('load', () => { if (!imm || imm.mv !== mv) return; const names = mv.availableAnimations || []; imm.moving = names.length > 0;
     if (imm.moving) { mv.animationName = names[0]; mv.pause(); } immHint(); });
   const tick = () => { if (!imm) return; const end = S.end || 1;
-    if (imm.playing) { imm.t = Math.max(0, imm.ctx.currentTime - imm.t0); if (imm.t >= end) { imm.t = end; immPause(); } }
+    if (imm.playing) { imm.t = Math.max(0, imm.ctx.currentTime - imm.t0); if (imm.book && imm.stopAt != null && imm.t >= imm.stopAt) { imm.t = imm.stopAt; immPause(); bookPageDone(); } else if (imm.t >= end) { imm.t = end; immPause(); } }
+    if (imm.book) bookTick();
     if (S.model_mtime && imm.mtime && S.model_mtime !== imm.mtime && !imm.drag) { immLoadSet(); immLoadSound(); }      // the set was rebuilt: show the new one
     if (!v.hidden && v.readyState) { if (Math.abs(v.currentTime - imm.t) > 0.3) v.currentTime = imm.t; if (imm.playing && v.paused) v.play().catch(() => {}); if (!imm.playing && !v.paused) v.pause(); }
     if (imm.moving) { try { mv.currentTime = Math.min(imm.t, Math.max(0, (mv.duration || end) - 0.05)); } catch (e) {} }
@@ -947,8 +1015,8 @@ async function openImm() { if (!S || !S.model) return;
       const cut = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1.2, k = cut ? 0 : x - i, p = a.map((q, n) => q + (b[n] - q) * k), d = 4;
       const n = Math.hypot(p[3], p[4], p[5]) || 1, dx = p[3] / n, dy = p[4] / n, dz = p[5] / n;
       mv.cameraTarget = `${p[0] + dx * d}m ${p[1] + dy * d}m ${p[2] + dz * d}m`; mv.cameraOrbit = `${Math.atan2(-dx, -dz)}rad ${Math.acos(Math.max(-1, Math.min(1, -dy)))}rad ${d}m`;
-      mv.fieldOfView = `${p[6]}deg`; mv.jumpCameraToGoal(); }
-    if (imm.move && c && c.actors) for (const [id, a] of Object.entries(c.actors)) { if (imm.drag && imm.drag.id === id) continue; const p = actorAt(a, fx); if (p) mv.updateHotspot({name:'hotspot-' + id, position:`${p[0]}m ${p[1] + 1.45}m ${p[2]}m`}); }
+      mv.fieldOfView = `${p[6]}deg`; if (mv.jumpCameraToGoal) mv.jumpCameraToGoal(); }
+    if ((imm.move || imm.book) && c && c.actors) for (const [id, a] of Object.entries(c.actors)) { if (imm.drag && imm.drag.id === id) continue; const p = actorAt(a, fx); if (p) mv.updateHotspot({name:'hotspot-' + id, position:`${p[0]}m ${p[1] + 1.45}m ${p[2]}m`}); }
     const line = (S.timeline || []).find(l => imm.t >= l.start && imm.t <= l.start + l.seconds + 0.3); $('immSub').textContent = line ? line.text : ''; $('immSub').hidden = !line;
     if (document.activeElement !== $('immSeek')) $('immSeek').value = Math.round(1000 * imm.t / end);
     const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; $('immTime').textContent = `${mmss(imm.t)} / ${mmss(end)}`; $('immPlay').textContent = imm.playing ? '❚❚ Pause' : '▶ Play';
@@ -959,7 +1027,7 @@ function immHint(text) { if (!imm) return; $('immNote').textContent = text || (!
 function setFollow(on) { if (!imm) return; imm.follow = on && !!imm.cams; if (imm.follow) imm.move = false; immButtons(); }
 function setMove(on) { if (!imm) return; imm.move = on && !!(imm.cams && imm.cams.actors); if (imm.move) { imm.follow = false; immPause(); } immButtons(); }
 function immButtons() { $('immFollow').textContent = imm.follow ? '🎥 Film camera: on' : '🎥 Film camera: off'; $('immFollow').classList.toggle('on-toggle', imm.follow);
-  $('immMove').textContent = imm.move ? '✥ Move characters: on' : '✥ Move characters'; $('immMove').classList.toggle('on-toggle', imm.move); imm.mv.querySelectorAll('.immTag').forEach(b => b.hidden = !imm.move);
+  $('immMove').textContent = imm.move ? '✥ Move characters: on' : '✥ Move characters'; $('immMove').classList.toggle('on-toggle', imm.move); imm.mv.querySelectorAll('.immTag').forEach(b => b.hidden = !(imm.move || imm.book));
   if (imm.follow) imm.mv.removeAttribute('camera-controls'); else imm.mv.setAttribute('camera-controls', ''); immHint(); }
 /* where a point on the screen meets the ground at height y0, in the set's own coordinates */
 function groundAt(cx, cy, y0) { const mv = imm.mv, r = mv.getBoundingClientRect(), o = mv.getCameraOrbit(), tg = mv.getCameraTarget(), fov = mv.getFieldOfView() * Math.PI / 180;
@@ -977,12 +1045,51 @@ function dragStart(e, id) { if (!imm || !imm.move || JOBBUSY) { if (JOBBUSY) imm
     S.cfg.placements = {...(S.cfg.placements || {}), [id]:next}; if (!next[0] && !next[1]) delete S.cfg.placements[id];
     const r = await api(`/api/story/${cur}/config`, {cfg:S.cfg}); if (r.error) { immHint('Not moved: ' + r.error); return; }
     const j = await api(`/api/story/${cur}/run`, {cmd:'place'}); immHint(j.ok ? `Moving ${a.name}… rebuilding the scene.` : 'Saved, but the studio is busy: press Rebuild preview when it is free.'); poll(); }; }
+/* ---- story book: the story page by page inside its 3D set. Each page is read aloud, then waits for the reader, who can
+   turn the pages, look around, tap a character to hear them, and take a part and read that character's lines themselves. */
+const bookWho = v => (S.cfg.cast && S.cfg.cast[v] && S.cfg.cast[v].name) || (v === 'narrator' ? 'Narrator' : v.replace(/_/g, ' '));
+function bookPages() { const L = S.timeline || [], p = L.map((l, i) => ({line:l, start:i ? Math.max(L[i - 1].start + L[i - 1].seconds, l.start - 0.4) : 0}));
+  return p.map((x, i) => ({...x, end:i < p.length - 1 ? p[i + 1].start : (S.end || x.line.start + x.line.seconds)})); }
+async function openBook() { if (!S || !S.model) return; const pages = bookPages(); if (!pages.length) return; await openImm(); if (!imm) return;
+  imm.book = {pages, page:-1, role:'', auto:false, done:false, timer:0, lit:-1, quiz:null}; $('imm').classList.add('book'); setFollow(true); bookTags(); bookDraw(); }
+function bookTags() { imm.mv.querySelectorAll('.immTag').forEach(b => { const a = imm.cams.actors[b.dataset.id]; b.textContent = '💬 ' + a.name; b.title = `Tap to hear ${a.name}`; b.hidden = false; }); }
+function bookGo(i) { const b = imm.book; clearTimeout(b.timer); immPause(); b.page = Math.max(-1, Math.min(b.pages.length, i)); b.done = false; b.lit = -1; imm.stopAt = null;
+  if (b.page < 0) imm.t = 0; else if (b.page >= b.pages.length) { imm.t = S.end || imm.t; bookQuiz(); } else { const p = b.pages[b.page]; imm.t = p.start; imm.stopAt = p.end; sndStart(imm.t); }
+  bookDraw(); }
+function bookDraw() { const b = imm.book, el = $('immBook'), n = b.pages.length; el.hidden = false; el.className = b.page < 0 ? 'cover' : '';
+  if (b.page < 0) { el.innerHTML = `<h2>${esc(S.cfg.title || cur)}</h2><div>A story book in 3D · ${n} pages</div><button class="go" id="bkOpen">Open the book</button>`; $('bkOpen').onclick = () => bookGo(0); immHint('Turn pages with the arrow keys. Tap a character to hear them.'); return; }
+  const parts = [...new Set((S.timeline || []).map(l => l.voice))];
+  const ctl = `<div class="ctl"><button id="bkPrev">◀ Back</button><button id="bkAgain" title="Hear this page again">↻ Again</button>
+      <label>Play a part <select id="bkRole"><option value="">nobody: read it all to me</option>${parts.map(v => `<option value="${esc(v)}" ${v === b.role ? 'selected' : ''}>${esc(bookWho(v))}</option>`).join('')}</select></label>
+      <label title="Turn the page by itself when the reading ends"><input type="checkbox" id="bkAuto" ${b.auto ? 'checked' : ''} style="width:auto"> turn pages for me</label>
+      <span class="sp">${b.page < n ? `page ${b.page + 1} of ${n}` : ''}</span><button class="go" id="bkNext">${b.page >= n ? '↺ Read it again' : b.page === n - 1 ? 'The end ▶' : 'Next ▶'}</button></div>`;
+  if (b.page >= n) el.innerHTML = `<h2>The end</h2><div class="quiz" id="bkQuiz"></div>${ctl}`;
+  else { const l = b.pages[b.page].line, mine = b.role && l.voice === b.role;
+    el.innerHTML = `<div class="who">${esc(bookWho(l.voice))}</div>${mine ? `<div class="turn">Your turn! Read this aloud as ${esc(bookWho(l.voice))}.</div>` : ''}<div class="words ${mine ? 'mine' : ''}">${l.text.split(/\s+/).map(w => `<span>${esc(w)}</span>`).join(' ')}</div>${ctl}`; }
+  $('bkPrev').onclick = () => bookGo(b.page - 1); $('bkNext').onclick = () => bookGo(b.page >= n ? -1 : b.page + 1); $('bkAgain').onclick = () => bookGo(b.page); $('bkAgain').disabled = b.page >= n;
+  $('bkRole').onchange = e => { b.role = e.target.value; if (b.page < n) bookGo(b.page); else bookDraw(); }; $('bkAuto').onchange = e => { b.auto = e.target.checked; if (b.auto && b.done) bookPageDone(); };
+  if (b.page >= n) bookQuizDraw(); immHint(imm.follow ? 'Watching through the film\'s camera. Turn it off (top) to look around yourself.' : 'Drag to look around. Tap a character to hear them.'); }
+function bookTick() { const b = imm.book; if (b.page < 0 || b.page >= b.pages.length) return; const l = b.pages[b.page].line, spans = $('immBook').querySelectorAll('.words span');
+  const k = Math.floor(spans.length * Math.max(0, Math.min(1, (imm.t - l.start) / Math.max(0.3, l.seconds * 0.96)))) + (imm.t >= l.start ? 1 : 0); if (k === b.lit) return; b.lit = k; spans.forEach((s, i) => s.classList.toggle('lit', i < k)); }
+function bookPageDone() { const b = imm.book; b.done = true; $('immBook').classList.add('done'); const p = b.pages[b.page], mine = p && b.role && p.line.voice === b.role;
+  clearTimeout(b.timer); if (b.auto && !mine && b.page < b.pages.length) b.timer = setTimeout(() => { if (imm && imm.book === b) bookGo(b.page + 1); }, 900); }
+function bookTap(id) { const b = imm.book, name = imm.cams.actors[id].name, L = b.pages.map(p => p.line), at = Math.max(0, Math.min(L.length - 1, b.page));
+  const line = [...L.slice(0, at + 1)].reverse().find(l => l.voice === id) || L.slice(at + 1).find(l => l.voice === id), k = line && imm.clips.find(c => c.line === line);
+  if (!k) { immHint(`${name} does not speak in this story.`); return; } if (imm.playing) return;
+  const c = imm.ctx; if (c.state === 'suspended') c.resume(); const s = c.createBufferSource(), g = c.createGain(); s.buffer = k.buf; g.gain.value = k.volume; s.connect(g); g.connect(imm.out); s.start(); imm.live.push(s); immHint(`${name}: “${line.text}”`); }
+async function bookQuiz() { const b = imm.book; if (b.quiz) return; b.quiz = 'loading'; const r = await api(`/api/story/${cur}/quiz`, {}); if (!imm || imm.book !== b) return; b.quiz = (r.ok && r.questions) || []; if (b.page >= b.pages.length) bookQuizDraw(); }
+function bookQuizDraw() { const b = imm.book, el = $('bkQuiz'); if (!el) return; if (b.quiz === 'loading' || !b.quiz) { el.textContent = 'Thinking of some questions…'; return; }
+  if (!b.quiz.length) { el.textContent = ''; return; }
+  el.innerHTML = '<b>What do you remember?</b>' + b.quiz.map((q, i) => `<p>${esc(q.q)}</p>${q.choices.map((c, j) => `<button data-q="${i}" data-c="${j}">${esc(c)}</button>`).join('')}`).join('');
+  el.querySelectorAll('button').forEach(x => x.onclick = () => { const q = b.quiz[+x.dataset.q], ok = +x.dataset.c === q.answer; x.classList.add(ok ? 'right' : 'wrong'); x.textContent = (ok ? '✓ ' : '✗ ') + q.choices[+x.dataset.c]; }); }
+$('bBook').onclick = openBook;
 $('b3d').onclick = openImm; $('immClose').onclick = closeImm; $('immFollow').onclick = () => setFollow(!imm.follow); $('immMove').onclick = () => setMove(!imm.move);
 $('immPlay').onclick = () => { if (!imm) return; if (imm.playing) immPause(); else { if (imm.t >= (S.end || 1) - 0.05) imm.t = 0; sndStart(imm.t); } };
 $('immSeek').oninput = () => immSeekTo((S.end || 1) * $('immSeek').value / 1000);
 $('immFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $('imm').requestFullscreen().catch(() => {}); };
 $('immInset').onclick = () => { const v = $('immFilm'); v.classList.toggle('small'); $('immInset').textContent = v.classList.contains('small') ? 'Show the film' : 'Hide the film'; };
-document.addEventListener('keydown', e => { if (!imm) return; if (e.key === 'Escape' && !document.fullscreenElement) closeImm(); if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('immPlay').click(); } });
+document.addEventListener('keydown', e => { if (!imm) return; if (imm.book && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { const b = imm.book;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); if (b.page < b.pages.length) bookGo(b.page + 1); return; } if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); if (b.page > -1) bookGo(b.page - 1); return; } } if (e.key === 'Escape' && !document.fullscreenElement) closeImm(); if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('immPlay').click(); } });
 
 /* ---- the workflow: each step with its state, and how far along the whole job is */
 function drawFlow(j, name) { const f = $('flow'), st = j.stages || [];
@@ -1018,7 +1125,7 @@ async function poll() {
   else if (j.running && cur && ++ticks % 4 === 0) open(cur, true);
   wasRunning = j.running;
 }
-applyLook(); setInterval(poll, 1500); loadLib(); loadSkills(); loadAvatars().then(loadStories); poll();
+applyLook(); setInterval(poll, 1500); loadLib(); loadModels(); loadSkills(); loadAvatars().then(loadStories); poll();
 </script>
 </body>
 </html>
