@@ -94,7 +94,7 @@ def save_avatar(data):
     json.dump({"name": name, "kind": kind, "landmarks": [[float(v) for v in p] for p in lm], "skin": col(data.get("skin")), "hair": col(data.get("hair")),
                "body": body, "source": source, "made": time.time()}, open(os.path.join(d, "avatar.json"), "w"))
     return aid
-JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "steps": []}
+JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "steps": [], "stages": []}
 LOCK = threading.Lock()
 
 
@@ -237,18 +237,83 @@ def preview_frames(name):
     return ",".join(map(str, fr))
 
 
+# The workflow's stages: what each is called, and how many seconds it usually takes until this story has its own timings.
+STAGES = {"agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
+          "stills": ("Preview frames", 12), "draft": ("Draft video", 35), "model": ("3D view", 6), "render": ("Final video", 600),
+          "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12),
+          "post": ("Uploading", 60), "pack": ("Packing", 20)}
+FRAME_LOGS = {"draft": "draft.log", "render": "render.log", "export": "export.log"}       # stages whose log counts frames as they are written
+
+
+def later(key, fn):
+    """A step whose command is only known when it is reached (it depends on what earlier steps made)."""
+    return {"cmd": fn, "key": key}
+
+
+def stage_key(step):
+    if isinstance(step, dict): return step.get("key") or "agent"
+    return step[3] if len(step) > 3 and step[2] == "storyforge" else "work"
+
+
+def timings(story, new=None):
+    """How long each stage took last time for this story (smoothed), kept in its build folder."""
+    p = os.path.join(STORIES, story, "build", "timings.json") if story else ""
+    try: t = json.load(open(p))
+    except Exception: t = {}
+    if new and p:
+        for k, v in new.items(): t[k] = round(0.5 * t[k] + 0.5 * v, 1) if k in t else round(v, 1)
+        try: os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(t, open(p, "w"))
+        except OSError: pass
+    return t
+
+
+def stage_fraction(story, st, now):
+    """How far along a running stage is, from 0 to 1: counted from its log where possible, else from how long it usually takes."""
+    b = os.path.join(STORIES, story, "build"); guess = min(0.95, (now - st["started"]) / max(1.0, st["expected"]))
+    try:
+        log = os.path.join(b, FRAME_LOGS.get(st["key"], st["key"] + ".log"))
+        if os.path.getmtime(log) < st["started"] - 1: return guess
+        if st["key"] in FRAME_LOGS:
+            total = int(re.search(r"(\d+) frames", open(os.path.join(b, "build.log"), errors="replace").read()).group(1))
+            with open(log, "rb") as f:
+                f.seek(max(0, os.path.getsize(log) - 4000)); tail = f.read().decode(errors="replace")
+            n = re.findall(r"(?:Video append frame |Fra:)(\d+)", tail)
+            return min(0.99, int(n[-1]) / total) if n and total else guess
+        if st["key"] == "stills" and st.get("total"):
+            return min(0.99, open(log, errors="replace").read().count("Saved:") / st["total"])
+    except Exception: pass
+    return guess
+
+
+def job_view():
+    """The job as the page sees it: every stage with its state and percent, the overall percent and the seconds left."""
+    j = dict(JOB); now = time.time(); out = []; done = left = 0.0; total = sum(s["expected"] for s in j.get("stages", [])) or 1.0
+    for s in j.get("stages", []):
+        f = 1.0 if s["state"] == "done" else stage_fraction(j["story"], s, now) if s["state"] == "run" else 0.0
+        done += f * s["expected"]; left += (1 - f) * s["expected"] if s["state"] in ("run", "todo") else 0
+        out.append({"key": s["key"], "label": s["label"], "state": s["state"], "percent": round(100 * f), "seconds": s.get("seconds")})
+    j["stages"] = out; j["percent"] = round(100 * done / total) if out else None; j["seconds_left"] = round(left) if j["running"] else 0
+    return j
+
+
 def start_job(title, story, steps, on_done=None, step_list=None):
     with LOCK:
         if JOB["running"]:
             return False
-        JOB.update(running=True, title=title, log="", code=None, story=story, steps=step_list if step_list is not None else [], started=time.time())
+        usual = timings(story)
+        stages = [{"key": k, "label": STAGES.get(k, (k.title(), 20))[0], "expected": usual.get(k, STAGES.get(k, ("", 20))[1]), "state": "todo"}
+                  for k in map(stage_key, steps)]
+        if title in agents.ALL_AGENTS and stages: stages[0]["label"] = "Writing with " + agents.ALL_AGENTS[title].label
+        JOB.update(running=True, title=title, log="", code=None, story=story, steps=step_list if step_list is not None else [], started=time.time(), stages=stages)
 
     def work():
         code = 0; outputs = []; times = []
-        for cmd in steps:
-            on_line = None
-            if isinstance(cmd, dict): on_line = cmd["on_line"]; cmd = cmd["cmd"]
+        for i, cmd in enumerate(steps):
+            on_line = None; st = stages[i]
+            if isinstance(cmd, dict): on_line = cmd.get("on_line"); cmd = cmd["cmd"]
             cmd = cmd() if callable(cmd) else cmd; text = ""; t0 = time.time()
+            if st["key"] == "stills": st["total"] = cmd[-1].count(",") + 1
+            st.update(state="run", started=t0)
             JOB["log"] += f"$ {' '.join(c if len(c) < 60 else c[:57] + '...' for c in cmd[:5])}\n"
             try:
                 p = subprocess.Popen(cmd, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, stdin=subprocess.DEVNULL)
@@ -259,8 +324,9 @@ def start_job(title, story, steps, on_done=None, step_list=None):
                 code = p.wait()
             except FileNotFoundError as e:
                 JOB["log"] += f"{e}\n"; code = 127
-            outputs.append(text); times.append(time.time() - t0)
+            outputs.append(text); times.append(time.time() - t0); st.update(state="fail" if code else "done", seconds=round(times[-1], 1))
             if code: break
+            if st["key"] != "agent": timings(story, {st["key"]: times[-1]})
         if on_done:
             try: on_done(outputs, code, times)
             except Exception as e: JOB["log"] += f"{e}\n"
@@ -293,7 +359,7 @@ def ask(name, prompt, shown=None, agent_id=None):
         m = {**state["metrics"], "agent_seconds": round(times[0], 1) if times else 0, "preview_seconds": round(sum(times[1:]), 1), "steps": len(state["steps"])}
         chat_add(name, "claude", reply[-4000:], meta={"agent": agent.id, "metrics": m})
     steps = [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}, sf("voices", name), sf("cast", name),
-             sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)]
+             sf("build", name), later("stills", lambda: sf("stills", name, preview_frames(name))), sf("draft", name), sf("model", name)]
     snap = snapshot(name)
     if not start_job(agent.id, name, steps, done, state["steps"]): return False
     sessions[agent.id] = session
@@ -369,7 +435,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/chat":
                 return self.send({"messages": all_chat()})
             if path == "/api/job":
-                return self.send(JOB)
+                return self.send(job_view())
             m = re.fullmatch(r"/api/story/([^/]+)", path)
             if m:
                 return self.send(load(m.group(1)))
@@ -426,7 +492,7 @@ class Handler(BaseHTTPRequestHandler):
             if what == "undo":
                 if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
                 if not undo(name): return self.send({"error": "nothing to undo"}, 400)
-                start_job("undo", name, [sf("voices", name), sf("cast", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)])
+                start_job("undo", name, [sf("voices", name), sf("cast", name), sf("build", name), later("stills", lambda: sf("stills", name, preview_frames(name))), sf("draft", name), sf("model", name)])
                 return self.send({"ok": True})
             if what == "sound":
                 return self.send({"ok": True, "file": save_sound(name, data)})
@@ -453,7 +519,7 @@ class Handler(BaseHTTPRequestHandler):
                 open(os.path.join(d, "scene.py"), "w").write(data["scene"]); return self.send({"ok": True})
             if what == "run":
                 steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)], "previs": [sf("voices", name), sf("build", name), sf("previs", name)],
-                         "preview": [sf("voices", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)],
+                         "preview": [sf("voices", name), sf("build", name), later("stills", lambda: sf("stills", name, preview_frames(name))), sf("draft", name), sf("model", name)],
                          "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
                 if data.get("cmd") in ("post:youtube", "post:shorts"):
                     steps = [sf("post", name, data["cmd"][5:])]

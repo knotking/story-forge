@@ -26,6 +26,11 @@
   .label, h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 6px; font-weight:600; }
   [hidden] { display:none !important; }
   .hint { color:var(--dim); font-size:13px; margin:0; } .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:1; } .row > button { flex:none; }
+  #flow { display:flex; flex-direction:column; gap:6px; } #flow .top { display:flex; justify-content:space-between; font-size:13px; }
+  #flow .bar { height:7px; border-radius:99px; background:var(--raised); overflow:hidden; } #flow .bar > i { display:block; height:100%; background:var(--ok); transition:width .8s linear; }
+  #flow .bar.err > i { background:var(--bad); }
+  #flow .steps { display:flex; gap:6px; flex-wrap:wrap; font-size:12px; } #flow .step { padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); }
+  #flow .step.done { color:var(--ok); } #flow .step.run { background:var(--warn); color:#fff; } #flow .step.fail { background:var(--bad); color:#fff; }
   .pill { font-size:12px; padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); flex:none; }
   .pill.run { background:var(--warn); color:#fff; } .pill.err { background:var(--bad); color:#fff; } .pill.ok { background:var(--ok); color:#fff; }
   /* right: chat */
@@ -112,6 +117,7 @@
 </div>
 
 <main>
+  <div id="flow" hidden role="status" aria-live="polite"></div>
   <div id="stage"><div class="empty">No preview yet.</div></div>
   <div id="strip"></div>
   <div><div class="label">Timeline (click a line to jump there and point at it)</div><div id="tl"></div></div>
@@ -677,10 +683,20 @@ function drawUsage() {
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t)); });
+/* ---- the workflow: each step with its state, and how far along the whole job is */
+function drawFlow(j, name) { const f = $('flow'), st = j.stages || [];
+  if (!st.length || !(j.running || j.story === cur)) { f.hidden = true; return; } f.hidden = false;
+  const now = st.find(s => s.state === 'run'), bad = st.find(s => s.state === 'fail'), left = j.seconds_left, pct = bad ? j.percent : j.running ? j.percent : 100;
+  const time = s => s >= 90 ? `about ${Math.round(s / 60)} min left` : s > 5 ? `about ${Math.max(10, Math.round(s / 10) * 10)} s left` : 'nearly done';
+  const head = bad ? `Stopped at “${bad.label}”. Open Details below to see why.` : now ? `Step ${st.indexOf(now) + 1} of ${st.length}: ${now.label}` : 'Finished';
+  f.innerHTML = `<div class="top"><b>${esc(head)}</b><span>${pct}%${j.running ? ' · ' + time(left) : ''}</span></div>
+    <div class="bar ${bad ? 'err' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+    <div class="steps">${st.map((s, i) => `<span class="step ${s.state}" title="${s.seconds != null ? 'took ' + s.seconds + ' s' : ''}">${s.state === 'done' ? '✓ ' : s.state === 'fail' ? '✕ ' : (i + 1) + '. '}${esc(s.label)}${s.state === 'run' ? ' ' + s.percent + '%' : ''}</span>`).join('')}</div>`; }
 async function poll() {
   const j = await api('/api/job'), st = $('status'), isAgent = META.agents.some(a => a.id === j.title), name = isAgent ? agentLabel(j.title) : j.title;
   st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? name + ' working…' : j.code ? name + ' failed' : j.code === 0 ? name + ' done' : 'idle';
   ['bPreview','bRender'].forEach(b => $(b).disabled = j.running || !cur);
+  drawFlow(j, name); if (j.running && j.percent != null) st.textContent = `${name} working… ${j.percent}%`;
   if (j.log) { const l = $('log'); l.textContent = j.log; l.scrollTop = l.scrollHeight; }
   if (j.running && isAgent && j.story === cur)
     drawChat(j.log.includes('storyforge voices') ? 'Rebuilding the preview…' : (j.steps.length ? j.steps.slice(-6).map(s => '• ' + s).join('\n') : 'Thinking…'));

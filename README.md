@@ -76,6 +76,9 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 - **Subtitles** can be burned into the picture (Sound tab); they re-flow for vertical and square versions.
 - **Usage** shows time, tokens and cost per agent and per request, as reported by each agent's tool.
 - **Colours** switches the app between dark, midnight, warm and light, with six highlight colours.
+- **Progress**: while the studio works, a bar above the film shows every step of the workflow (writing, voices and
+  sound, scene, preview frames, draft video, 3D view), which one is running, the overall percent and the time left.
+  Video steps count real frames; the others go by how long that step took last time for the story.
 - **Preview** shows a playable draft video with sound, a filmstrip of one frame per line, and a timeline of
   voice lines, music and effects. Click a line on the timeline to jump there.
 - **Characters** shows a picture of each character and lets you change its type, colours, size, hair, outfit,
