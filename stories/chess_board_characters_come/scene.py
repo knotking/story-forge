@@ -54,12 +54,20 @@ def gift(name, x, y, size, col, ribbon=(1.0, 0.85, 0.2)):
 
 def snow(end):
     rnd = random.Random(3); bm = bmesh.new()
-    for _ in range(420):                     # only behind and beside the board, so no flake drifts past a close-up
-        x, y = rnd.uniform(-13, 13), rnd.uniform(-6, 12)
-        if abs(x) < 6.5 and y < 5.2: continue
-        add_ball(bm, (x, y, rnd.uniform(0.6, 12)), (0.035, 0.035, 0.035), seg=6)
+    H, PERIOD = 12.0, 9.0                    # the flakes fall H metres every PERIOD seconds, then the loop repeats unseen
+    for _ in range(700):                     # everywhere except the strip in front where the cameras stand
+        x, y, z = rnd.uniform(-14, 14), rnd.uniform(-7, 13), rnd.uniform(0, H)
+        if abs(x) < 6.5 and y < -1.2: continue
+        r = rnd.uniform(0.02, 0.04)
+        add_ball(bm, (x, y, z), (r, r, r), seg=6); add_ball(bm, (x, y, z + H), (r, r, r), seg=6)     # a second copy above keeps the fall seamless
     o = obj("Snowfall", bm, mat("Snow", (1, 1, 1), 0, 0.6, emit=1.5))
-    loc(o, 0, (0, 0, 2.0)); loc(o, end + 1, (0.8, 0, -1.5))
+    t = 0.0
+    while t < end + 1:
+        o.location = (0, 0, 0); o.keyframe_insert("location", frame=F(t))
+        o.location = (0, 0, -H); o.keyframe_insert("location", frame=F(t + PERIOD) - 1)
+        t += PERIOD
+    for fc in fcurves(o):
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
 
 
 def build(story):
@@ -77,13 +85,21 @@ def build(story):
     wk.place(0, (-3.0, 0.6), facing=90); wq.place(0, (-3.0, 3.0), facing=90)
     bk.place(0, (3.0, 0.6), facing=-90); bq.place(0, (3.0, 3.0), facing=-90)
     pip.place(0, (0.6, 1.8), facing=0)
+    santa = story.cast("santa"); santa.place(0, (0.0, 4.6), facing=0)      # Santa waits under the tree
+    SANTA_SPOT = (0.0, -2.3); PIP_SPOT = (-0.8, -1.5)
+    # five more pieces: a second pawn, two bishops and two knights. They are the backing dancers (they do not sing).
+    BACK = {"pop": (0.0, 1.2), "wbishop": (-4.2, 2.8), "wknight": (-2.2, 2.8), "bknight": (2.2, 2.8), "bbishop": (4.2, 2.8)}
+    extras = {name: story.cast(name) for name in BACK}
+    for name, xy, facing in (("pop", (-0.6, 3.0), 0), ("wbishop", (-4.2, 2.0), 90), ("wknight", (-1.8, 3.4), 90),
+                             ("bknight", (1.8, 3.4), -90), ("bbishop", (4.2, 2.0), -90)):
+        extras[name].place(0, xy, facing=facing)
     es = bsdf(rim).inputs["Emission Strength"]
     keyval(es, "default_value", 0, 0.05); keyval(es, "default_value", T["n1"] + 2.0, 0.05)
     keyval(es, "default_value", T["n1"] + D["n1"], 5.0)
 
     # n2: one by one they wake up, then the kings march to the middle
-    for k, a in enumerate((pip, wq, bq, wk, bk)):
-        t = T["n2"] + 0.25 * k
+    for k, a in enumerate((pip, wq, bq, wk, bk, *extras.values())):
+        t = T["n2"] + (0.25 * k if k < 5 else 0.3 + 0.25 * (k - 5))
         a.express(t, "surprised"); a.jump(t, 0.18, 0.4); a.express(t + 1.0, "neutral")
     pip.look_at(T["n2"] + 1.2, (-3, 0.6)); pip.look_at(T["n2"] + 2.2, (3, 0.6))
     wk.express(T["n2"] + 2.4, "angry"); bk.express(T["n2"] + 2.4, "angry")
@@ -96,12 +112,14 @@ def build(story):
     # bk: the Black King squares up
     bk.say("bk"); bk.raise_arm(T["bk"] + 0.3, "R"); bk.lower_arm(T["bk"] + D["bk"] - 0.2, "R"); wk.shake(T["bk"] + 1.0, 2)
 
-    # p1: the little pawn runs in between them
-    pip.look_ahead(T["bk"]); pip.express(T["bk"], "surprised")
-    pip.walk_to(T["bk"] + 0.2, T["p1"] - 0.1, PIP_MID, face_after=0)
-    pip.say("p1"); pip.raise_arm(T["p1"], "R"); pip.raise_arm(T["p1"], "L")
-    pip.lower_arm(T["p1"] + 1.4, "R"); pip.lower_arm(T["p1"] + 1.4, "L")
-    pip.express(T["p1"] + 1.6, "happy"); pip.jump(T["p1"] + D["p1"] - 0.5, 0.2, 0.4)
+    # p1: Santa, the peacemaker, strides out from under the tree and steps between the kings
+    santa.express(T["wk"] + 1.0, "surprised")
+    santa.walk_to(T["wk"] + 1.2, T["p1"] - 0.1, PIP_MID, face_after=0)
+    santa.say("p1"); santa.raise_arm(T["p1"], "R"); santa.raise_arm(T["p1"], "L")
+    santa.lower_arm(T["p1"] + 2.4, "R"); santa.lower_arm(T["p1"] + 2.4, "L")
+    santa.express(T["p1"] + 2.6, "happy"); santa.jump(T["p1"] + D["p1"] - 0.5, 0.2, 0.4)
+    pip.look_ahead(T["bk"]); pip.express(T["bk"], "surprised"); pip.express(T["p1"] + 2.0, "happy")
+    pip.clap(T["p1"] + D["p1"] - 2.2, T["p1"] + D["p1"] - 0.2)
     for a in (wk, bk):
         a.express(T["p1"] + 0.2, "surprised"); a.look_at(T["p1"] + 0.2, PIP_MID)
 
@@ -111,7 +129,11 @@ def build(story):
     wk.walk_to(t0 + 0.1, t0 + 1.2, WK_DANCE, face_after=0); bk.walk_to(t0 + 0.1, t0 + 1.2, BK_DANCE, face_after=0)
     wq.walk_to(t0 + 0.1, t0 + 1.8, WQ_DANCE, face_after=0); bq.walk_to(t0 + 0.1, t0 + 1.8, BQ_DANCE, face_after=0)
     wq.express(t0 + 1.0, "happy"); bq.express(t0 + 1.0, "happy")
-    pip.dance(t0 + 0.6, t1); wk.dance(t0 + 1.4, t1); bk.dance(t0 + 1.4, t1); wq.dance(t0 + 2.0, t1); bq.dance(t0 + 2.0, t1)
+    for name, a in extras.items():
+        a.express(t0 + 0.5, "happy"); a.walk_to(t0 + 0.1, t0 + 2.0, BACK[name], face_after=0); a.dance(t0 + 2.4, t1)
+        a.clap(T["bk2"] + 1.0, T["bk2"] + D["bk2"])
+    santa.walk_to(t0 + 0.1, t0 + 0.8, SANTA_SPOT, face_after=0); santa.dance(t0 + 1.1, T["s01"] - 0.2)     # Santa starts first and never stops
+    pip.walk_to(t0 + 0.1, t0 + 2.6, PIP_SPOT, face_after=0); pip.dance(t0 + 3.0, t1); wk.dance(t0 + 1.4, t1); bk.dance(t0 + 1.4, t1); wq.dance(t0 + 2.0, t1); bq.dance(t0 + 2.0, t1)
 
     # bk2: the kings make friends
     wk.face_to(T["bk2"] - 0.3, BK_DANCE); bk.face_to(T["bk2"] - 0.3, WK_DANCE)
@@ -124,22 +146,24 @@ def build(story):
 
     # s01 to s30: the Christmas sing-along, about two minutes. Each line has one singer (who faces the front and
     # gestures) while the others do that line's dance move. The group takes a new formation for each carol.
-    cast = {"pip": pip, "wking": wk, "bking": bk, "wqueen": wq, "bqueen": bq}
-    SINGERS = ("pip wking wqueen bqueen bking pip wking bking "                        # Jingle Bells
+    cast = {"pip": pip, "wking": wk, "bking": bk, "wqueen": wq, "bqueen": bq, "santa": santa, **extras}
+    SINGERS = ("pip wking wqueen bqueen bking pip santa bking "                        # Jingle Bells
                "wqueen bqueen wking bking pip wqueen bqueen pip "                      # Deck the Halls
-               "wking bking wqueen bqueen "                                            # O Christmas Tree
-               "pip bking wking wqueen bqueen pip wking bking wqueen pip").split()     # We Wish You a Merry Christmas
-    FORMS = {8: {"pip": (0, -1.5), "wking": (-1.5, -0.6), "bking": (1.5, -0.6), "wqueen": (-3.0, 0.3), "bqueen": (3.0, 0.3)},     # a V
-             16: {"pip": (0, -1.5), "wking": (-1.6, 0.4), "bking": (1.6, 0.4), "wqueen": (-3.0, -0.8), "bqueen": (3.0, -0.8)},   # a half circle
-             20: {"pip": (0, -0.9), "wking": (-1.6, -0.4), "bking": (1.6, -0.4), "wqueen": (-3.2, -0.4), "bqueen": (3.2, -0.4)}}  # one line
+               "santa bking wqueen bqueen "                                            # O Christmas Tree
+               "pip bking santa wqueen bqueen pip wking bking wqueen santa").split()   # We Wish You a Merry Christmas
+    FORMS = {8: {"pip": (-0.8, -1.3), "wking": (-1.5, -0.6), "bking": (1.5, -0.6), "wqueen": (-3.0, 0.3), "bqueen": (3.0, 0.3)},     # a V
+             16: {"pip": (-0.8, -1.5), "wking": (-1.6, 0.4), "bking": (1.6, 0.4), "wqueen": (-3.0, -0.8), "bqueen": (3.0, -0.8)},   # a half circle
+             20: {"pip": (-0.8, -0.9), "wking": (-1.6, -0.4), "bking": (1.6, -0.4), "wqueen": (-3.2, -0.4), "bqueen": (3.2, -0.4)}}  # one line
     wk.face(T["s01"] - 0.4, 0); bk.face(T["s01"] - 0.4, 0)
     for i, who in enumerate(SINGERS):
         lid = f"s{i + 1:02d}"; s = T[lid]; e = s + D[lid]
         for name, a in cast.items():
             go = s + 0.1
-            if i in FORMS and math.dist(a.pos, FORMS[i][name]) > 0.05:
+            if i in FORMS and name in FORMS[i] and math.dist(a.pos, FORMS[i][name]) > 0.05:
                 a.walk_to(s, s + 1.6, FORMS[i][name], face_after=0); go = s + 1.9
             if name == who: a.say(lid)
+            if name == "santa":                                     # Santa dances through every line, even his own
+                a.dance(s - 0.1, e + 0.1); continue
             if e - go < 1.3: continue                               # too short for a move
             if name == who:                                         # the singer gestures while singing
                 if i % 2: a.wave(go, e - 0.1)
@@ -163,22 +187,32 @@ def build(story):
             camera(f"CamS{i + 1:02d}_{who}", 45, s - 0.15, [(s - 0.15, (x + 0.7 * side, y - d, h + 0.1)), (e + 0.3, (x + 0.4 * side, y - d + 0.5, h + 0.05))],
                    [(s - 0.15, (x, y, h - 0.1))])
 
-    # n4: a ring dance round little Pip until morning
-    s = T["n4"]; CX, CY, R = 0.0, 0.2, 2.6
-    ring = lambda deg: (CX + R * math.cos(math.radians(deg)), CY + R * math.sin(math.radians(deg)))
-    pip.walk_to(s + 0.1, s + 1.5, (CX, CY), face_after=0); pip.dance(s + 1.7, END + 1.0)
-    step = (END + 0.8 - (s + 1.8)) / 3
-    for a, deg in ((wq, 150), (wk, 215), (bk, 325), (bq, 30)):
-        a.walk_to(s + 0.1, s + 1.8, ring(deg))
-        for k in range(3): a.walk_to(s + 1.8 + k * step, s + 1.8 + (k + 1) * step, ring(deg + 60 * (k + 1)))
+    # n4: the ending. Everyone walks into one line, white next to black, with Santa in the middle (he dances until
+    # the others arrive). e1: they stand upright and still, holding hands, while Santa says the last words.
+    s = T["n4"]; LINE_Y, GAP = -0.6, 0.95
+    ORDER = ["wbishop", "bknight", "wqueen", "bqueen", "pip", "santa", "pop", "wking", "bking", "wknight", "bbishop"]
+    arrive = T["e1"] - 0.9
+    for k, name in enumerate(ORDER):
+        a = cast[name]; spot = ((k - 5) * (0.8 if name in ("pip", "pop") else GAP), LINE_Y)      # the pawns stand a little closer to Santa
+        if name == "santa":
+            a.dance(s, arrive - 1.6); a.walk_to(arrive - 1.4, arrive - 0.1, spot, face_after=0)
+        else:
+            a.walk_to(s + 0.1, min(arrive, s + 0.1 + max(1.5, math.dist(a.pos, spot) / 1.25)), spot, face_after=0)
+        a.look_ahead(arrive); a.express(arrive, "happy")
+        for n, out in (("L", -1), ("R", 1)):                       # arms a little out to the side, into the neighbour's hand
+            if (k == 0 and n == "R") or (k == len(ORDER) - 1 and n == "L") or n not in a.arms: continue
+            rot(a.arms[n], arrive, a.arm_tilt.get(n, 0.0), 1); rot(a.arms[n], arrive + 0.6, out * (60 if name in ("pip", "pop") else 30), 1)     # the small pawns reach up
 
     camera("Cam1_Board", 30, 0, [(0, (0, -15, 7.5)), (T["n2"], (0, -11.5, 4.2))], [(0, (0, 1.5, 1.6))])
     camera("Cam2_Awake", 32, T["n2"], [(T["n2"], (-1.2, -8.5, 1.7)), (T["wk"], (0, -6.0, 1.5))], [(T["n2"], (0, 1.0, 1.1)), (T["wk"], (0, -0.4, 1.2))])
     camera("Cam3_WhiteKing", 50, T["wk"], [(T["wk"], (2.5, -2.3, 1.65)), (T["bk"], (2.3, -2.0, 1.6))], [(T["wk"], (-0.9, -0.6, 1.4))])
     camera("Cam4_BlackKing", 50, T["bk"], [(T["bk"], (-2.5, -2.3, 1.65)), (T["p1"], (-2.3, -2.0, 1.6))], [(T["bk"], (0.9, -0.6, 1.4))])
-    camera("Cam5_Pip", 40, T["p1"] - 0.6, [(T["p1"] - 0.6, (0.3, -5.6, 1.1)), (T["n3"], (0, -4.8, 1.0))], [(T["p1"] - 0.6, (0, -1.2, 1.0))])
+    camera("Cam5_Santa", 40, T["p1"] - 0.6, [(T["p1"] - 0.6, (0.3, -6.2, 1.45)), (T["n3"], (0, -5.4, 1.4))], [(T["p1"] - 0.6, (0, -1.2, 1.3))])
     camera("Cam6_Dance", 30, T["n3"], [(T["n3"], (0, -8.5, 1.3)), (T["n3"] + D["n3"] / 2, (0, -7.0, 1.1))], [(T["n3"], (0, 0, 1.2))])
     mid = T["n3"] + D["n3"] / 2
     camera("Cam7_DanceSide", 35, mid, [(mid, (-5.2, -5.0, 1.2)), (T["bk2"], (-3.2, -6.0, 1.4))], [(mid, (0.2, 0, 1.1))])
-    camera("Cam8_Friends", 50, T["bk2"] - 0.2, [(T["bk2"] - 0.2, (0.3, -2.6, 1.55)), (T["s01"], (0.4, -2.3, 1.5))], [(T["bk2"] - 0.2, (1.8, -0.2, 1.4))])
-    camera("Cam9_Morning", 30, T["n4"], [(T["n4"], (0, -9.0, 3.6)), (END, (0, -14, 7.0))], [(T["n4"], (0, 0.5, 1.2)), (END, (0, 1.5, 1.8))])
+    camera("Cam8_Friends", 50, T["bk2"] - 0.2, [(T["bk2"] - 0.2, (0.9, -2.7, 1.55)), (T["s01"], (1.0, -2.5, 1.5))], [(T["bk2"] - 0.2, (1.8, -0.2, 1.4))])
+    camera("Cam9_Gather", 30, T["n4"], [(T["n4"], (0, -9.5, 3.4)), (T["e1"], (0, -10.5, 2.4))], [(T["n4"], (0, -0.3, 1.1))])
+    e1 = T["e1"]; e1b = e1 + D["e1"]
+    camera("Cam10_Hands", 40, e1 - 0.3, [(e1 - 0.3, (-3.6, -6.2, 1.35)), (e1b, (3.6, -6.2, 1.35))], [(e1 - 0.3, (-2.6, -0.6, 1.15)), (e1b, (2.6, -0.6, 1.15))])
+    camera("Cam11_Unity", 30, e1b + 0.2, [(e1b + 0.2, (0, -11.0, 1.9)), (END, (0, -12.5, 2.6))], [(e1b + 0.2, (0, -0.4, 1.3))])
