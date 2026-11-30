@@ -29,6 +29,9 @@ def brief(name):
             f"sensible choice and say what you assumed. Skills in .claude/skills are the person's own house styles and recipes: "
             f"use any that fit the request. If they ask to add or change a skill, write .claude/skills/<short-name>/SKILL.md with "
             f"`name` and `description` front matter followed by the instructions, and tell them it is saved. "
+            f"The folder library/ is the person's shared library for every story: library/characters/<id>.json (name, kind, look, voice) and "
+            f"library/music/<id>.json. When they ask for a character or music 'from the library', copy that entry into this story's "
+            f"story.json (the character under \"cast\", its voice under \"voices\" with the same id) rather than inventing a new one. "
             f"`python3 -m storyforge doctor` lists the voices on this computer; if it lists ElevenLabs voices and the person asks for "
             f"them, use {{\"engine\": \"elevenlabs\", \"voice\": \"<name>\"}} (their words are sent to ElevenLabs and use their credits).")
 

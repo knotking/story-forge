@@ -224,6 +224,90 @@ def undo(name):
     return False
 
 
+LIB = os.path.join(REPO, "library")        # the shared library: characters and music saved once and reused in any story
+LIB_ID = re.compile(r"^[a-z0-9_]{1,48}$")
+
+
+def lib_id(text):
+    return re.sub(r"[^a-z0-9]+", "_", str(text).lower()).strip("_")[:48] or "item"
+
+
+def lib_list():
+    out = {"characters": [], "music": []}
+    for kind in out:
+        d = os.path.join(LIB, kind)
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if not f.endswith(".json"): continue
+            try: e = json.load(open(os.path.join(d, f)))
+            except ValueError: continue
+            e["id"] = f[:-5]
+            if kind == "characters" and os.path.isfile(os.path.join(d, e["id"] + ".png")): e["picture"] = f"/library/characters/{e['id']}.png"
+            if kind == "music" and e.get("file"): e["url"] = f"/library/music/{e['id']}.wav"
+            out[kind].append(e)
+    return out
+
+
+def lib_save(data):
+    """Save a story's character (with its voice and picture) or its music into the shared library. Saving the same name again updates it."""
+    story = data.get("story") or ""; d = sdir(story); cfg = json.load(open(os.path.join(d, "story.json"))); kind = data.get("type")
+    if kind == "character":
+        cid = data.get("cast"); spec = (cfg.get("cast") or {}).get(cid)
+        if not spec: raise ValueError("that character is not in this story (save the Characters tab first)")
+        if spec.get("kind") == "file": raise ValueError("a character made from a model file cannot be shared yet")
+        name = spec.get("name") or cid.title(); lid = lib_id(name); dd = os.path.join(LIB, "characters"); os.makedirs(dd, exist_ok=True)
+        entry = {"name": name, "kind": spec["kind"], "scale": spec.get("scale", 1), "look": spec.get("look") or {}, "from": cfg.get("title") or story}
+        if cid in (cfg.get("voices") or {}): entry["voice"] = cfg["voices"][cid]
+        if cid in (cfg.get("volume") or {}): entry["volume"] = cfg["volume"][cid]
+        json.dump(entry, open(os.path.join(dd, lid + ".json"), "w"), indent=2)
+        pic = os.path.join(d, "build", "cast", f"{cid}_front.png")
+        if os.path.isfile(pic): shutil.copyfile(pic, os.path.join(dd, lid + ".png"))
+        return {"id": lid, "name": name}
+    if kind == "music":
+        m = cfg.get("music")
+        if not m: raise ValueError("this story has no music to save")
+        name = re.sub(r"\s+", " ", str(data.get("name") or "")).strip()[:60] or (f"{m.get('style', 'tune').replace('_', ' ').title()} in {m.get('key', 'C')}" if m.get("engine", "synth") == "synth"
+                                                                           else os.path.splitext(os.path.basename(m.get("file", "tune")))[0].replace("_", " ").title())
+        lid = lib_id(name); dd = os.path.join(LIB, "music"); os.makedirs(dd, exist_ok=True); entry = {"name": name, "from": cfg.get("title") or story, "music": dict(m)}
+        if m.get("engine") == "file":
+            src = os.path.join(d, m["file"])
+            if not os.path.isfile(src): raise ValueError("the music file of this story is missing")
+            shutil.copyfile(src, os.path.join(dd, lid + ".wav")); entry["file"] = lid + ".wav"; entry["music"] = {"engine": "file", "volume": m.get("volume", 0.3)}
+        json.dump(entry, open(os.path.join(dd, lid + ".json"), "w"), indent=2)
+        return {"id": lid, "name": name}
+    raise ValueError("unknown kind of library item")
+
+
+def lib_use(data):
+    """Put a library character (and its voice) or library music into a story's story.json."""
+    story = data.get("story") or ""; d = sdir(story); cp = os.path.join(d, "story.json"); cfg = json.load(open(cp)); kind = data.get("type"); lid = data.get("id") or ""
+    folder = {"character": "characters", "music": "music"}.get(kind)
+    if not folder or not LIB_ID.match(lid) or not os.path.isfile(os.path.join(LIB, folder, lid + ".json")): raise ValueError("that is not in the library")
+    e = json.load(open(os.path.join(LIB, folder, lid + ".json")))
+    if kind == "character":
+        cast = cfg.setdefault("cast", {}); voices = cfg.setdefault("voices", {}); cid = lid[:24]; k = 2
+        while cid in cast or (cid in voices and e.get("voice") and voices[cid] != e["voice"]): cid = f"{lid[:22]}{k}"; k += 1
+        cast[cid] = {"kind": e["kind"], "name": e.get("name") or cid.title(), "scale": e.get("scale", 1), "look": e.get("look") or {}}
+        if e.get("voice"): voices[cid] = e["voice"]
+        if e.get("volume") is not None: cfg.setdefault("volume", {})[cid] = e["volume"]
+        out = {"cast": cid, "name": cast[cid]["name"], "voice": bool(e.get("voice"))}
+    else:
+        m = dict(e.get("music") or {})
+        if e.get("file"):
+            sd = os.path.join(d, "sounds"); os.makedirs(sd, exist_ok=True); shutil.copyfile(os.path.join(LIB, "music", e["file"]), os.path.join(sd, e["file"]))
+            m = {"engine": "file", "file": "sounds/" + e["file"], "volume": m.get("volume", 0.3)}
+        cfg["music"] = m; out = {"name": e.get("name") or lid}
+    json.dump(cfg, open(cp, "w"), indent=2)
+    return out
+
+
+def lib_delete(data):
+    folder = {"character": "characters", "music": "music"}.get(data.get("type")); lid = data.get("id") or ""
+    if not folder or not LIB_ID.match(lid): raise ValueError("that is not in the library")
+    for ext in (".json", ".png", ".wav"):
+        f = os.path.join(LIB, folder, lid + ext)
+        if os.path.isfile(f): os.remove(f)
+
+
 def story_cards():
     """Every story as the home screen shows it: title, a picture, how big it is and when it last changed; newest first."""
     out = []
@@ -533,6 +617,11 @@ class Handler(BaseHTTPRequestHandler):
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/skills":
                 return self.send({"skills": skills()})
+            if path == "/api/library":
+                return self.send(lib_list())
+            m = re.fullmatch(r"/library/(characters|music)/([a-z0-9_]{1,48}\.(png|wav))", path)
+            if m:
+                return self.file(os.path.join(LIB, m.group(1), m.group(2)))
             if path == "/api/avatars":
                 return self.send({"avatars": avatars()})
             m = re.fullmatch(r"/avatar/([A-Za-z0-9_-]{1,64})/(face|preview_head|preview_body)\.png", path)
@@ -579,6 +668,12 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/avatar/([A-Za-z0-9_-]{1,64})/delete", path)
             if m:
                 shutil.rmtree(os.path.join(AVATARS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
+            if path == "/api/library/save":
+                return self.send({"ok": True, **lib_save(data)})
+            if path == "/api/library/use":
+                return self.send({"ok": True, **lib_use(data)})
+            if path == "/api/library/delete":
+                lib_delete(data); return self.send({"ok": True})
             if path == "/api/attach":
                 return self.send({"ok": True, "file": save_attachment(data)})
             if path == "/api/queue/remove":
