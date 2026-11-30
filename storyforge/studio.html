@@ -49,6 +49,7 @@
   .msg { padding:9px 12px; border-radius:12px; max-width:94%; white-space:pre-wrap; overflow-wrap:anywhere; }
   .msg.you { align-self:flex-end; background:var(--you); } .msg.claude { align-self:flex-start; background:var(--bg); border:1px solid var(--line); }
   .msg.working { color:var(--dim); font-size:13px; } .msg.intro { color:var(--dim); background:none; border:1px dashed var(--line); max-width:100%; }
+  .msg.queued { opacity:.65; border:1px dashed var(--line); } .msg .unq { font-size:11px; padding:1px 7px; margin-left:6px; }
   .msg.note { align-self:center; color:var(--dim); font-size:12px; background:none; padding:0; } .msg .undo { display:block; margin-top:8px; font-size:12px; padding:3px 9px; }
   .msg .meta { display:block; margin-top:6px; font-size:11px; color:var(--dim); }
   #composer { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 12px 12px; border-top:1px solid var(--line); } #composer textarea { min-height:78px; }
@@ -311,6 +312,7 @@ function drawChips() { const ideas = ['Make it funnier', 'Add another character'
 function metaLine(m) { const x = m.metrics || {}, bits = [agentLabel(m.agent), dur(x.agent_seconds)];
   if (x.tokens_in != null || x.tokens_out != null) bits.push(`${num((x.tokens_in || 0) + (x.tokens_cached || 0))} in / ${num(x.tokens_out || 0)} out tokens`);
   if (x.cost_usd) bits.push('$' + x.cost_usd.toFixed(2)); return bits.filter(Boolean).join(' · '); }
+let QUEUED = [], queueKey = '';      // requests sent while the studio was busy, waiting their turn
 function drawChat(working) {
   if (working === undefined) working = wasRunning ? lastWorking : '';
   const c = $('chat'), mine = (S && S.chat) || [], msgs = ALLCHAT.length ? ALLCHAT : mine; let lastStory = null;
@@ -318,9 +320,11 @@ function drawChat(working) {
   c.innerHTML = (msgs.length ? '' : '<div class="msg intro">This is the one place to talk to story-forge. Say what you want, typed or dictated: start a new story, change the script, characters, voices, music or scenes. Results and problems are reported back here. Click a line on the timeline, a frame or a character to point at it.</div>')
     + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1 && (!m.story || m.story === cur), canUndo = mine.some(x => x.snapshot && !x.undone);
         return head(m) + `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude'}">${esc(m.text)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
-    + (working ? `<div class="msg claude working">${esc(working)}</div>` : '');
+    + (working ? `<div class="msg claude working">${esc(working)}</div>` : '')
+    + QUEUED.map((q, i) => `<div class="msg you queued">${esc(q.text)}<span class="meta">Waiting${q.story !== cur ? ' · ' + esc(q.story.replace(/_/g, ' ')) : ''} · ${i ? 'number ' + (i + 1) + ' in line' : 'runs next'} <button class="unq" data-id="${q.id}">Remove</button></span></div>`).join('');
   lastWorking = working || ''; c.scrollTop = c.scrollHeight;
   const u = c.querySelector('.undo'); if (u) u.onclick = doUndo;
+  c.querySelectorAll('.unq').forEach(b => b.onclick = async () => { await api('/api/queue/remove', {id: b.dataset.id}); poll(); });
   $('bUndoTop').disabled = !!working || !mine.some(x => x.snapshot && !x.undone);
 }
 $('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!text) return;
@@ -329,7 +333,8 @@ $('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!te
     if (await newStory(idea)) { $('prompt').value = ''; $('claudeNote').textContent = ''; } return; }
   const r = await api(`/api/story/${cur}/ask`, {prompt:text, focus, agent:$('agent').value}); setFocus('');
   if (!r.ok) { $('claudeNote').textContent = r.error || 'Still working on the previous request.'; return; }
-  $('claudeNote').textContent = ''; $('prompt').value = ''; await open(cur, true); poll(); };
+  $('prompt').value = ''; $('claudeNote').textContent = r.queued ? 'Added to the line: it starts when the current work is done.' : '';
+  if (r.queued) return poll(); await open(cur, true); poll(); };
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
 $('bNewChat').onclick = async () => { await api(`/api/story/${cur}/newchat`, {}); open(cur, true); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
@@ -813,8 +818,11 @@ async function poll() {
   ['bPreview','bRender'].forEach(b => $(b).disabled = j.running || !cur);
   drawFlow(j, name); if (j.running && j.percent != null) st.textContent = `${name} working… ${j.percent}%`;
   if (j.log) { const l = $('log'); l.textContent = j.log; l.scrollTop = l.scrollHeight; }
+  const qk = (j.queue || []).map(q => q.id).join(); QUEUED = j.queue || [];
   if (j.running && isAgent && j.story === cur)
     drawChat(flowText(j));
+  else if (qk !== queueKey) drawChat();
+  queueKey = qk;
   if (j.ui) { if (!uiVersion) uiVersion = j.ui;                    // the studio itself was updated: pick up the new page when nothing is in progress here
     else if (j.ui !== uiVersion && !imm && !srcMode && !$('prompt').value.trim() && !(sndRec && sndRec.state === 'recording')) { location.reload(); return; } }
   if (wasRunning && !j.running && cur) { picked = null; wasRunning = false; loadSkills(); loadAvatars().then(() => open(cur, true)); }

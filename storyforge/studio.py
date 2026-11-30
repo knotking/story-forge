@@ -94,6 +94,7 @@ def save_avatar(data):
     json.dump({"name": name, "kind": kind, "landmarks": [[float(v) for v in p] for p in lm], "skin": col(data.get("skin")), "hair": col(data.get("hair")),
                "body": body, "source": source, "made": time.time()}, open(os.path.join(d, "avatar.json"), "w"))
     return aid
+QUEUE = []          # chat requests sent while the studio was busy: [{"id", "story", "prompt", "shown", "agent"}], run in order
 JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "steps": [], "stages": []}
 LOCK = threading.Lock()
 
@@ -326,6 +327,7 @@ def job_view():
         done += f * s["expected"]; left += (1 - f) * s["expected"] if s["state"] in ("run", "todo") else 0
     j["doing"] = (j.get("steps") or [""])[-1] if j["running"] and any(o["key"] == "agent" and o["state"] == "run" for o in out) else ""
     j["ui"] = os.path.getmtime(os.path.join(os.path.dirname(__file__), "studio.html"))
+    j["queue"] = [{"id": q["id"], "story": q["story"], "text": q["shown"]} for q in list(QUEUE)]
     j["stages"] = out; j["percent"] = round(100 * done / total) if out else None; j["seconds_left"] = round(left) if j["running"] else 0
     return j
 
@@ -369,8 +371,22 @@ def start_job(title, story, steps, on_done=None, step_list=None):
             try: chat_add(story, "note", bad_text if code else ok_text)
             except Exception: pass
         JOB.update(running=False, code=code)
+        run_queue()
     threading.Thread(target=work, daemon=True).start()
     return True
+
+
+def run_queue():
+    """Start the next request that was sent while the studio was busy."""
+    while True:
+        with LOCK:
+            if JOB["running"] or not QUEUE: return
+            q = QUEUE.pop(0)
+        try:
+            if os.path.isdir(os.path.join(STORIES, q["story"])) and ask(q["story"], q["prompt"], shown=q["shown"], agent_id=q["agent"]): return
+        except Exception as e:
+            try: chat_add(q["story"], "note", f"A queued request could not be started ({e}): {q['shown'][:120]}")
+            except Exception: pass
 
 
 def sf(*args):
@@ -505,6 +521,9 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/avatar/([A-Za-z0-9_-]{1,64})/delete", path)
             if m:
                 shutil.rmtree(os.path.join(AVATARS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
+            if path == "/api/queue/remove":
+                with LOCK: QUEUE[:] = [q for q in QUEUE if q["id"] != data.get("id")]
+                return self.send({"ok": True})
             if path == "/api/new":
                 idea = (data.get("idea") or "").strip(); name = data.get("name") or (slug(idea) if idea else "")
                 if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
@@ -567,9 +586,14 @@ class Handler(BaseHTTPRequestHandler):
             if what == "ask":
                 prompt = data.get("prompt", "").strip()
                 if not prompt: return self.send({"error": "empty request"}, 400)
-                if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
                 focus = (data.get("focus") or "").strip()[:300]
                 full = f"(The person is pointing at: {focus})\n{prompt}" if focus else prompt
+                with LOCK:
+                    busy = JOB["running"]
+                    if busy:                                # busy: keep it and run it when the current work is done
+                        if len(QUEUE) >= 20: return self.send({"error": "twenty requests are already waiting; let some finish first"}, 409)
+                        QUEUE.append({"id": uuid.uuid4().hex[:8], "story": name, "prompt": full, "shown": prompt, "agent": data.get("agent")})
+                if busy: return self.send({"ok": True, "queued": len(QUEUE)})
                 return self.send({"ok": ask(name, full, shown=prompt, agent_id=data.get("agent"))})
         except KeyError:
             self.send({"error": "unknown story"}, 404)
