@@ -115,8 +115,13 @@ def build(story):
         a.express(t, "surprised"); a.jump(t, 0.18, 0.4); a.express(t + 1.0, "neutral")
     pip.look_at(T["n2"] + 1.2, (-3, 0.6)); pip.look_at(T["n2"] + 2.2, (3, 0.6))
     wk.express(T["n2"] + 2.4, "angry"); bk.express(T["n2"] + 2.4, "angry")
-    wk.walk_to(T["n2"] + 1.9, T["wk"] - 0.2, WK_FIGHT, face_after=90)
-    bk.walk_to(T["n2"] + 1.9, T["wk"] - 0.2, BK_FIGHT, face_after=-90)
+    # the joke: kings can only move one square at a time, so they stomp forward one square, stop, glare, and go again
+    ta = T["n2"] + 1.9; seg = (T["wk"] - 0.3 - ta) / 3
+    for king, sx in ((wk, -1), (bk, 1)):
+        for k, (x, y) in enumerate(((2.3, 0.2), (1.6, -0.2), (0.9, -0.6))):
+            t0 = ta + k * seg + (0.15 if sx > 0 else 0.0)                      # the Black King is always a beat behind
+            king.walk_to(t0, t0 + seg * 0.5, (sx * x, y), face_after=90 * -sx)
+            king.jump(t0 + seg * 0.62, 0.12, 0.3)                              # a grumpy little stomp on each square
     wq.face_to(T["n2"] + 2.0, WK_FIGHT); bq.face_to(T["n2"] + 2.0, BK_FIGHT)
 
     # wk: the White King claims the board
@@ -132,8 +137,9 @@ def build(story):
     santa.express(T["p1"] + 2.6, "happy"); santa.jump(T["p1"] + D["p1"] - 0.5, 0.2, 0.4)
     pip.look_ahead(T["bk"]); pip.express(T["bk"], "surprised"); pip.express(T["p1"] + 2.0, "happy")
     pip.clap(T["p1"] + D["p1"] - 2.2, T["p1"] + D["p1"] - 0.2)
-    for a in (wk, bk):
-        a.express(T["p1"] + 0.2, "surprised"); a.look_at(T["p1"] + 0.2, PIP_MID)
+    for a in (wk, bk):                                                         # Santa's booming "Ho ho ho!" makes both kings jump out of their skins
+        a.express(T["p1"] + 0.2, "surprised"); a.jump(T["p1"] + 0.25, 0.4, 0.5); a.look_at(T["p1"] + 0.2, PIP_MID)
+        a.shake(T["p1"] + D["p1"] - 1.6, 2)                                     # and they shake their heads fast at the mention of coal
 
     # n3: everyone lines up facing the front and dances
     t0 = T["n3"]; t1 = T["n3"] + D["n3"]
