@@ -127,12 +127,12 @@ def cmd_voices(a):
     d = story_dir(a.story); cfg = json.load(open(os.path.join(d, "story.json")))
     from . import music, timing
     os.makedirs(out(d, "audio"), exist_ok=True)
-    m = tts.make_voices(cfg, out(d, "audio")) if cfg.get("lines") else []
+    m = tts.make_voices(cfg, out(d, "audio"), d) if cfg.get("lines") else []
     if not m: json.dump([], open(out(d, "audio", "manifest.json"), "w"))          # a silent film is still a film
     for l in m: print(f"  {l['id']:>6} {l['voice']:<10} {l['seconds']:5.1f}s  {l['text'][:60]}")
     T, D, END = timing.timeline(m, cfg)
-    mix = {"music": music.make_music(cfg.get("music"), END, out(d, "audio")),
-           "sfx": music.make_sfx(cfg.get("sfx"), out(d, "audio"), lambda e: timing.at(e, T, D, END))}
+    mix = {"music": music.make_music(cfg.get("music"), END, out(d, "audio"), d),
+           "sfx": music.make_sfx(cfg.get("sfx"), out(d, "audio"), lambda e: timing.at(e, T, D, END), d)}
     json.dump(mix, open(out(d, "audio", "mix.json"), "w"), indent=1)
     open(out(d, name_of(d) + ".srt"), "w").write(timing.srt(m, T))
     print(f"{len(m)} voice lines ({sum(l['seconds'] for l in m):.1f}s), music: {'yes' if mix['music'] else 'no'}, "

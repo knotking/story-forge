@@ -88,6 +88,10 @@ The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model fo
 ## Voices
 
 - Each entry under `"voices"` in `story.json` is a character voice; each line names the voice it uses.
+- The person's own sounds (uploaded or recorded in the studio's Sound tab) are WAV files in the story's `sounds/` folder.
+  Use one as music with `"music": {"engine": "file", "file": "sounds/x.wav", "volume": 0.3}`, as an effect with
+  `{"file": "sounds/x.wav", "at": "n3+1", "volume": 0.7}` under `"sfx"`, or as a spoken line by adding
+  `"file": "sounds/x.wav"` to that line (the recording replaces the generated voice; keep `text` for subtitles).
 - Music styles for `"music": {"engine": "synth", "style": ...}`: music_box, calm, adventure, playful, lullaby,
   suspense, epic, sad.
 - Offline Flite voices: `rms` (man), `slt` (woman), `awb` (Scottish man), `kal16` (robotic). Shape a character with

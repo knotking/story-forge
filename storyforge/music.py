@@ -2,7 +2,8 @@
 
   music:  "synth" - a built-in offline synthesizer (styles: music_box, calm, adventure, playful, lullaby,
                     suspense, epic, sad)
-          "file"  - use an existing audio file (any track you have the rights to)
+          "file"  - use an existing audio file (any track you have the rights to), e.g. one uploaded or
+                    recorded in the studio: {"engine": "file", "file": "sounds/my_tune.wav"}
   sfx:    built-in synthesized effects (chime, pop, whoosh, blip, sparkle) or "file"
 
 Pure Python standard library, so it runs anywhere; a one-minute track takes a few seconds to generate.
@@ -126,28 +127,29 @@ def synth_sfx(path, kind="chime", seed=3, **_):
     return write(path, buf, peak=0.7)
 
 
-def make_music(spec, seconds, out_dir):
-    """spec is the story's "music" entry. Returns {"file", "volume"} or None."""
+def make_music(spec, seconds, out_dir, base="."):
+    """spec is the story's "music" entry. Returns {"file", "volume"} or None. File paths are relative to the story folder `base`."""
     if not spec:
         return None
     engine = spec.get("engine", "synth"); path = os.path.join(out_dir, "music.wav")
     if engine == "synth":
         synth_music(path, seconds, **{k: v for k, v in spec.items() if k not in ("engine", "volume")})
     elif engine == "file":
-        path = os.path.abspath(spec["file"])
-        if not os.path.exists(path): raise FileNotFoundError(path)
+        path = os.path.abspath(os.path.join(base, spec["file"]))
+        if not os.path.exists(path): raise FileNotFoundError(f"the music file {spec['file']!r} is missing")
     else:
         raise ValueError(f"unknown music engine {engine!r} (synth, file)")
     return {"file": path, "volume": spec.get("volume", 0.22)}
 
 
-def make_sfx(items, out_dir, when):
+def make_sfx(items, out_dir, when, base="."):
     """items: [{"sound": "chime", "at": "n4+2.3", "volume": 0.6}]; `when` resolves the time expression."""
     out = []
     for i, it in enumerate(items or []):
         if "file" in it:
-            path = os.path.abspath(it["file"])
+            path = os.path.abspath(os.path.join(base, it["file"]))
+            if not os.path.exists(path): raise FileNotFoundError(f"the sound file {it['file']!r} is missing")
         else:
             path = synth_sfx(os.path.join(out_dir, f"sfx_{i:02d}_{it['sound']}.wav"), it["sound"], seed=i + 1)
-        out.append({"file": path, "at": round(when(it["at"]), 3), "volume": it.get("volume", 0.6), "name": it.get("sound", "sfx")})
+        out.append({"file": path, "at": round(when(it["at"]), 3), "volume": it.get("volume", 0.6), "name": it.get("sound") or os.path.splitext(os.path.basename(it.get("file", "sfx")))[0]})
     return out

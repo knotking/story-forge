@@ -70,6 +70,9 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   video service (Higgsfield, Seedance and the like) is done by you; no such service is connected.
 - **Top-right buttons** do the common things in one click: New story, Undo, 3D view, Before / after, Play,
   Rebuild preview, Share, Render video. 3D view lets you orbit the set (it loads a viewer script from unpkg.com).
+- **Your own sounds** (Sound tab): add any audio or video file, or record with the microphone with a live
+  waveform and level. Each sound can be the background music, a sound effect at a chosen line, or a spoken line
+  in place of the generated voice. They are saved as WAV files in the story's `sounds/` folder.
 - **Subtitles** can be burned into the picture (Sound tab); they re-flow for vertical and square versions.
 - **Usage** shows time, tokens and cost per agent and per request, as reported by each agent's tool.
 - **Colours** switches the app between dark, midnight, warm and light, with six highlight colours.

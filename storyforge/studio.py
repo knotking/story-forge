@@ -42,6 +42,31 @@ def save_skill(data):
     return name
 
 
+def sounds(name):
+    """The story's own sounds (uploaded or recorded in the studio): stories/<name>/sounds/*.wav."""
+    import wave
+    d = os.path.join(sdir(name), "sounds"); out = []
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith(".wav"):
+            try:
+                with wave.open(os.path.join(d, f)) as w: out.append({"file": "sounds/" + f, "name": f[:-4], "seconds": round(w.getnframes() / w.getframerate(), 2)})
+            except Exception: pass
+    return out
+
+
+def save_sound(name, data):
+    import base64, io, wave
+    label = re.sub(r"[^a-z0-9]+", "_", (data.get("name") or "sound").lower()).strip("_")[:40] or "sound"; wav = data.get("wav") or ""
+    if "," not in wav or len(wav) > 45_000_000: raise ValueError("the sound was not understood or is too long (five minutes at most)")
+    raw = base64.b64decode(wav.split(",", 1)[1])
+    with wave.open(io.BytesIO(raw)) as w:                                    # must be a real WAV file
+        if w.getsampwidth() != 2 or w.getnframes() < 100: raise ValueError("the sound is empty")
+    d = os.path.join(sdir(name), "sounds"); os.makedirs(d, exist_ok=True); f = label; k = 2
+    while os.path.exists(os.path.join(d, f + ".wav")): f = f"{label}_{k}"; k += 1
+    open(os.path.join(d, f + ".wav"), "wb").write(raw)
+    return "sounds/" + f + ".wav"
+
+
 def avatars():
     out = []
     for n in sorted(os.listdir(AVATARS)) if os.path.isdir(AVATARS) else []:
@@ -192,7 +217,7 @@ def load(name):
     done = playable
     return dict(name=name, cfg=cfg, scene=open(os.path.join(d, "scene.py")).read(), fps=cfg.get("fps", 24),
                 timeline=[dict(id=m["id"], voice=m["voice"], text=m["text"], start=T[m["id"]], seconds=m["seconds"]) for m in manifest],
-                sfx=[dict(name=s["name"], at=s["at"]) for s in mix.get("sfx", [])], music=bool(mix.get("music")), end=END,
+                sfx=[dict(name=s["name"], at=s["at"]) for s in mix.get("sfx", [])], music=bool(mix.get("music")), end=END, sounds=sounds(name),
                 chat=chat_load(name)["messages"], usage=usage(chat_load(name)["messages"]),
                 exports={k: dict(ready=playable(os.path.join(b, "export", f"{name}_{v['shape']}.mp4")), file=f"export/{name}_{v['shape']}.mp4",
                                  warnings=share.warnings(k, END) if END else []) for k, v in share.PLATFORMS.items()},
@@ -348,6 +373,9 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/story/([^/]+)", path)
             if m:
                 return self.send(load(m.group(1)))
+            m = re.fullmatch(r"/sound/([^/]+)/([A-Za-z0-9_]{1,64}\.wav)", path)
+            if m:
+                return self.file(os.path.join(sdir(m.group(1)), "sounds", m.group(2)))
             m = re.fullmatch(r"/file/([^/]+)/(.+)", path)
             if m:
                 base = os.path.realpath(os.path.join(sdir(m.group(1)), "build")); target = os.path.realpath(os.path.join(base, m.group(2)))
@@ -391,7 +419,7 @@ class Handler(BaseHTTPRequestHandler):
                              f"line a camera shot that shows faces). Use stories/luna_and_the_lost_kitten as the model.")
                     ask(name, brief, shown=f"New story: {idea}", agent_id=data.get("agent"))
                 return self.send({"ok": True, "name": name})
-            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo)", path)
+            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo|sound|sound-delete)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
             name, what = m.group(1), m.group(2); d = sdir(name)
@@ -399,6 +427,14 @@ class Handler(BaseHTTPRequestHandler):
                 if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
                 if not undo(name): return self.send({"error": "nothing to undo"}, 400)
                 start_job("undo", name, [sf("voices", name), sf("cast", name), sf("build", name), lambda: sf("stills", name, preview_frames(name)), sf("draft", name), sf("model", name)])
+                return self.send({"ok": True})
+            if what == "sound":
+                return self.send({"ok": True, "file": save_sound(name, data)})
+            if what == "sound-delete":
+                m2 = re.fullmatch(r"sounds/([A-Za-z0-9_]{1,64}\.wav)", data.get("file") or "")
+                if not m2: return self.send({"error": "no such sound"}, 400)
+                p = os.path.join(d, "sounds", m2.group(1))
+                if os.path.exists(p): os.remove(p)
                 return self.send({"ok": True})
             if what == "sample":
                 out = os.path.join(d, "build", "audio"); os.makedirs(out, exist_ok=True)

@@ -139,13 +139,21 @@ def seconds(path):
         return w.getnframes() / w.getframerate()
 
 
-def make_voices(cfg, out_dir):
-    """Synthesize every line of a story config. Returns the manifest (also written to out_dir/manifest.json)."""
+def make_voices(cfg, out_dir, base="."):
+    """Synthesize every line of a story config. Returns the manifest (also written to out_dir/manifest.json).
+    A line with "file": "sounds/x.wav" (a recording, relative to the story folder `base`) is used as it is instead."""
+    import shutil
     os.makedirs(out_dir, exist_ok=True); manifest = []
     for line in cfg["lines"]:
         if line["voice"] not in cfg["voices"]:
             raise KeyError(f"line {line['id']!r} uses voice {line['voice']!r}, which is not defined under \"voices\"")
-        path = say(line["text"], os.path.join(out_dir, line["id"] + ".wav"), cfg["voices"][line["voice"]])
+        path = os.path.join(out_dir, line["id"] + ".wav")
+        if line.get("file"):
+            src = os.path.join(base, line["file"])
+            if not os.path.exists(src): raise FileNotFoundError(f"line {line['id']!r} uses the recording {line['file']!r}, which is missing")
+            shutil.copyfile(src, path)
+        else:
+            say(line["text"], path, cfg["voices"][line["voice"]])
         manifest.append({**line, "file": path, "seconds": round(seconds(path), 3)})
     json.dump(manifest, open(os.path.join(out_dir, "manifest.json"), "w"), indent=1)
     return manifest

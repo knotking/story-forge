@@ -160,6 +160,15 @@
     <div id="toast" class="warn"></div>
   </div>
   <div class="pane" id="p-sound">
+    <div class="card" id="soundCard">
+      <b>Your own sounds</b>
+      <p class="hint">Add a sound from an audio or video file, or record one with the microphone: your own voice for a line, a tune, a noise. Then choose what it is used for. Sounds stay on this computer, in this story's folder.</p>
+      <div class="row" style="margin-top:6px"><input id="sndName" placeholder="Name for the sound" aria-label="Name for the sound" style="flex-basis:100%"><button id="bSndFile">Audio or video file…</button><button id="bRec">● Record</button></div>
+      <input type="file" id="fSound" accept="audio/*,video/*" hidden>
+      <canvas id="recWave" hidden width="340" height="54" style="width:100%;height:54px;border-radius:8px;background:var(--raised);margin-top:6px"></canvas>
+      <p class="hint" id="sndNote"></p>
+      <div id="sndList" style="display:flex;flex-direction:column;gap:6px"></div>
+    </div>
     <div class="label">Music</div>
     <div class="row"><select id="mStyle" aria-label="Music style"><option value="">No music</option></select>
       <select id="mKey" aria-label="Key"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option></select>
@@ -171,7 +180,7 @@
     <audio id="player"></audio>
     <div class="label">Sound effects (JSON)</div>
     <textarea id="sfx" style="min-height:100px;font:12px ui-monospace,monospace"></textarea>
-    <p class="hint">Effects: chime, sparkle, pop, blip, whoosh. Times like <code>n3+1.2</code> or <code>end-2</code>.</p>
+    <p class="hint">Built-in effects: chime, sparkle, pop, blip, whoosh; your own sounds appear here with <code>"file"</code>. Times like <code>n3+1.2</code> or <code>end-2</code>.</p>
     <button id="bSaveSound" class="primary">Save sound settings</button>
   </div>
   <div class="pane" id="p-share">
@@ -377,7 +386,8 @@ $('bSaveCode').onclick = () => save('scene', {scene:$('code').value}, 'Scene cod
 /* ---- sound */
 function drawSound() {
   const m = S.cfg.music || {}; $('mStyle').innerHTML = '<option value="">No music</option>' + (META.music_styles || []).map(x => `<option value="${x}">${x.replace('_', ' ')}</option>`).join('');
-  $('mStyle').value = S.cfg.music ? (m.style || 'music_box') : ''; $('mKey').value = m.key || 'C'; $('mVol').value = m.volume ?? 0.22;
+  if (m.engine === 'file') $('mStyle').innerHTML += `<option value="file">My own: ${esc((m.file || '').replace(/^sounds\//, '').replace(/\.wav$/, ''))}</option>`;
+  $('mStyle').value = S.cfg.music ? (m.engine === 'file' ? 'file' : m.style || 'music_box') : ''; drawSounds(); $('mKey').value = m.key || 'C'; $('mVol').value = m.volume ?? 0.22;
   $('sfx').value = JSON.stringify(S.cfg.sfx || [], null, 1); $('subs').checked = !!S.cfg.subtitles;
   VO = Object.entries(S.cfg.voices || {}).map(([name, v]) => ({name, orig:name, engine:'flite', stretch:1, pitch:1, ...v})); drawVoices();
 }
@@ -414,7 +424,8 @@ $('bSaveSound').onclick = () => { try {
     (S.cfg.lines || []).forEach(l => { if (renamed[l.voice]) l.voice = renamed[l.voice]; });
     const missing = (S.cfg.lines || []).filter(l => !S.cfg.voices[l.voice]).map(l => l.id);
     if (missing.length) throw new Error('these lines use a voice that no longer exists: ' + missing.join(', ') + '. Change them in the Script tab first.');
-    if ($('mStyle').value) S.cfg.music = {engine:'synth', ...(S.cfg.music?.engine === 'synth' ? S.cfg.music : {}), style:$('mStyle').value, key:$('mKey').value, volume:parseFloat($('mVol').value) || 0.22};
+    if ($('mStyle').value === 'file') S.cfg.music = {...S.cfg.music, volume:parseFloat($('mVol').value) || 0.3};
+    else if ($('mStyle').value) S.cfg.music = {engine:'synth', ...(S.cfg.music?.engine === 'synth' ? S.cfg.music : {}), style:$('mStyle').value, key:$('mKey').value, volume:parseFloat($('mVol').value) || 0.22};
     else delete S.cfg.music;
     save('config', {cfg:S.cfg}, 'Sound settings saved.');
   } catch (e) { $('log').textContent = 'Not saved: ' + e.message; $('det').open = true; } };
@@ -451,6 +462,59 @@ $('bAddCast').onclick = () => { let n = 1; while (CA.some(c => c.id === 'charact
 $('bSaveCast').onclick = async () => {
   S.cfg.cast = Object.fromEntries(CA.map(c => [c.id, {kind:c.kind, name:c.name || c.id, scale:c.scale || 1, ...(Object.keys(c.look || {}).length ? {look:c.look} : {})}]));
   if (await save('config', {cfg:S.cfg}, 'Characters saved. Updating pictures…')) { await run('cast'); $('castNote').textContent = 'Press Rebuild preview to see the change in the film.'; } };
+
+/* ---- your own sounds: from a file or the microphone */
+let sndRec = null, recStream = null, recCtx = null, recT0 = 0;
+const usesOf = f => [...(S.cfg.music?.file === f ? ['music'] : []), ...(S.cfg.sfx || []).filter(x => x.file === f).map(x => 'effect at ' + x.at), ...(S.cfg.lines || []).filter(l => l.file === f).map(l => 'spoken line ' + l.id)];
+function drawSounds() { const L = S.sounds || [], lines = S.cfg.lines || [];
+  $('sndList').innerHTML = L.map((s, i) => `<div class="card" data-i="${i}" style="display:flex;flex-direction:column;gap:5px"><div class="row"><span><b>${esc(s.name)}</b> · ${s.seconds}s</span><button class="splay" title="Play this sound">▶</button><button class="sdel" title="Delete this sound" aria-label="Delete this sound">×</button></div>
+    <select class="suse" aria-label="Use this sound as"><option value="">Use as…</option><option value="music">Background music</option>
+      ${lines.map(l => `<option value="fx:${esc(l.id)}">Sound effect when “${esc(l.text.slice(0, 28))}” starts</option>`).join('')}<option value="fx:start">Sound effect at the very start</option><option value="fx:end-2">Sound effect near the end</option>
+      ${lines.map(l => `<option value="line:${esc(l.id)}">Spoken line, instead of the voice: “${esc(l.text.slice(0, 28))}”</option>`).join('')}
+      <option value="none">Stop using it anywhere</option></select>
+    <span class="hint">${usesOf(s.file).length ? 'Used as: ' + esc(usesOf(s.file).join(', ')) : 'Not used yet'}</span></div>`).join('');
+  $('sndList').querySelectorAll('.card').forEach(c => { const s = L[+c.dataset.i];
+    c.querySelector('.splay').onclick = () => { $('player').src = `/sound/${cur}/${s.name}.wav?t=${Date.now()}`; $('player').play(); };
+    c.querySelector('.sdel').onclick = async () => { unuse(s.file); await api(`/api/story/${cur}/sound-delete`, {file:s.file}); await save('config', {cfg:S.cfg}, 'Sound deleted.'); };
+    c.querySelector('.suse').onchange = async e => { const v = e.target.value; if (!v) return;
+      if (v === 'music') S.cfg.music = {engine:'file', file:s.file, volume:0.3};
+      else if (v.startsWith('fx:')) S.cfg.sfx = [...(S.cfg.sfx || []), {file:s.file, at:v.slice(3), volume:0.7}];
+      else if (v.startsWith('line:')) { const l = lines.find(x => x.id === v.slice(5)); if (l) l.file = s.file; }
+      else unuse(s.file);
+      if (await save('config', {cfg:S.cfg}, 'Saved.')) $('sndNote').textContent = v === 'none' ? 'Removed from the film. Press Rebuild preview to hear the change.' : 'Added to the film. Press Rebuild preview to hear it.'; }; }); }
+function unuse(f) { if (S.cfg.music?.file === f) delete S.cfg.music; S.cfg.sfx = (S.cfg.sfx || []).filter(x => x.file !== f); (S.cfg.lines || []).forEach(l => { if (l.file === f) delete l.file; }); }
+/* any audio or video file -> one-channel 32 kHz WAV, made in the browser */
+async function toWav(blob, trim) { const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); let buf;
+  try { buf = await ac.decodeAudioData(await blob.arrayBuffer()); } catch (e) { throw new Error('no sound could be read from this file'); } finally { ac.close(); }
+  if (buf.duration > 300) throw new Error('this sound is longer than five minutes');
+  const SR = 32000, off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * SR)), SR), src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  let d = (await off.startRendering()).getChannelData(0), peak = 0; for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+  if (peak < 0.003) throw new Error('this sound is silent');
+  if (trim) { const th = peak * 0.04, pad = Math.round(0.12 * SR); let a = 0, b = d.length - 1; while (a < b && Math.abs(d[a]) < th) a++; while (b > a && Math.abs(d[b]) < th) b--; d = d.subarray(Math.max(0, a - pad), Math.min(d.length, b + pad)); }
+  const g = Math.min(4, 0.9 / peak), out = new DataView(new ArrayBuffer(44 + d.length * 2)), w = (o, s) => [...s].forEach((ch, i) => out.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, 'RIFF'); out.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, SR, true); out.setUint32(28, SR * 2, true);
+  out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, d.length * 2, true);
+  for (let i = 0; i < d.length; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i] * g)) * 32767, true);
+  return new Blob([out], {type:'audio/wav'}); }
+async function addSound(blob, name, trim) { if (!cur) { $('sndNote').textContent = 'Open a story first.'; return; }
+  try { $('sndNote').textContent = 'Preparing the sound…'; const wav = await toWav(blob, trim);
+    const url = await new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = bad; fr.readAsDataURL(wav); });
+    const r = await api(`/api/story/${cur}/sound`, {name:$('sndName').value.trim() || name, wav:url}); if (r.error) throw new Error(r.error);
+    $('sndName').value = ''; await open(cur, true); $('sndNote').textContent = 'Added. Press ▶ to hear it, then choose what to use it as.';
+  } catch (e) { $('sndNote').textContent = 'Not added: ' + e.message; } }
+$('bSndFile').onclick = () => $('fSound').click();
+$('fSound').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) addSound(f, f.name.replace(/\.[^.]+$/, ''), false); };
+function stopRec() { if (sndRec && sndRec.state !== 'inactive') sndRec.stop(); if (recStream) recStream.getTracks().forEach(t => t.stop()); if (recCtx) recCtx.close(); recStream = recCtx = null; $('bRec').textContent = '● Record'; $('recWave').hidden = true; }
+$('bRec').onclick = async () => { if (sndRec && sndRec.state === 'recording') { stopRec(); return; }
+  try { recStream = await navigator.mediaDevices.getUserMedia({audio:true}); const chunks = []; sndRec = new MediaRecorder(recStream);
+    sndRec.ondataavailable = e => chunks.push(e.data); sndRec.onstop = () => { sndRec = null; addSound(new Blob(chunks), 'recording', true); };
+    recCtx = new (window.AudioContext || window.webkitAudioContext)(); const an = recCtx.createAnalyser(); an.fftSize = 1024; recCtx.createMediaStreamSource(recStream).connect(an);
+    const data = new Float32Array(an.fftSize), c = $('recWave'), g = c.getContext('2d'); c.hidden = false; sndRec.start(); recT0 = performance.now(); $('bRec').textContent = '■ Stop';
+    const draw = () => { if (!recCtx) return; an.getFloatTimeDomainData(data); let pk = 0; g.clearRect(0, 0, c.width, c.height); g.strokeStyle = '#39ff9c'; g.lineWidth = 1.5; g.beginPath();
+      for (let i = 0; i < data.length; i += 3) { pk = Math.max(pk, Math.abs(data[i])); const x = i / data.length * c.width, y = c.height / 2 - data[i] * c.height * 0.9; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+      const sec = (performance.now() - recT0) / 1000; $('sndNote').textContent = `Recording… ${sec.toFixed(1)} s · level ${pk < 0.02 ? 'very quiet' : pk > 0.95 ? 'too loud' : 'good'}. Press Stop when you are done.`;
+      if (sec > 295) { stopRec(); return; } requestAnimationFrame(draw); }; draw();
+  } catch (e) { stopRec(); $('sndNote').textContent = e.name === 'NotAllowedError' ? 'Microphone permission was denied. Allow it in the browser address bar and try again.' : 'Could not record: ' + e.message; } };
 
 /* ---- characters from a photo, a video or the camera */
 let faceTool = null, poseTool = null, srcMode = null, srcUrl = null, lastFace = null, lastPose = null, lastBody = null, lastCrop = null, lastMat = null, photoDone = false, scanning = false, tick = 0;
