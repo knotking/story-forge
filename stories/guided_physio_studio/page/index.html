@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guided Physio Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a calm morning studio in three columns. Menu on the left, the demonstrating
+   figure in the middle, steps top right and chat bottom right. Settings open from the top right. */
+:root{
+  --mist:#d3e2dc; --table:#9fbab1; --plum:#3f2747; --plum-soft:#6b5a70; --paper:#f7f4ec;
+  --marigold:#f0a02c; --line:rgba(63,39,71,.16); --field:#fff;
+  --font-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Atkinson Hyperlegible",Verdana,system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--mist);color:var(--plum);font-family:var(--font-body);font-size:16px;line-height:1.45}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px;border-radius:10px}
+h1,h2,h3,p{margin:0}
+.app{display:grid;height:100%;grid-template-columns:270px minmax(0,1fr) 350px;grid-template-rows:auto minmax(0,1fr);gap:12px;padding:12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;min-height:0}
+.eyebrow{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--plum-soft);font-weight:700}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 15px;min-height:42px;display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.btn:hover:not(:disabled){border-color:var(--plum)}
+.btn[aria-pressed="false"]{color:var(--plum-soft);font-weight:400}
+.btn.primary{background:var(--plum);color:var(--paper);border-color:var(--plum)}
+.btn.primary:focus-visible{outline-color:var(--marigold)}
+.btn svg{width:18px;height:18px;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--marigold);flex:none}
+.btn[aria-pressed="false"] .dot{background:transparent;box-shadow:inset 0 0 0 2px var(--plum-soft)}
+
+header.top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;position:relative}
+header.top .right{display:flex;gap:12px;align-items:center}
+.swatches{display:flex;gap:4px;align-items:center}
+.sw{width:42px;height:42px;border-radius:50%;border:2px solid transparent;background:transparent;padding:5px;display:grid}
+.sw i{border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50%)}
+.sw[aria-checked="true"]{border-color:var(--plum)}
+header.top h1{font-family:var(--font-display);font-size:26px;letter-spacing:-.02em}
+.settings{position:absolute;right:0;top:calc(100% + 8px);z-index:20;width:min(340px,calc(100vw - 24px));padding:18px;display:flex;flex-direction:column;gap:16px;box-shadow:0 14px 40px rgba(63,39,71,.2)}
+.settings .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.settings label{display:flex;align-items:center;gap:10px;color:var(--plum-soft)}
+input[type=range]{accent-color:var(--plum);flex:1}
+.guides{display:flex;gap:6px;flex-wrap:wrap}
+.guide{border:2px solid transparent;background:transparent;border-radius:14px;padding:8px 8px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:62px;font-size:15px}
+.guide:hover{background:var(--line)}
+.guide[aria-checked="true"]{border-color:var(--plum);font-weight:700}
+.face{width:42px;height:42px;border-radius:50%;border:4px solid var(--top,#888);background:radial-gradient(circle at 50% 66%,var(--skin) 0 50%,var(--hair) 52%)}
+
+nav.menu{padding:16px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+nav.menu .eyebrow{padding:0 10px 6px}
+.chapter+.chapter,.mine+#toc{border-top:1px solid var(--line);padding-top:12px}
+#toc{display:flex;flex-direction:column;gap:12px}
+nav.menu ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.ex{width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:9px 10px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;min-height:42px}
+.ex:hover{background:var(--line)}
+.ex small{color:var(--plum-soft);white-space:nowrap}
+.ex[aria-current="true"]{background:var(--plum);color:var(--paper)}
+.ex[aria-current="true"] small{color:inherit;opacity:.75}
+.mine{display:flex;flex-direction:column;gap:6px}
+.mine:empty{display:none}
+.mine .btn{align-self:flex-start;margin-left:10px;font-size:14.5px;min-height:38px}
+
+.stage{position:relative;overflow:hidden;background:var(--mist);min-height:420px}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+.dock{position:absolute;left:12px;right:12px;bottom:12px;margin:0 auto;max-width:680px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.caption{font-size:19px;line-height:1.35;min-height:2.7em;text-wrap:balance}
+.meta{display:flex;gap:12px;align-items:center;font-size:14.5px;color:var(--plum-soft);font-variant-numeric:tabular-nums}
+.bar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--marigold);border-radius:99px;transition:width .4s}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.controls .grp{display:flex;gap:8px}
+#playBtn{min-width:112px;justify-content:center}
+
+.side{display:grid;grid-template-rows:minmax(0,1fr) minmax(230px,42%);gap:12px;min-height:0}
+.steps{padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.steps h2{font-family:var(--font-display);font-size:32px;line-height:1;letter-spacing:-.02em;text-wrap:balance}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{border:1.5px solid var(--plum-soft);border-radius:99px;padding:3px 12px;font-size:14.5px;font-weight:700}
+.steps ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;padding:9px 12px;border-radius:12px;align-items:baseline}
+.steps li::before{content:counter(s);font-family:var(--font-display);font-weight:700;min-width:1ch}
+.steps li[aria-current="step"]{background:var(--marigold);color:#2a1c1a;font-weight:700}
+.tip{font-style:italic;color:var(--plum-soft);border-left:4px solid var(--marigold);padding-left:12px}
+
+.chat{display:flex;flex-direction:column;overflow:hidden}
+.chat .eyebrow{padding:14px 16px 8px}
+#log{flex:1;overflow-y:auto;padding:0 14px 10px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:88%;padding:9px 13px;border-radius:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.msg.bot{background:var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+.msg.me{background:var(--plum);color:var(--paper);border-bottom-right-radius:4px;align-self:flex-end}
+.msg .btn{min-height:38px;font-size:14.5px}
+#chatForm{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+#chatIn{flex:1;min-width:0;min-height:42px;padding:8px 14px;border:1.5px solid var(--plum-soft);border-radius:14px;background:var(--field)}
+.fail{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center}
+
+@media (max-width:1150px){.app{grid-template-columns:230px minmax(0,1fr) 300px}}
+@media (max-width:900px){
+  body{height:auto}
+  .app{display:flex;flex-direction:column;height:auto}
+  .stage{height:78vh;min-height:480px}
+  .side{display:flex;flex-direction:column}
+  .chat{height:360px}
+  .caption{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Guided Physio Studio</h1>
+    <div class="right">
+    <div class="swatches" id="swatches" role="radiogroup" aria-label="Colour theme"></div>
+    <button class="btn" id="setBtn" aria-expanded="false" aria-controls="settings">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg>Settings
+    </button>
+    </div>
+    <div class="settings panel" id="settings" hidden>
+      <div><p class="eyebrow">Your guide</p><div class="guides" role="radiogroup" aria-label="Choose your guide" data-guides></div></div>
+      <div><p class="eyebrow">Voice</p>
+        <div class="row"><button class="btn" id="voiceBtn" aria-pressed="true"><span class="dot"></span><span id="voiceLbl">Voice</span></button></div>
+        <div class="row" id="voicePick" hidden style="margin-top:8px" role="group" aria-label="Voice style">
+          <button class="btn" data-cvoice="buttery">Buttery</button><button class="btn" data-cvoice="airy">Airy</button>
+          <button class="btn" data-cvoice="glassy">Glassy</button><button class="btn" data-cvoice="rounded">Rounded</button>
+        </div>
+      </div>
+      <div><p class="eyebrow">Music</p>
+        <div class="row"><button class="btn" id="musicBtn" aria-pressed="true"><span class="dot"></span>Music</button></div>
+        <label for="vol" style="margin-top:8px">Volume<input type="range" id="vol" min="0" max="100" value="50"></label>
+      </div>
+      <div><p class="eyebrow">Pace</p>
+        <div class="row" role="group" aria-label="Pace"><button class="btn" data-pace="1.4" aria-pressed="false">Slower</button><button class="btn" data-pace="1" aria-pressed="true">Standard</button></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="menu panel" aria-label="Exercises">
+    <div class="mine" id="mine"></div>
+    <div id="toc"></div>
+  </nav>
+
+  <main class="stage panel">
+    <canvas id="scene" aria-label="A figure on an exercise mat demonstrates the current exercise. Drag to look around."></canvas>
+    <div class="fail" id="fail"><p>The 3D view could not load. Check your connection and reload the page.</p></div>
+    <section class="dock panel" aria-label="Guidance">
+      <p class="caption" id="caption" aria-live="polite"></p>
+      <div class="meta"><span id="repLbl">Ready</span><div class="bar" aria-hidden="true"><i id="prog"></i></div><span id="pageLbl"></span></div>
+      <div class="controls">
+        <div class="grp"><button class="btn" id="prevBtn">Previous</button><button class="btn primary" id="playBtn">Start</button><button class="btn" id="nextBtn">Next</button></div>
+        <button class="btn" id="againBtn">Start again</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="side">
+    <section class="steps panel" id="steps" aria-label="Steps"></section>
+    <section class="chat panel" aria-label="Chat">
+      <p class="eyebrow">Chat</p>
+      <div id="log" aria-live="polite"></div>
+      <form id="chatForm"><input id="chatIn" type="text" autocomplete="off" aria-label="Describe your problem" placeholder="Describe what is bothering you"><button class="btn primary" type="submit">Send</button></form>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+if(!window.THREE){document.getElementById('fail').style.display='grid';return;}
+const $=id=>document.getElementById(id);
+const DEG=Math.PI/180, PLUM='#3f2747', MARI='#f0a02c', PAPER='#f7f4ec';
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------- content ---------------- */
+const CH=[
+ {name:'Neck',focus:['neck']},
+ {name:'Shoulders',focus:['shoulderL','shoulderR','upperArmL','upperArmR']},
+ {name:'Back and core',focus:['torso','abdomen','pelvis']},
+ {name:'Hips',focus:['hipL','hipR','pelvis']},
+ {name:'Knees',focus:['kneeL','kneeR']},
+ {name:'Ankles and feet',focus:['ankleL','ankleR','footL','footR']},
+ {name:'Elbows, wrists and hands',focus:['wristL','wristR','handL','handR']},
+ {name:'Ball exercises',focus:['torso','abdomen','pelvis']},
+ {name:'Balance and getting up',focus:['ankleL','ankleR','hipL','hipR','abdomen']}
+];
+const ARMS={shL:[0,0,7],shR:[0,0,-7]};
+const ONHIPS={shL:[8,0,38],elL:[0,0,-105],shR:[8,0,-38],elR:[0,0,105]};
+const SIT={hipL:[-90,0,0],hipR:[-90,0,0],shL:[-25,0,5],shR:[-25,0,-5],elL:[-55,0,0],elR:[-55,0,0]};
+const LEAN={rot:[30,0,0],hipL:[-30,0,0],hipR:[-30,0,0],spine:[15,0,0],chest:[10,0,0],neck:[-30,0,0],shR:[-70,0,0],elR:[-25,0,0]};
+const FORE={shL:[0,0,4],shR:[0,0,-4],elL:[-90,0,0],elR:[-90,0,0]};
+const EX=[
+ {ch:0,name:'Ear to shoulder',where:'Standing or seated',reps:4,yaw:0,
+  setup:'Stand or sit tall. Let your shoulders drop away from your ears.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Slowly lower one ear toward your shoulder. Keep both shoulders down, and hold.',short:'Tilt to one side',pose:{neck:[0,0,28],chest:[0,0,3]},dur:2.6,hold:2},
+   {say:'Come back up to the centre.',short:'Back to centre',pose:{},dur:2},
+   {say:'Now lower the other ear toward the other shoulder, and hold.',short:'Tilt to the other side',pose:{neck:[0,0,-28],chest:[0,0,-3]},dur:2.6,hold:2},
+   {say:'And return to the centre.',short:'Back to centre',pose:{},dur:2}],
+  tip:'Keep your face looking forward the whole time. A gentle stretch along the side of the neck is enough.'},
+ {ch:0,name:'Slow head turn',where:'Standing or seated',reps:4,yaw:0,
+  setup:'Stand or sit tall, with your chin level.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Turn your head slowly to look over one shoulder. Go only as far as feels comfortable.',short:'Turn to one side',pose:{neck:[0,58,0]},dur:2.8,hold:2},
+   {say:'Come back to face forward.',short:'Face forward',pose:{},dur:2.2},
+   {say:'Now turn slowly to look over the other shoulder.',short:'Turn to the other side',pose:{neck:[0,-58,0]},dur:2.8,hold:2},
+   {say:'And back to face forward.',short:'Face forward',pose:{},dur:2.2}],
+  tip:'Keep your chin level and your shoulders still. Let your eyes lead the movement.'},
+ {ch:1,name:'Pendulum swing',where:'Standing, one hand on a support',reps:6,yaw:-50,prop:{h:.69,x:-.2,z:.72,r:.17},
+  setup:'Rest one hand on a table or chair. Lean forward and let the other arm hang down, loose and heavy.',
+  base:{ground:true,...LEAN,shL:[-55,0,0]},
+  moves:[
+   {say:'Let the hanging arm swing gently forward.',short:'Circle',pose:{shL:[-72,0,0]},dur:1.1},
+   {say:'Round to the side.',short:'Side',quiet:true,pose:{shL:[-55,0,15]},dur:1.1},
+   {say:'Back behind you.',short:'Back',quiet:true,pose:{shL:[-38,0,0]},dur:1.1},
+   {say:'And round to complete a small circle. Let your body rock to move the arm.',short:'Round',quiet:true,pose:{shL:[-55,0,-15]},dur:1.1}],
+  tip:'The arm stays relaxed. Your body sways and the arm follows, like a pendulum. Swap arms and repeat.'},
+ {ch:1,name:'Overhead arm raise',where:'Standing',reps:6,yaw:-35,
+  setup:'Stand tall with your arms by your sides and your thumbs pointing forward.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Raise both arms forward and up, as high as is comfortable, and hold.',short:'Raise both arms',pose:{shL:[-165,0,8],shR:[-165,0,-8]},dur:3,hold:2},
+   {say:'Slowly lower them back to your sides.',short:'Lower slowly',pose:{},dur:3}],
+  tip:'Keep your ribs down and avoid arching your lower back. Lowering slowly is half of the exercise.'},
+ {ch:2,name:'Bridge',where:'Lying on your back',reps:6,yaw:80,
+  setup:'Lie on your back with your knees bent, feet flat and hip-width apart, arms by your sides.',
+  base:{pos:[0,.13,.12],rot:[-90,0,0],hipL:[-50,0,0],hipR:[-50,0,0],knL:[103,0,0],knR:[103,0,0],anL:[37,0,0],anR:[37,0,0],shL:[0,0,12],shR:[0,0,-12]},
+  moves:[
+   {say:'Tighten your tummy and buttocks, then lift your hips until your shoulders, hips and knees make a straight line. Hold.',short:'Lift your hips',
+    pose:{pos:[0,.33,.08],rot:[-115,0,0],hipL:[4,0,0],hipR:[4,0,0],knL:[91,0,0],knR:[91,0,0],anL:[20,0,0],anR:[20,0,0],neck:[25,0,0],shL:[25,0,12],shR:[25,0,-12]},dur:2.6,hold:3},
+   {say:'Lower down slowly, one part of your spine at a time.',short:'Lower slowly',pose:{},dur:3}],
+  tip:'Push through your heels and keep breathing. Lift only as high as you can without arching your back.'},
+ {ch:2,name:'Standing side bend',where:'Standing',reps:4,yaw:0,
+  setup:'Stand with your feet hip-width apart and your arms by your sides.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Slide one hand down the side of your leg, bending sideways at the waist.',short:'Bend to one side',pose:{spine:[0,0,13],chest:[0,0,12],neck:[0,0,6],shR:[0,0,-30],shL:[0,0,-14]},dur:2.8,hold:1.5},
+   {say:'Come back up tall.',short:'Stand tall',pose:{},dur:2.2},
+   {say:'Now slide the other hand down the other leg.',short:'Bend to the other side',pose:{spine:[0,0,-13],chest:[0,0,-12],neck:[0,0,-6],shL:[0,0,30],shR:[0,0,14]},dur:2.8,hold:1.5},
+   {say:'And come back up tall.',short:'Stand tall',pose:{},dur:2.2}],
+  tip:'Bend straight to the side, as if you were standing between two panes of glass.'},
+ {ch:3,name:'Side leg lift',where:'Standing, near a support',reps:5,yaw:0,
+  setup:'Stand tall beside a chair or counter that you can hold for balance. Place your hands on your hips.',
+  base:{ground:true,...ONHIPS},
+  moves:[
+   {say:'Lift one leg out to the side, keeping your toes pointing forward. Hold.',short:'Lift one leg',pose:{hipL:[0,0,32],spine:[0,0,3]},dur:2.2,hold:1.5},
+   {say:'Lower it with control.',short:'Lower',pose:{},dur:2.2},
+   {say:'Now lift the other leg out to the side.',short:'Lift the other leg',pose:{hipR:[0,0,-32],spine:[0,0,-3]},dur:2.2,hold:1.5},
+   {say:'And lower with control.',short:'Lower',pose:{},dur:2.2}],
+  tip:'Keep your body upright. If you lean, the leg is going too high.'},
+ {ch:3,name:'Marching on the spot',where:'Standing, near a support',reps:6,yaw:-40,
+  setup:'Stand tall with your hands on your hips, close to something steady.',
+  base:{ground:true,...ONHIPS},
+  moves:[
+   {say:'Lift one knee up toward hip height.',short:'Knee up',pose:{hipL:[-80,0,0],knL:[85,0,0]},dur:1.8,hold:1},
+   {say:'Place the foot down softly.',short:'Down',pose:{},dur:1.6},
+   {say:'Now lift the other knee.',short:'Other knee',pose:{hipR:[-80,0,0],knR:[85,0,0]},dur:1.8,hold:1},
+   {say:'And place it down softly.',short:'Down',pose:{},dur:1.6}],
+  tip:'Stay tall through your standing leg. Slow and steady is better than high and fast.'},
+ {ch:4,name:'Mini squat',where:'Standing, near a support',reps:6,yaw:-50,
+  setup:'Stand with your feet hip-width apart. Hold a chair back if you need to.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Bend your knees and sit back a little, as if reaching for a chair. Arms forward for balance. Hold.',short:'Sit back and down',
+    pose:{hipL:[-42,0,0],hipR:[-42,0,0],knL:[84,0,0],knR:[84,0,0],anL:[-42,0,0],anR:[-42,0,0],rot:[10,0,0],spine:[8,0,0],shL:[-80,0,4],shR:[-80,0,-4]},dur:2.6,hold:1.5},
+   {say:'Press through your heels to stand back up.',short:'Stand up',pose:{},dur:2.4}],
+  tip:'Keep your knees in line with your second toes, and your heels on the floor.'},
+ {ch:4,name:'Seated knee straightening',where:'Seated',reps:5,yaw:-50,prop:{h:.42,x:0,z:.03,r:.21},
+  setup:'Sit tall on a firm chair with both feet on the floor and your hands resting on your thighs.',
+  base:{pos:[0,.53,0],...SIT,knL:[90,0,0],knR:[90,0,0]},
+  moves:[
+   {say:'Straighten one knee until the leg is level. Pull your toes toward you, and hold.',short:'Straighten one knee',pose:{knL:[4,0,0],anL:[-15,0,0]},dur:2.4,hold:3},
+   {say:'Lower the foot slowly to the floor.',short:'Lower slowly',pose:{},dur:2.4},
+   {say:'Now straighten the other knee, and hold.',short:'Straighten the other knee',pose:{knR:[4,0,0],anR:[-15,0,0]},dur:2.4,hold:3},
+   {say:'And lower slowly.',short:'Lower slowly',pose:{},dur:2.4}],
+  tip:'Tighten the muscle on the front of your thigh at the top. Keep the back of your thigh on the chair.'},
+ {ch:5,name:'Heel raises',where:'Standing, near a support',reps:8,yaw:-60,
+  setup:'Stand tall with your feet hip-width apart, fingertips on a chair back or counter for balance.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Rise up onto the balls of your feet, lifting both heels. Hold.',short:'Rise onto your toes',pose:{anL:[36,0,0],anR:[36,0,0]},dur:1.8,hold:1},
+   {say:'Lower your heels slowly to the floor.',short:'Lower slowly',pose:{},dur:2.2}],
+  tip:'Go straight up, without rocking forward. Take about twice as long to lower as to rise.'},
+ {ch:5,name:'Ankle pumps',where:'Seated',reps:8,yaw:-55,prop:{h:.36,x:0,z:.03,r:.21},
+  setup:'Sit with your legs stretched out a little in front of you and your heels resting on the floor.',
+  base:{pos:[0,.47,0],...SIT,knL:[55,0,0],knR:[55,0,0]},
+  moves:[
+   {say:'Point your toes away from you.',short:'Point your toes',pose:{anL:[30,0,0],anR:[30,0,0]},dur:1.6,hold:.6},
+   {say:'Now pull your toes up toward your shins.',short:'Pull toes up',pose:{anL:[-22,0,0],anR:[-22,0,0]},dur:1.8,hold:.6}],
+  tip:'Move through the full range you have, smoothly. This is a good one to repeat through the day.'},
+ {ch:6,name:'Wrist bends',where:'Seated or standing',reps:6,yaw:-40,
+  setup:'Tuck your elbows in by your sides with your forearms level and your palms facing down.',
+  base:{ground:true,...FORE,wrL:[0,90,0],wrR:[0,-90,0]},
+  moves:[
+   {say:'Lift the backs of your hands up toward the ceiling, bending only at the wrists. Hold.',short:'Bend hands up',pose:{wrL:[-50,90,0],wrR:[-50,-90,0]},dur:1.8,hold:1.5},
+   {say:'Now let your hands drop down, fingers toward the floor. Hold.',short:'Bend hands down',pose:{wrL:[50,90,0],wrR:[50,-90,0]},dur:2.2,hold:1.5},
+   {say:'Return to level.',short:'Level',pose:{},dur:1.5}],
+  tip:'Keep your forearms still and your fingers soft. Only the wrists move.'},
+ {ch:6,name:'Forearm turns',where:'Seated or standing',reps:6,yaw:-40,
+  setup:'Tuck your elbows in by your sides with your forearms level and your thumbs pointing up.',
+  base:{ground:true,...FORE},
+  moves:[
+   {say:'Turn your palms up to face the ceiling. Hold.',short:'Palms up',pose:{wrL:[0,-85,0],wrR:[0,85,0]},dur:1.8,hold:1.5},
+   {say:'Now turn your palms down to face the floor. Hold.',short:'Palms down',pose:{wrL:[0,85,0],wrR:[0,-85,0]},dur:2.4,hold:1.5},
+   {say:'Return to thumbs up.',short:'Thumbs up',pose:{},dur:1.5}],
+  tip:'Keep your elbows glued to your sides so the turn comes from the forearm, not the shoulder.'},
+ {ch:7,name:'Seated ball march',where:'Seated on an exercise ball',reps:6,yaw:-45,ball:{r:.27,x:0,y:.27,z:-.02,c:'#6f8fc9'},focus:['abdomen','pelvis','hipL','hipR'],
+  setup:'Sit tall on the centre of the ball with your feet flat and hip-width apart. Rest your hands on your thighs. Keep a wall or chair within reach.',
+  base:{pos:[0,.59,0],hipL:[-80,0,0],hipR:[-80,0,0],knL:[80,0,0],knR:[80,0,0],shL:[-22,0,5],shR:[-22,0,-5],elL:[-55,0,0],elR:[-55,0,0]},
+  moves:[
+   {say:'Tighten your tummy and lift one foot a little off the floor. Keep the ball still, and hold.',short:'Lift one foot',pose:{hipL:[-98,0,0],knL:[88,0,0]},dur:2,hold:2},
+   {say:'Place the foot down softly.',short:'Foot down',pose:{},dur:1.8},
+   {say:'Now lift the other foot, and hold.',short:'Lift the other foot',pose:{hipR:[-98,0,0],knR:[88,0,0]},dur:2,hold:2},
+   {say:'And place it down softly.',short:'Foot down',pose:{},dur:1.8}],
+  tip:'The aim is a steady ball, not a high knee. Use a ball that lets your hips sit level with or just above your knees.'},
+ {ch:7,name:'Ball overhead raise',where:'Standing, holding a ball',reps:6,yaw:-35,held:{r:.19,c:'#6f8fc9'},focus:['shoulderL','shoulderR','upperArmL','upperArmR'],
+  setup:'Stand tall with your feet hip-width apart. Hold a light ball in both hands in front of your thighs.',
+  base:{ground:true,shL:[-25,0,0],shR:[-25,0,0],elL:[-10,0,0],elR:[-10,0,0]},
+  moves:[
+   {say:'Keeping your arms long, raise the ball forward and up overhead, as high as is comfortable. Hold.',short:'Raise the ball overhead',pose:{shL:[-160,0,0],shR:[-160,0,0]},dur:3,hold:2},
+   {say:'Lower the ball slowly back to your thighs.',short:'Lower slowly',pose:{},dur:3}],
+  tip:'Keep your ribs down and your shoulders away from your ears. Use a lighter ball if your back wants to arch.'},
+ {ch:7,name:'Ball twist',where:'Standing, holding a ball',reps:5,yaw:0,held:{r:.19,c:'#6f8fc9'},focus:['torso','abdomen'],
+  setup:'Stand with your feet hip-width apart and your knees soft. Hold the ball in front of your tummy with your elbows bent.',
+  base:{ground:true,shL:[-10,0,0],shR:[-10,0,0],elL:[-80,0,0],elR:[-80,0,0]},
+  moves:[
+   {say:'Turn your chest and the ball slowly to one side. Keep your hips facing forward.',short:'Turn to one side',pose:{spine:[0,22,0],chest:[0,20,0],neck:[0,10,0]},dur:2.4,hold:1.5},
+   {say:'Come back to the centre.',short:'Back to centre',pose:{},dur:2},
+   {say:'Now turn slowly to the other side.',short:'Turn to the other side',pose:{spine:[0,-22,0],chest:[0,-20,0],neck:[0,-10,0]},dur:2.4,hold:1.5},
+   {say:'And back to the centre.',short:'Back to centre',pose:{},dur:2}],
+  tip:'Move from your waist and let your head follow the ball. Slow and smooth beats far and fast.'},
+ {ch:7,name:'Knee ball squeeze',where:'Seated, small ball between your knees',reps:8,yaw:-20,prop:{h:.42,x:0,z:.03,r:.21},ball:{r:.085,x:0,y:.49,z:.4,c:'#c9647a'},focus:['thighL','thighR','hipL','hipR'],
+  setup:'Sit tall on a firm chair with your feet flat. Place a small soft ball or a rolled towel between your knees.',
+  base:{pos:[0,.53,0],...SIT,hipL:[-90,0,9],hipR:[-90,0,-9],knL:[90,0,0],knR:[90,0,0]},
+  moves:[
+   {say:'Squeeze the ball gently between your knees and hold, breathing normally.',short:'Squeeze and hold',pose:{hipL:[-90,0,6],hipR:[-90,0,-6]},dur:1.5,hold:3},
+   {say:'Slowly release, without dropping the ball.',short:'Release slowly',pose:{},dur:1.8}],
+  tip:'A gentle squeeze is enough, about half your full effort. Keep your feet flat and your back tall.'},
+ {ch:0,name:'Chin to chest',where:'Standing or seated',reps:4,yaw:-55,
+  setup:'Stand or sit tall with your shoulders relaxed.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Let your chin drop slowly toward your chest until you feel a gentle stretch at the back of your neck. Hold.',short:'Chin toward chest',pose:{neck:[38,0,0]},dur:2.6,hold:3},
+   {say:'Lift your head back up to level.',short:'Head back up',pose:{},dur:2.2}],
+  tip:'Let the weight of your head do the work. Do not push with your hands.'},
+ {ch:1,name:'Side arm raise',where:'Standing',reps:6,yaw:0,
+  setup:'Stand tall with your arms by your sides and your palms facing in.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Raise both arms out to the sides, up to shoulder height. Hold.',short:'Raise arms to the sides',pose:{shL:[0,0,88],shR:[0,0,-88]},dur:2.6,hold:2},
+   {say:'Lower them slowly back to your sides.',short:'Lower slowly',pose:{},dur:2.8}],
+  tip:'Stop at shoulder height and keep your shoulders away from your ears. Raise one arm at a time if both together is too much.'},
+ {ch:1,name:'Shoulder blade squeeze',where:'Standing or seated',reps:8,yaw:-60,
+  setup:'Tuck your elbows in by your sides with your forearms level.',
+  base:{ground:true,...FORE},
+  moves:[
+   {say:'Draw your elbows back and squeeze your shoulder blades together, as if holding a pencil between them. Hold.',short:'Squeeze shoulder blades',pose:{shL:[28,0,14],shR:[28,0,-14],chest:[-4,0,0]},dur:1.8,hold:3},
+   {say:'Release slowly.',short:'Release',pose:{},dur:1.8}],
+  tip:'Keep your shoulders low. The squeeze happens between the shoulder blades, not in the neck.'},
+ {ch:2,name:'Seated trunk twist',where:'Seated',reps:5,yaw:-15,prop:{h:.42,x:0,z:.03,r:.21},
+  setup:'Sit tall on a firm chair with your feet flat and your hands resting on your thighs.',
+  base:{pos:[0,.53,0],...SIT,knL:[90,0,0],knR:[90,0,0]},
+  moves:[
+   {say:'Turn your chest and shoulders slowly to one side. Keep your hips facing forward, and hold.',short:'Twist to one side',pose:{spine:[0,28,0],chest:[0,22,0],neck:[0,15,0]},dur:2.6,hold:2},
+   {say:'Come back to the centre.',short:'Back to centre',pose:{},dur:2.2},
+   {say:'Now turn slowly to the other side, and hold.',short:'Twist to the other side',pose:{spine:[0,-28,0],chest:[0,-22,0],neck:[0,-15,0]},dur:2.6,hold:2},
+   {say:'And back to the centre.',short:'Back to centre',pose:{},dur:2.2}],
+  tip:'Grow tall before you turn. Breathe out as you twist.'},
+ {ch:2,name:'Standing back bend',where:'Standing',reps:5,yaw:-70,
+  setup:'Stand with your feet hip-width apart and your hands on your hips.',
+  base:{ground:true,...ONHIPS},
+  moves:[
+   {say:'Lean back gently from the waist, lifting your chest toward the ceiling. Hold.',short:'Lean back gently',pose:{rot:[-4,0,0],spine:[-9,0,0],chest:[-9,0,0],neck:[-8,0,0]},dur:2.2,hold:2},
+   {say:'Come back up to standing tall.',short:'Stand tall',pose:{},dur:2}],
+  tip:'Keep your knees straight and go only as far as feels easy. Skip this one if it sends pain down a leg.'},
+ {ch:2,name:'Knee to chest',where:'Lying on your back',reps:4,yaw:80,
+  setup:'Lie on your back with both knees bent and your feet flat.',
+  base:{pos:[0,.13,.12],rot:[-90,0,0],hipL:[-50,0,0],hipR:[-50,0,0],knL:[103,0,0],knR:[103,0,0],anL:[37,0,0],anR:[37,0,0],shL:[0,0,12],shR:[0,0,-12]},
+  moves:[
+   {say:'Bring one knee up toward your chest. Help it with your hands if you like, and hold.',short:'One knee to chest',pose:{hipL:[-115,0,0],knL:[125,0,0],anL:[0,0,0],shL:[-70,0,-12],elL:[-40,0,0]},dur:2.6,hold:4},
+   {say:'Lower the foot back to the floor.',short:'Lower',pose:{},dur:2.4},
+   {say:'Now bring the other knee up toward your chest, and hold.',short:'Other knee to chest',pose:{hipR:[-115,0,0],knR:[125,0,0],anR:[0,0,0],shR:[-70,0,12],elR:[-40,0,0]},dur:2.6,hold:4},
+   {say:'And lower it back down.',short:'Lower',pose:{},dur:2.4}],
+  tip:'Keep your lower back relaxed on the floor and your head resting down.'},
+ {ch:3,name:'Standing leg swing back',where:'Standing, near a support',reps:5,yaw:-70,
+  setup:'Stand tall facing a chair back or counter, with your hands on your hips or on the support.',
+  base:{ground:true,...ONHIPS},
+  moves:[
+   {say:'Keeping your knee straight, take one leg back behind you without leaning forward. Hold.',short:'One leg back',pose:{hipL:[22,0,0],rot:[5,0,0]},dur:2,hold:1.5},
+   {say:'Bring it back beside the other foot.',short:'Return',pose:{},dur:2},
+   {say:'Now take the other leg back, and hold.',short:'Other leg back',pose:{hipR:[22,0,0],rot:[5,0,0]},dur:2,hold:1.5},
+   {say:'And return.',short:'Return',pose:{},dur:2}],
+  tip:'The movement is small. Squeeze your buttock and keep your back from arching.'},
+ {ch:4,name:'Straight leg raise',where:'Lying on your back',reps:6,yaw:80,focus:['thighL','kneeL'],
+  setup:'Lie on your back with one knee bent and the other leg straight out along the floor.',
+  base:{pos:[0,.13,-.1],rot:[-90,0,0],hipR:[-50,0,0],knR:[103,0,0],anR:[37,0,0],shL:[0,0,12],shR:[0,0,-12]},
+  moves:[
+   {say:'Tighten the thigh of your straight leg, then lift it to the height of the other knee. Hold.',short:'Lift the straight leg',pose:{hipL:[-48,0,0],anL:[-10,0,0]},dur:2.4,hold:3},
+   {say:'Lower it slowly to the floor.',short:'Lower slowly',pose:{},dur:3}],
+  tip:'Keep the knee locked straight the whole way. Finish your repetitions, then swap legs.'},
+ {ch:4,name:'Heel slide',where:'Lying on your back',reps:6,yaw:80,
+  setup:'Lie on your back with one knee bent and the other leg straight out along the floor.',
+  base:{pos:[0,.13,-.1],rot:[-90,0,0],hipR:[-50,0,0],knR:[103,0,0],anR:[37,0,0],shL:[0,0,12],shR:[0,0,-12]},
+  moves:[
+   {say:'Slide the heel of your straight leg along the floor toward your bottom, bending the knee as far as is comfortable. Hold.',short:'Slide heel in',pose:{hipL:[-50,0,0],knL:[103,0,0],anL:[37,0,0]},dur:3,hold:2},
+   {say:'Slide the heel back out until the leg is straight.',short:'Slide heel out',pose:{},dur:3}],
+  tip:'A sock on a smooth floor, or a plastic bag under your heel, makes the slide easier. Swap legs after your repetitions.'},
+ {ch:4,name:'Standing knee bend',where:'Standing, near a support',reps:6,yaw:-70,
+  setup:'Stand tall holding a chair back or counter, with your knees together.',
+  base:{ground:true,...ONHIPS},
+  moves:[
+   {say:'Bend one knee, bringing your heel up toward your bottom. Keep your thighs level with each other. Hold.',short:'Heel toward bottom',pose:{knL:[95,0,0]},dur:2,hold:1.5},
+   {say:'Lower the foot slowly.',short:'Lower slowly',pose:{},dur:2.2},
+   {say:'Now bend the other knee, and hold.',short:'Other heel up',pose:{knR:[95,0,0]},dur:2,hold:1.5},
+   {say:'And lower slowly.',short:'Lower slowly',pose:{},dur:2.2}],
+  tip:'Keep the bending knee pointing at the floor so the thigh does not swing forward.'},
+ {ch:5,name:'Toe raises',where:'Standing, near a support',reps:8,yaw:-60,
+  setup:'Stand tall with your feet hip-width apart, fingertips on a chair back or counter.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Keeping your heels down, lift your toes and the front of both feet off the floor. Hold.',short:'Lift your toes',pose:{anL:[-22,0,0],anR:[-22,0,0]},dur:1.6,hold:1},
+   {say:'Lower your toes slowly.',short:'Lower slowly',pose:{},dur:1.8}],
+  tip:'Stay upright and avoid sticking your bottom out. This pairs well with heel raises.'},
+ {ch:5,name:'Ankle circles',where:'Seated',reps:5,yaw:-55,prop:{h:.36,x:0,z:.03,r:.21},
+  setup:'Sit with one leg stretched out a little in front of you, heel just off the floor.',
+  base:{pos:[0,.47,0],...SIT,knL:[45,0,0],knR:[55,0,0]},
+  moves:[
+   {say:'Point your toes away.',short:'Circle the ankle',pose:{anL:[26,0,0]},dur:1},
+   {say:'Sweep them round to one side.',short:'Side',quiet:true,pose:{anL:[0,0,22]},dur:1},
+   {say:'Pull them up toward you.',short:'Up',quiet:true,pose:{anL:[-18,0,0]},dur:1},
+   {say:'And round to the other side, drawing a slow circle with your big toe.',short:'Round',quiet:true,pose:{anL:[0,0,-22]},dur:1}],
+  tip:'Make the circle as large as is comfortable, then go the other way round. Swap feet and repeat.'},
+ {ch:6,name:'Elbow bend',where:'Standing or seated',reps:8,yaw:-50,focus:['forearmL','forearmR','upperArmL','upperArmR'],
+  setup:'Stand or sit tall with your arms by your sides and your palms facing forward.',
+  base:{ground:true,...ARMS},
+  moves:[
+   {say:'Bend both elbows, bringing your hands up toward your shoulders. Hold.',short:'Bend your elbows',pose:{elL:[-140,0,0],elR:[-140,0,0]},dur:2,hold:1},
+   {say:'Straighten your arms slowly, all the way.',short:'Straighten fully',pose:{},dur:2.4}],
+  tip:'Keep your upper arms still against your sides. Getting fully straight matters as much as bending.'},
+ {ch:6,name:'Wrist side tilts',where:'Seated or standing',reps:6,yaw:-40,
+  setup:'Tuck your elbows in by your sides with your forearms level and your thumbs pointing up.',
+  base:{ground:true,...FORE},
+  moves:[
+   {say:'Tilt your hands up, thumbs toward the ceiling, moving only at the wrists. Hold.',short:'Tilt hands up',pose:{wrL:[-28,0,0],wrR:[-28,0,0]},dur:1.6,hold:1.5},
+   {say:'Now tilt them down, little fingers toward the floor. Hold.',short:'Tilt hands down',pose:{wrL:[28,0,0],wrR:[28,0,0]},dur:2,hold:1.5},
+   {say:'Return to the middle.',short:'Middle',pose:{},dur:1.4}],
+  tip:'This is a small movement, like waving a hammer. Keep your forearms still.'},
+ {ch:8,name:'Single leg stand',where:'Standing, next to a support',reps:3,yaw:-25,
+  setup:'Stand tall beside a chair or counter that you can grab. Place your hands on your hips or hover them over the support.',
+  base:{ground:true,...ONHIPS},
+  moves:[
+   {say:'Lift one foot just off the floor and balance on the other leg. Keep looking straight ahead, and hold.',short:'Balance on one leg',pose:{hipL:[-35,0,0],knL:[70,0,0]},dur:2,hold:6},
+   {say:'Place the foot down.',short:'Foot down',pose:{},dur:1.8},
+   {say:'Now balance on the other leg, and hold.',short:'Balance on the other leg',pose:{hipR:[-35,0,0],knR:[70,0,0]},dur:2,hold:6},
+   {say:'And place the foot down.',short:'Foot down',pose:{},dur:1.8}],
+  tip:'Touch the support whenever you need to. Build up toward thirty seconds on each leg.'},
+ {ch:8,name:'Sit to stand',where:'From a firm chair',reps:6,yaw:-50,prop:{h:.42,x:0,z:.03,r:.21},focus:['thighL','thighR','hipL','hipR'],
+  setup:'Sit toward the front of a firm chair with your feet flat, hip-width apart and tucked slightly back.',
+  base:{ground:true,pinZ:.42,...SIT,knL:[90,0,0],knR:[90,0,0]},
+  moves:[
+   {say:'Lean forward from your hips until your nose is over your toes.',short:'Lean forward',pose:{rot:[28,0,0],hipL:[-118,0,0],hipR:[-118,0,0]},dur:1.6},
+   {say:'Push through your heels and stand up tall.',short:'Stand up tall',pose:{hipL:[0,0,0],hipR:[0,0,0],knL:[0,0,0],knR:[0,0,0],shL:[0,0,7],shR:[0,0,-7],elL:[0,0,0],elR:[0,0,0]},dur:2.4,hold:1},
+   {say:'Reach back with your hips and lower yourself slowly to the chair.',short:'Sit down slowly',pose:{rot:[28,0,0],hipL:[-118,0,0],hipR:[-118,0,0]},dur:2.8},
+   {say:'Sit tall again.',short:'Sit tall',pose:{},dur:1.2}],
+  tip:'Try not to use your hands. If that is too hard, use a higher chair or push off the armrests.'}
+];
+EX.sort((a,b)=>a.ch-b.ch);
+const GUIDES=[
+ {name:'Maya',skin:'#c68b62',top:'#3f8f8a',bottom:'#3d2f4f',hair:'#2a1c1a',style:'bun',sleeve:false,shorts:false,sx:.96,sy:.97},
+ {name:'Sam',skin:'#efc6a2',top:'#e9e4d8',bottom:'#44607a',hair:'#6b452a',style:'short',sleeve:true,shorts:true,sx:1.06,sy:1.03},
+ {name:'Rae',skin:'#8a5a3c',top:'#d9667a',bottom:'#2e3a46',hair:'#15110f',style:'curly',sleeve:false,shorts:true,sx:1,sy:1},
+ {name:'Otto',skin:'#e2b393',top:'#7a86c2',bottom:'#5a5148',hair:'#d9d9d6',style:'short',sleeve:true,shorts:false,sx:1.13,sy:.96}
+];
+const NUM=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'];
+
+/* ---------------- settings ---------------- */
+const S={guide:0,voice:true,music:true,vol:50,pace:1,cvoice:'buttery',theme:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('popup-physio')||'{}'));}catch(e){}
+if(!GUIDES[S.guide])S.guide=0;
+const save=()=>{try{localStorage.setItem('popup-physio',JSON.stringify(S));}catch(e){}};
+
+/* ---------------- three scene ---------------- */
+const canvas=$('scene');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true});}catch(e){$('fail').style.display='grid';return;}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#d3e2dc');
+scene.fog=new THREE.Fog('#d3e2dc',9,22);
+const camera=new THREE.PerspectiveCamera(38,1,.1,60);
+scene.add(new THREE.HemisphereLight('#f6fcf9','#8fa9a1',.78));
+const sun=new THREE.DirectionalLight('#fff1d8',.85);
+sun.position.set(3.5,7,4.5);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4.5,right:4.5,top:4.5,bottom:-4.5,near:.5,far:20});
+sun.shadow.bias=-.0006;sun.shadow.radius=4;
+scene.add(sun);
+
+const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:0},o||{}));
+const table=new THREE.Mesh(new THREE.CircleGeometry(14,64),std('#9fbab1',{roughness:.95}));
+table.rotation.x=-Math.PI/2;table.receiveShadow=true;scene.add(table);
+
+const mat=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,.03,64),std('#7fa398',{roughness:.9}));mat.position.y=.015;mat.receiveShadow=true;scene.add(mat);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.2,.012,8,80),std('#f7f4ec'));ring.rotation.x=Math.PI/2;ring.position.y=.032;scene.add(ring);
+
+/* ---------------- avatar ---------------- */
+const JN=['spine','chest','neck','shL','shR','elL','elR','wrL','wrR','hipL','hipR','knL','knR','anL','anR'];
+const stage=new THREE.Group();stage.position.set(0,.03,0);scene.add(stage);
+const propG=new THREE.Group();stage.add(propG);
+let av=null;
+function buildAvatar(spec){
+ if(av){stage.remove(av.outer);av.outer.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
+ const outer=new THREE.Group(),parts={},J={};
+ const add=(geo,color,name,parent,pos,scale)=>{const m=new THREE.Mesh(geo,std(color));m.castShadow=true;if(pos)m.position.set(pos[0],pos[1],pos[2]);if(scale)m.scale.set(scale[0],scale[1],scale[2]);parent.add(m);if(name)parts[name]=m;return m;};
+ const limb=(len,r1,r2)=>{const g=new THREE.CylinderGeometry(r1,r2,len,20);g.translate(0,-len/2,0);return g;};
+ const sph=r=>new THREE.SphereGeometry(r,24,18);
+ const joint=(name,parent,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);J[name]=g;return g;};
+ const pelvis=new THREE.Group();outer.add(pelvis);
+ add(sph(1),spec.bottom,'pelvis',pelvis,[0,0,0],[.175,.125,.125]);
+ const spine=joint('spine',pelvis,0,.05,0);
+ add(new THREE.CylinderGeometry(.15,.14,.22,24),spec.top,'abdomen',spine,[0,.1,0],[1,1,.78]);
+ const chest=joint('chest',spine,0,.2,0);
+ add(sph(1),spec.top,'torso',chest,[0,.12,0],[.2,.18,.125]);
+ const neck=joint('neck',chest,0,.3,0);
+ add(new THREE.CylinderGeometry(.045,.05,.1,16),spec.skin,'neck',neck,[0,.03,0]);
+ add(sph(.115),spec.skin,'head',neck,[0,.17,0]);
+ add(sph(.014),'#2a1c1a',null,neck,[.042,.185,.105]);add(sph(.014),'#2a1c1a',null,neck,[-.042,.185,.105]);
+ const hr=spec.style==='curly'?.135:.122;
+ const hair=add(new THREE.SphereGeometry(hr,24,14,0,Math.PI*2,0,Math.PI*.52),spec.hair,null,neck,[0,.175,-.004]);hair.rotation.x=-.42;
+ if(spec.style==='bun')add(sph(.055),spec.hair,null,neck,[0,.29,-.085]);
+ for(const s of [1,-1]){const k=s>0?'L':'R';
+  const sh=joint('sh'+k,chest,.215*s,.235,0);
+  add(sph(.066),spec.top,'shoulder'+k,sh);
+  add(limb(.28,.052,.043),spec.sleeve?spec.top:spec.skin,'upperArm'+k,sh);
+  const el=joint('el'+k,sh,0,-.28,0);
+  add(sph(.043),spec.sleeve?spec.top:spec.skin,null,el);
+  add(limb(.25,.041,.033),spec.skin,'forearm'+k,el);
+  const wr=joint('wr'+k,el,0,-.25,0);
+  add(sph(.034),spec.skin,'wrist'+k,wr);
+  add(new THREE.BoxGeometry(.032,.11,.078),spec.skin,'hand'+k,wr,[0,-.065,0]);
+  add(new THREE.BoxGeometry(.026,.05,.026),spec.skin,null,wr,[0,-.045,.05]);
+  const hip=joint('hip'+k,pelvis,.095*s,-.04,0);
+  add(sph(.082),spec.bottom,'hip'+k,hip);
+  add(limb(.42,.078,.056),spec.bottom,'thigh'+k,hip);
+  const kn=joint('kn'+k,hip,0,-.42,0);
+  add(sph(.057),spec.shorts?spec.skin:spec.bottom,'knee'+k,kn);
+  add(limb(.4,.053,.038),spec.shorts?spec.skin:spec.bottom,'shin'+k,kn);
+  const an=joint('an'+k,kn,0,-.4,0);
+  add(sph(.042),spec.shorts?spec.skin:spec.bottom,'ankle'+k,an);
+  add(new THREE.BoxGeometry(.095,.06,.24),'#f3efe6','foot'+k,an,[0,-.05,.07]);
+ }
+ stage.add(outer);
+ av={outer,pelvis,parts,J,spec};
+ setFocus();attachHeld();
+}
+function setFocus(){
+ if(!av)return;const f=EX[idx].focus||CH[EX[idx].ch].focus;
+ for(const n in av.parts){const m=av.parts[n].material,on=f.indexOf(n)>=0;m.emissive.set(on?MARI:'#000000');m.userData.on=on;m.emissiveIntensity=on?.5:0;}
+}
+
+/* pose engine */
+function full(p){const o={j:{},pos:(p.pos||[0,0,0]).slice(),rot:(p.rot||[0,0,0]).slice()};for(const n of JN)o.j[n]=(p[n]||[0,0,0]).slice();return o;}
+let cur=full({...ARMS}),grounded=true,fold=1,pinZ=null;
+const P1=new THREE.Vector3(),FEET=[[0,-.08,-.05],[0,-.08,.19]];
+function applyPose(){
+ if(!av)return;
+ for(const n of JN){const r=cur.j[n];av.J[n].rotation.set(r[0]*DEG,r[1]*DEG,r[2]*DEG);}
+ av.pelvis.rotation.set(cur.rot[0]*DEG,cur.rot[1]*DEG,cur.rot[2]*DEG);
+ av.pelvis.position.set(cur.pos[0],grounded?0:cur.pos[1],cur.pos[2]);
+ const sp=av.spec;av.outer.scale.set(sp.sx,sp.sy*fold,sp.sx);propG.scale.copy(av.outer.scale);
+ if(grounded){av.outer.scale.set(1,1,1);av.outer.updateMatrixWorld(true);let min=1e9;
+  for(const k of ['anL','anR'])for(const f of FEET){P1.set(f[0],f[1],f[2]);av.J[k].localToWorld(P1);av.outer.worldToLocal(P1);if(P1.y<min)min=P1.y;}
+  av.pelvis.position.y=-min;
+  if(pinZ!=null){let z=0;for(const k of ['anL','anR']){P1.set(0,0,0);av.J[k].localToWorld(P1);av.outer.worldToLocal(P1);z+=P1.z/2;}av.pelvis.position.z+=pinZ-z;}av.outer.scale.set(sp.sx,sp.sy*fold,sp.sx);}
+}
+const tweens=[];
+const ease=k=>.5-.5*Math.cos(Math.PI*k);
+function tween(dur,fn,e){return new Promise(res=>{if(dur<=0){fn(1);res();return;}tweens.push({t:0,dur,fn,res,e:e||ease});});}
+function killTweens(){const a=tweens.splice(0);for(const t of a)t.res();}
+const sleep=sec=>tween(sec,()=>{});
+function moveTo(target,dur){const from=JSON.parse(JSON.stringify(cur));
+ return tween(dur,k=>{for(const n of JN)for(let a=0;a<3;a++)cur.j[n][a]=from.j[n][a]+(target.j[n][a]-from.j[n][a])*k;
+  for(let a=0;a<3;a++){cur.pos[a]=from.pos[a]+(target.pos[a]-from.pos[a])*k;cur.rot[a]=from.rot[a]+(target.rot[a]-from.rot[a])*k;}});}
+const merged=(ex,m)=>full(Object.assign({},ex.base,m.pose));
+
+/* props */
+function setProp(p){while(propG.children.length){const c=propG.children.pop();c.geometry.dispose();c.material.dispose();}
+ if(!p)return;
+ const seat=new THREE.Mesh(new THREE.CylinderGeometry(p.r,p.r,.05,32),std('#b89f84'));seat.position.set(p.x,p.h-.025,p.z);seat.castShadow=true;seat.receiveShadow=true;propG.add(seat);
+ const leg=new THREE.Mesh(new THREE.CylinderGeometry(p.r*.55,p.r*.8,p.h-.05,24),std('#8d7a8f'));leg.position.set(p.x,(p.h-.05)/2,p.z);leg.castShadow=true;propG.add(leg);}
+
+let heldSpec=null,heldMesh=null;
+function addBall(b){const m=new THREE.Mesh(new THREE.SphereGeometry(b.r,32,24),std(b.c,{roughness:.55}));m.position.set(b.x,b.y,b.z);m.castShadow=true;m.receiveShadow=true;propG.add(m);}
+function attachHeld(){if(heldMesh){if(heldMesh.parent)heldMesh.parent.remove(heldMesh);heldMesh=null;}
+ if(!heldSpec||!av)return;heldMesh=new THREE.Mesh(new THREE.SphereGeometry(heldSpec.r,32,24),std(heldSpec.c,{roughness:.55}));heldMesh.castShadow=true;heldMesh.position.set(-.215,-.07,0);av.J.wrL.add(heldMesh);}
+/* ---------------- camera ---------------- */
+const cam={az:.3,el:.2,zoom:1,tx:0,ty:.6,r:5,touched:false};
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();cam.r=Math.max(5,3.9/(w/h));}
+addEventListener('resize',resize);
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cam.touched=true;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;cam.az-=(e.clientX-drag.x)*.006;cam.el=Math.min(1.3,Math.max(.03,cam.el+(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointerup',()=>{drag=null;});canvas.addEventListener('pointercancel',()=>{drag=null;});
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.min(1.5,Math.max(.55,cam.zoom*(e.deltaY>0?1.07:.935)));},{passive:false});
+
+/* ---------------- sound ---------------- */
+let ac=null,master=null,bus=null;
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+let ducked=false;
+function musicGain(){if(master)master.gain.setTargetAtTime(S.music?S.vol/100*.7*(ducked?.55:1):0,ac.currentTime,.4);}
+function duck(on){if(ducked!==on){ducked=on;musicGain();}}
+function tone(midi,t,dur,peak,type,att,det){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=mtof(midi);o.detune.value=det||0;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setValueAtTime(peak,t+dur*.55);g.gain.linearRampToValueAtTime(0,t+dur);
+ o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.1);}
+function startMusic(){
+ if(ac){ac.resume();return;}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ try{ac=new AC();}catch(e){ac=null;return;}
+ master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
+ const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1500;lp.connect(master);
+ bus=ac.createGain();bus.connect(lp);
+ const dl=ac.createDelay(1.5);dl.delayTime.value=.53;const fb=ac.createGain();fb.gain.value=.4;const wet=ac.createGain();wet.gain.value=.4;
+ bus.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(lp);
+ ac.resume();musicGain();
+ const chords=[[38,50,57,62,66,69],[35,47,54,62,66,69],[31,43,55,59,62,66],[33,45,52,59,64,69]];let ci=0;
+ const chord=()=>{if(ac.state!=='running')return;const t=ac.currentTime+.05,c=chords[ci++%chords.length];
+  c.forEach((m,i)=>{tone(m,t,13,i<2?.075:.042,'sine',4,0);if(i>1)tone(m,t,13,.016,'triangle',5,i%2?6:-6);});};
+ chord();setInterval(chord,9500);
+ const pent=[74,76,78,81,83,86];
+ const bell=()=>{if(ac.state==='running'){const t=ac.currentTime+.05,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=mtof(pent[Math.floor(Math.random()*pent.length)]);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+4);o.connect(g);g.connect(bus);o.start(t);o.stop(t+4.2);}
+  setTimeout(bell,3500+Math.random()*5500);};
+ setTimeout(bell,4000);
+}
+function flipSound(){if(!ac||ac.state!=='running'||!S.music)return;const n=Math.floor(ac.sampleRate*.3),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2)*Math.sin(Math.PI*i/n);
+ const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;f.Q.value=.7;const g=ac.createGain();g.gain.value=.5;s.connect(f);f.connect(g);g.connect(master);s.start();}
+
+/* voice */
+const synth=window.speechSynthesis||null;let synthOK=!!synth&&!!window.SpeechSynthesisUtterance,voice=null,pending=null,utter=null;
+let tts=null,ttsOff=false;
+const canTts=()=>!!tts&&!ttsOff;
+function pickVoice(){if(!synth)return;const vs=synth.getVoices();if(!vs.length)return;const en=vs.filter(v=>/^en/i.test(v.lang)&&!/espeak|compact/i.test(v.name+v.voiceURI));
+ for(const p of [/natural|neural/i,/premium|enhanced|siri/i,/online/i,/google uk english female/i,/google/i,/samantha|serena|karen|moira|tessa|libby|sonia|aria|jenny/i,/female/i]){const v=en.find(v=>p.test(v.name));if(v){voice=v;return;}}
+ voice=en[0]||vs[0];}
+if(synth){pickVoice();try{synth.addEventListener('voiceschanged',pickVoice);}catch(e){}}
+function voiceUI(){const ok=canTts()||synthOK,b=$('voiceBtn');b.disabled=!ok;$('voiceLbl').textContent=ok?'Voice':'Voice unavailable';b.setAttribute('aria-pressed',String(ok&&S.voice));
+ $('voicePick').hidden=!canTts();document.querySelectorAll('[data-cvoice]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cvoice===S.cvoice)));}
+function voiceBroken(){synthOK=false;voiceUI();}
+function stopSpeech(){if(pending)pending();if(synth){try{synth.cancel();}catch(e){}}if(tts){try{const r=tts.stop();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}
+function speakOnce(text){return new Promise(res=>{
+ let done=false,t1,t2;const fin=()=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);if(pending===fin)pending=null;duck(false);res();};
+ pending=fin;const est=(.9+text.split(/\s+/).length*.34)*(S.pace>1?1.15:1);
+ if(!S.voice||!(canTts()||synthOK)){sleep(est).then(fin);return;}
+ duck(true);t2=setTimeout(fin,est*2500+5000);
+ const browser=()=>{
+  if(done)return;if(!synthOK){sleep(est).then(fin);return;}
+  const u=new SpeechSynthesisUtterance(text);if(voice){u.voice=voice;u.lang=voice.lang;}else u.lang='en-GB';
+  u.rate=S.pace>1?.84:.96;u.pitch=1;let begun=false;
+  u.onstart=()=>{begun=true;};u.onend=fin;
+  u.onerror=e=>{if(e.error==='interrupted'||e.error==='canceled'){fin();}else{voiceBroken();sleep(est).then(fin);}};
+  t1=setTimeout(()=>{if(!begun&&!done&&!paused){u.onerror=null;u.onend=null;voiceBroken();try{synth.cancel();}catch(e){}sleep(Math.max(.3,est-3)).then(fin);}},3000);
+  utter=u;try{synth.speak(u);}catch(e){voiceBroken();sleep(est).then(fin);}
+ };
+ if(canTts()){let p;try{p=tts.speak(text,{voice:S.cvoice,rate:S.pace>1?.85:1,language:'en'});}catch(e){browser();return;}
+  Promise.resolve(p).then(fin,e=>{if(done)return;const c=e&&e.code;
+   if(c==='not_granted'){ttsOff=true;voiceUI();browser();}else if(c==='busy'||c==='rate_limited'){browser();}else{sleep(1).then(fin);}});
+ }else browser();
+});}
+if(window.claude&&typeof window.claude.use==='function'){try{window.claude.use('tts').then(t=>{if(t){tts=t;voiceUI();}},()=>{});}catch(e){}}
+
+/* ---------------- runner ---------------- */
+const CANCEL={};
+let idx=0,token=0,paused=false,state='idle',started=false,rep=0,stepI=-1;
+const ALL=EX.map((e,i)=>i);let list=ALL,mine=null;
+const AREA=[/\b(neck|cervical|whiplash|headaches?)\b/,/\b(shoulders?|rotator|cuff|frozen|arms?|collarbone|overhead)\b/,/\b(back|spine|spinal|lumbar|core|sciatica|waist|tummy|abs|abdominals?|trunk|slouch\w*)\b/,
+ /\b(hips?|groin|glutes?|buttocks?|pelvis|pelvic)\b/,/\b(knees?|kneecaps?|patella\w*|acl|meniscus|thighs?|quads?|legs?)\b/,/\b(ankles?|foot|feet|heels?|calf|calves|achilles|toes?|plantar|shins?|legs?)\b/,
+ /\b(wrists?|hands?|fingers?|thumbs?|forearms?|elbows?|carpal|grip\w*)\b/,/\b(balls?|swiss|stability)\b/,/\b(balance|unsteady|falls?|falling|wobbl\w*|standing up|getting up|get up)\b/];
+const THEME=[{re:/desk|computer|office|laptop|screen|typing|posture|phone/,ex:['Ear to shoulder','Slow head turn','Chin to chest','Shoulder blade squeeze','Standing back bend','Wrist bends','Forearm turns']},
+ {re:/balance|unsteady|wobbl|falling|falls\b/,ex:['Single leg stand','Sit to stand','Side leg lift','Marching on the spot','Heel raises','Mini squat']},
+ {re:/\bbed\b|lying|lie down|bedrest|bed rest/,ex:['Bridge','Knee to chest','Heel slide','Straight leg raise','Ankle pumps']},
+ {re:/chair|seated|sitting|wheelchair/,ex:['Seated knee straightening','Ankle pumps','Ankle circles','Seated trunk twist','Knee ball squeeze','Ear to shoulder','Slow head turn','Wrist bends']},
+ {re:/walk|stairs|climb|running|jog/,ex:['Marching on the spot','Mini squat','Sit to stand','Seated knee straightening','Heel raises','Standing knee bend']},
+ {re:/lifting|carry|reaching|throw|swim/,ex:['Overhead arm raise','Pendulum swing','Side arm raise']},
+ {re:/circulation|flight|travel/,ex:['Ankle pumps','Ankle circles','Heel raises','Marching on the spot']}];
+THEME.forEach(t=>{t.ex=t.ex.map(n=>EX.findIndex(e=>e.name===n)).filter(i=>i>=0);});
+function buildBook(text){
+ const q=' '+text.toLowerCase().replace(/[^a-z' ]/g,' ')+' ';
+ if(/chest pain|chest tight|can'?t breathe|cannot breathe|short of breath|trouble breathing/.test(q))return{urgent:true,list:[]};
+ const sc=EX.map(()=>0),areas=[];
+ AREA.forEach((re,c)=>{if(re.test(q)){areas.push(CH[c].name.toLowerCase());EX.forEach((e,i)=>{if(e.ch===c)sc[i]+=3;});}});
+ THEME.forEach(t=>{if(t.re.test(q))t.ex.forEach(i=>{sc[i]+=1;});});
+ const l=ALL.filter(i=>sc[i]>0).sort((a,b)=>((sc[a]>=3?0:1)-(sc[b]>=3?0:1))||a-b).slice(0,8);
+ return{list:l,areas,caution:/numb|tingl|pins and needles|fractur|broken|surgery|operation|post op|severe|swollen|swelling|fever|dizz|faint|injur|torn|tear\b|dislocat/.test(q)};
+}
+let waiters=[];
+function gate(){return paused?new Promise(r=>waiters.push(r)):Promise.resolve();}
+function release(){const w=waiters;waiters=[];w.forEach(r=>r());}
+function setCaption(t){$('caption').textContent=t;}
+async function say(text,my){setCaption(text);
+ for(;;){await gate();if(token!==my)throw CANCEL;await speakOnce(text);if(token!==my)throw CANCEL;if(!paused)return;}}
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+function renderExercise(){const ex=EX[idx],box=$('steps');box.innerHTML='';
+ box.append(el('p','eyebrow','Chapter '+(ex.ch+1)+' · '+CH[ex.ch].name),el('h2','',ex.name));
+ const chips=el('div','chips');chips.append(el('span','',ex.where),el('span','',ex.reps+' repetitions'));box.append(chips,el('p','',ex.setup));
+ const ol=el('ol');ex.moves.forEach(m=>ol.append(el('li','',m.short)));box.append(ol,el('p','tip',ex.tip));markStep();}
+function markStep(){document.querySelectorAll('#steps li').forEach((li,k)=>{if(k===stepI)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});}
+function hud(){
+ const ex=EX[idx],total=ex.reps*ex.moves.length,pos=list.indexOf(idx);
+ const done=state==='done'?total:(rep>0?(rep-1)*ex.moves.length+Math.max(0,stepI):0);
+ $('prog').style.width=(100*done/total)+'%';
+ $('repLbl').textContent=state==='done'?'Complete':rep>0?'Repetition '+rep+' of '+ex.reps:'Get ready';
+ $('pageLbl').textContent=list===ALL?'Exercise '+(idx+1)+' of '+EX.length:'Your routine: '+(pos+1)+' of '+list.length;
+ $('playBtn').textContent=!started?'Start':state==='done'?'Repeat':paused?'Resume':'Pause';
+ $('prevBtn').disabled=pos<=0;$('nextBtn').disabled=pos>=list.length-1;
+ document.querySelectorAll('.ex').forEach(b=>b.setAttribute('aria-current',String(+b.dataset.i===idx)));
+ markStep();
+}
+function pose0(){const ex=EX[idx];grounded=!!ex.base.ground;pinZ=ex.base.pinZ==null?null:ex.base.pinZ;stage.rotation.y=ex.yaw*DEG;setProp(ex.prop);if(ex.ball)addBall(ex.ball);heldSpec=ex.held||null;attachHeld();cur=full(ex.base);setFocus();}
+async function swap(my){
+ const ck=()=>{if(token!==my)throw CANCEL;};
+ if(!reduceMotion&&fold>.05){await tween(.25,k=>{fold=1-.98*k;});ck();}
+ pose0();renderExercise();
+ if(!reduceMotion){fold=.02;await tween(.5,k=>{fold=.02+.98*k;},k=>{const c=1.70158,c3=c+1;return 1+c3*Math.pow(k-1,3)+c*Math.pow(k-1,2);});}
+ fold=1;ck();
+}
+async function runExercise(my){
+ const ex=EX[idx],ck=()=>{if(token!==my)throw CANCEL;};
+ state='playing';rep=0;stepI=-1;hud();
+ await say(ex.name+'. '+ex.setup,my);
+ for(rep=1;rep<=ex.reps;rep++){
+  for(let i=0;i<ex.moves.length;i++){
+   stepI=i;hud();const m=ex.moves[i];
+   const line=rep===1?m.say:i===0?(NUM[rep]||rep)+'. '+m.short+'.':m.quiet?'':m.short+'.';
+   const sp=line?say(line,my):Promise.resolve();
+   const mv=moveTo(merged(ex,m),m.dur*S.pace);
+   await Promise.all([sp,mv]);ck();
+   if(m.hold){await sleep(m.hold*S.pace);ck();}
+  }
+ }
+ rep=ex.reps;stepI=-1;
+ await moveTo(full(ex.base),1.4);ck();
+ state='done';hud();
+ await say(ex.tip+' Well done.',my);
+ setCaption(list.indexOf(idx)<list.length-1?'Finished. Rest for a moment, then choose Next or Repeat.':(list===ALL?'That was the last exercise.':'That completes your routine.')+' Rest, then repeat anything from the menu.');
+}
+function go(i){
+ if(!started){started=true;startMusic();}
+ const my=++token;idx=Math.max(0,Math.min(EX.length-1,i));paused=false;release();stopSpeech();killTweens();
+ state='turning';rep=0;stepI=-1;hud();setCaption(EX[idx].name);
+ swap(my).then(()=>runExercise(my)).catch(e=>{if(e!==CANCEL)console.error(e);});
+}
+function togglePause(){
+ if(!started||state==='done'){go(idx);return;}
+ paused=!paused;if(paused)stopSpeech();else release();hud();
+}
+const step=d=>{const p=list.indexOf(idx)+d;if(p>=0&&p<list.length){go(list[p]);return true;}return false;};
+function openEx(i,l){list=l;go(i);}
+
+/* ---------------- menu ---------------- */
+function exBtn(i,sub){const li=el('li'),b=el('button','ex');b.type='button';b.dataset.i=i;b.append(el('span','',EX[i].name),el('small','',sub));li.append(b);return [li,b];}
+function renderMine(){const box=$('mine');box.innerHTML='';
+ if(mine&&mine.list.length){box.append(el('p','eyebrow','Your routine'));const ol=el('ol');
+  mine.list.forEach(i=>{const [li,b]=exBtn(i,CH[EX[i].ch].name);b.onclick=()=>openEx(i,mine.list);ol.append(li);});
+  const b=el('button','btn','Clear routine');b.type='button';b.onclick=()=>{mine=null;list=ALL;renderMine();bot('Routine cleared. The menu shows every exercise again.');};box.append(ol,b);}
+ hud();}
+function toc(){const nav=$('toc');CH.forEach((c,ci)=>{const d=el('div','chapter');d.append(el('p','eyebrow','Chapter '+(ci+1)+' · '+c.name));const ol=el('ol');
+ EX.forEach((ex,i)=>{if(ex.ch!==ci)return;const [li,b]=exBtn(i,ex.reps+' reps');b.onclick=()=>openEx(i,ALL);ol.append(li);});d.append(ol);nav.append(d);});}
+
+/* ---------------- chat ---------------- */
+function msg(who,text){const m=el('div','msg '+who);m.append(el('span','',text));$('log').append(m);$('log').scrollTop=$('log').scrollHeight;return m;}
+function bot(text,label,fn){const m=msg('bot',text);if(label){const b=el('button','btn primary',label);b.type='button';b.onclick=fn;m.append(b);$('log').scrollTop=$('log').scrollHeight;}}
+function chat(text){
+ text=text.trim();if(!text)return;msg('me',text);const q=text.toLowerCase();
+ if(q.split(/\s+/).length<=4){
+  if(/^(next|skip)/.test(q)){bot(step(1)?'Moving to the next exercise.':'This is the last exercise in the list.');return;}
+  if(/^(previous|back|go back)/.test(q)){bot(step(-1)?'Going back one exercise.':'This is the first exercise in the list.');return;}
+  if(/^(pause|stop|wait)/.test(q)){if(started&&!paused&&state!=='done')togglePause();bot('Paused. Say resume when you are ready.');return;}
+  if(/^(resume|continue|play|go on|start)/.test(q)){if(!started||paused||state==='done')togglePause();bot('Carrying on.');return;}
+  if(/^(repeat|again|restart)/.test(q)){go(idx);bot('Starting this exercise again.');return;}
+  if(/slow/.test(q)){S.pace=1.4;save();paceUI();bot('Slower pace from the next movement.');return;}
+  if(/fast|normal|standard/.test(q)){S.pace=1;save();paceUI();bot('Back to the standard pace.');return;}
+  if(/^(all|everything|whole|clear)/.test(q)){mine=null;list=ALL;renderMine();bot('The menu shows every exercise again.');return;}
+ }
+ const r=buildBook(text);
+ if(r.urgent){bot('Chest pain or trouble breathing needs urgent medical attention. Please call your emergency number. These exercises are not for that.');return;}
+ if(!r.list.length){bot('I could not match that to an exercise. Try naming the body part, such as knee, lower back or wrist. I can only choose from the '+EX.length+' exercises in this app.');return;}
+ mine=r;renderMine();
+ bot('I built a routine of '+r.list.length+' exercises'+(r.areas.length?' for your '+r.areas.join(', '):'')+': '+r.list.map(i=>EX[i].name).join(', ')+'. It is at the top of the menu.'+(r.caution?' Part of what you describe should be checked by a doctor or physiotherapist before you exercise.':''),
+  'Start routine',()=>openEx(r.list[0],r.list));
+}
+$('chatForm').onsubmit=e=>{e.preventDefault();chat($('chatIn').value);$('chatIn').value='';};
+
+/* ---------------- settings + controls ---------------- */
+function guideChips(){document.querySelectorAll('[data-guides]').forEach(box=>{box.innerHTML='';GUIDES.forEach((g,i)=>{
+ const b=el('button','guide');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',String(i===S.guide));
+ const f=el('span','face');f.style.setProperty('--skin',g.skin);f.style.setProperty('--hair',g.hair);f.style.setProperty('--top',g.top);
+ b.append(f,document.createTextNode(g.name));b.onclick=()=>{S.guide=i;save();buildAvatar(g);guideChips();};box.append(b);});});}
+function settings(open){$('settings').hidden=!open;$('setBtn').setAttribute('aria-expanded',String(open));}
+$('setBtn').onclick=()=>settings($('settings').hidden);
+document.addEventListener('pointerdown',e=>{if(!$('settings').hidden&&!e.target.closest('#settings,#setBtn'))settings(false);});
+$('playBtn').onclick=togglePause;
+$('prevBtn').onclick=()=>step(-1);
+$('nextBtn').onclick=()=>step(1);
+$('againBtn').onclick=()=>go(idx);
+$('voiceBtn').onclick=()=>{S.voice=!S.voice;save();voiceUI();if(!S.voice){if(synth){try{synth.cancel();}catch(e){}}if(tts){try{const r=tts.stop();if(r&&r.catch)r.catch(()=>{});}catch(e){}}}};
+document.querySelectorAll('[data-cvoice]').forEach(b=>b.onclick=()=>{S.cvoice=b.dataset.cvoice;save();voiceUI();});
+$('musicBtn').onclick=()=>{S.music=!S.music;save();$('musicBtn').setAttribute('aria-pressed',String(S.music));if(started){startMusic();musicGain();}};
+$('vol').oninput=e=>{S.vol=+e.target.value;save();musicGain();};
+document.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>{S.pace=+b.dataset.pace;save();paceUI();});
+function paceUI(){document.querySelectorAll('[data-pace]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.pace===S.pace)));}
+addEventListener('keydown',e=>{if(e.key==='Escape')settings(false);if(/^(INPUT|BUTTON|SELECT)$/.test(e.target.tagName))return;
+ if(e.key===' '){e.preventDefault();togglePause();}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);});
+$('musicBtn').setAttribute('aria-pressed',String(S.music));$('vol').value=S.vol;
+const COLORS=[
+ {name:'Eucalyptus',mist:'#d3e2dc',table:'#9fbab1',ink:'#3f2747',soft:'#6b5a70',paper:'#f7f4ec',accent:'#f0a02c',mat:'#7fa398',line:'rgba(63,39,71,.16)',field:'#ffffff',scheme:'light'},
+ {name:'Lavender',mist:'#dcd8ea',table:'#b3abc9',ink:'#2f2850',soft:'#635c80',paper:'#f6f4fa',accent:'#f0a02c',mat:'#8f86b3',line:'rgba(47,40,80,.16)',field:'#ffffff',scheme:'light'},
+ {name:'Sand',mist:'#ead9c7',table:'#cfb69c',ink:'#46301f',soft:'#7a6352',paper:'#fbf5ec',accent:'#e58a4e',mat:'#b59676',line:'rgba(70,48,31,.17)',field:'#ffffff',scheme:'light'},
+ {name:'Night',mist:'#1d2433',table:'#2a3447',ink:'#eef0f6',soft:'#a9b1c4',paper:'#262f42',accent:'#f0a02c',mat:'#3b4963',line:'rgba(238,240,246,.16)',field:'#1a2130',scheme:'dark'}];
+function applyTheme(){const c=COLORS[S.theme]||COLORS[0],st=document.documentElement.style;
+ st.setProperty('--mist',c.mist);st.setProperty('--table',c.table);st.setProperty('--plum',c.ink);st.setProperty('--plum-soft',c.soft);st.setProperty('--paper',c.paper);
+ st.setProperty('--marigold',c.accent);st.setProperty('--line',c.line);st.setProperty('--field',c.field);st.colorScheme=c.scheme;
+ scene.background.set(c.mist);scene.fog.color.set(c.mist);table.material.color.set(c.table);mat.material.color.set(c.mat);
+ const box=$('swatches');box.innerHTML='';COLORS.forEach((t,i)=>{const b=el('button','sw');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',String(i===S.theme));b.setAttribute('aria-label',t.name+' colours');b.title=t.name;
+  const d=el('i');d.style.setProperty('--a',t.mist);d.style.setProperty('--b',t.ink==='#eef0f6'?t.paper:t.ink);b.append(d);b.onclick=()=>{S.theme=i;save();applyTheme();};box.append(b);});}
+applyTheme();voiceUI();guideChips();toc();paceUI();
+
+/* ---------------- boot + loop ---------------- */
+buildAvatar(GUIDES[S.guide]);
+renderExercise();renderMine();
+setCaption('Press Start, pick an exercise from the menu, or tell the chat what is bothering you.');
+bot('Tell me what is bothering you, for example "stiff neck and sore wrists from desk work", and I will put together a routine. You can also type next, pause, repeat or slower.');
+resize();if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
+let last=performance.now(),T=0;
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+ if(!paused){for(let i=tweens.length-1;i>=0;i--){const t=tweens[i];t.t+=dt;const k=Math.min(1,t.t/t.dur);t.fn(t.e(k));if(k>=1){tweens.splice(i,1);t.res();}}}
+ if(!started){cur.j.shL=[0,0,150+Math.sin(T*4)*(reduceMotion?0:10)];cur.j.elL=[0,0,-30+Math.sin(T*4+.6)*(reduceMotion?0:14)];}
+ applyPose();
+ if(av){const b=1+Math.sin(T*1.6)*.012;av.J.chest.scale.set(b,1,b);
+  const p=.42+.2*Math.sin(T*2.4);for(const n in av.parts){const m=av.parts[n].material;if(m.userData.on)m.emissiveIntensity=p;}}
+ const az=cam.az+(cam.touched||reduceMotion?0:Math.sin(T*.25)*.1),r=cam.r*cam.zoom;
+ camera.position.set(cam.tx+r*Math.sin(az)*Math.cos(cam.el),cam.ty+r*Math.sin(cam.el),r*Math.cos(az)*Math.cos(cam.el));
+ camera.lookAt(cam.tx,cam.ty,0);
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

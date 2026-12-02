@@ -620,7 +620,7 @@ function drawStage() {
   $('bCompare').hidden = !(S.stills_before || []).length;
   const live = !!S.book; document.body.classList.toggle('bookstory', live); $('stage').classList.toggle('live', live);
   if (live) { const src = `http://${location.hostname}:${S.page_port}/${S.page}?t=${S.page_mtime}`, f = $('stage').querySelector('iframe');
-    if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="The story book" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>`;
+    if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="The story book" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>`;
       $('liveFull').onclick = () => { const x = $('stage').querySelector('iframe'); if (x && x.requestFullscreen) x.requestFullscreen(); }; } }
   else if (picked && S.stills.includes(picked) && comparing && before) $('stage').innerHTML = `<div class="compare">
       <figure><img src="${base}stills_before/${before}?t=${Date.now()}" alt="before the last change"><figcaption>Before</figcaption></figure>
