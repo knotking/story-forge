@@ -72,19 +72,7 @@ def snow(end):
 
 def build(story):
     scene = story.scene; T, D, END = story.T, story.D, story.END
-    # Night: a near-black sky, dim blue moonlight, a softer key light on the faces, stars, a moon and a warm glow from the tree.
-    h = stage.build(scene, floor=(0.86, 0.90, 0.98), horizon=(0.015, 0.02, 0.07), sky=(0.0, 0.003, 0.02))
-    h["sun"].data.energy = 0.22; h["sun"].data.color = (0.55, 0.68, 1.0)
-    h["key"].data.energy = 190; h["key"].data.color = (1.0, 0.88, 0.74)
-    h["rim"].data.energy = 220; h["rim"].data.color = (0.45, 0.6, 1.0)
-    rnd = random.Random(11); sb = bmesh.new()
-    for _ in range(320):
-        az = rnd.uniform(0.15, 2.99); el = rnd.uniform(0.07, 0.75); r = rnd.uniform(0.07, 0.17)       # a dome behind and above the tree
-        add_ball(sb, (75 * math.cos(az) * math.cos(el), 75 * math.sin(az) * math.cos(el), 75 * math.sin(el)), (r, r, r), seg=6)
-    obj("Stars", sb, mat("Stars", (1.0, 0.97, 0.88), 0, 0.5, emit=6.0))
-    mb = bmesh.new(); add_ball(mb, (-24, 66, 30), (3.2, 3.2, 3.2), seg=24); obj("Moon", mb, mat("Moon", (1.0, 0.97, 0.85), 0, 0.6, emit=3.0))
-    glow = bpy.data.lights.new("Tree_Glow", 'POINT'); glow.energy = 900; glow.color = (1.0, 0.72, 0.4); glow.shadow_soft_size = 1.5
-    link(bpy.data.objects.new("Tree_Glow", glow)).location = (0, 4.6, 3.0)
+    stage.build(scene, floor=(0.86, 0.90, 0.98), horizon=(0.10, 0.10, 0.28), sky=(0.01, 0.02, 0.09))
     rim = chess_board(); christmas_tree(0, 7.6); snow(END)
     gift("Gift_Red", -3.4, 6.6, 1.3, (0.80, 0.08, 0.10)); gift("Gift_Green", 3.3, 6.5, 1.1, (0.08, 0.50, 0.20))
     gift("Gift_Blue", -1.9, 5.9, 0.7, (0.15, 0.30, 0.80), (1, 1, 1)); gift("Gift_Gold", 2.0, 5.9, 0.6, (0.95, 0.75, 0.15), (0.8, 0.1, 0.1))
