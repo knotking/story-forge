@@ -60,6 +60,7 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `new <name>` | Start a story from the template in `stories/<name>/` |
 | `voices <story>` | Synthesize voice lines, music and sound effects; write subtitles (`.srt`) |
 | `cast <story>` | Render portraits of the story's characters |
+| `character list` | The character library: characters made once and reused in any kind of story. Also `show`, `new`, `picture <id>` (portrait, cut-out and 3D model), `use <id> <story>`, `web "<who>"` (look one up on Wikipedia), `pull <id> <link>`, `delete` |
 | `build <story>` | Build the Blender scene and save it as `build/<story>.blend` |
 | `stills <story> 1,240,600` | Render preview frames as PNGs (half resolution, fast) |
 | `previs <story>` | Gray-box previs for AI video models: the film and one clip per shot with the shot name, lens and timecode stamped on, a start frame per shot, `shots.json` and a prompt sheet (about 35 s for a 30 s film) |
@@ -79,6 +80,10 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 
 `python3 -m storyforge studio`, then open http://127.0.0.1:8765 (it only listens on this computer).
 
+- **Characters** (a tab on the home screen, or http://127.0.0.1:8765/characters) is the character library: make a character by talking it through with
+  the assistant, from pictures or a video, or by looking it up on the web; give it a voice (with an ElevenLabs key: design one from a description,
+  pick one from their voice library, or copy your own); walk around it in 3D, full screen or in a headset; and put it into any story. A film gets
+  its jointed 3D body, a story book its cut-out picture and model, a cinematic story its description to draw from. See [docs/characters.md](docs/characters.md).
 - **The chat** (right) belongs to the open story, and each story keeps its own conversation. It is where everything happens: new stories, changes, results and problems all go
   through it. It is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
   Rosie a deeper voice"). Claude Code does the work: it edits the story and
@@ -185,6 +190,7 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 ```
 storyforge/
   cli.py, studio.py, studio.html   command line and browser studio
+  charfiles.py, characters.html, character_view.html   the character library, its page and its 3D view
   agents.py                        the agent layer: Claude Code (plus Codex and Gemini adapters, off), progress and metrics
   tts.py, music.py, timing.py      voice, music/effects, timeline (no Blender needed)
   bl/kit.py                        Blender helpers: materials, shapes, keyframes, cameras, sound, output

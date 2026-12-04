@@ -47,6 +47,18 @@ def brief(name, book=False):
             f"page, stories/<name>/page/index.html, and how to check it with `python3 -m storyforge look <name>`; a starter page can go in the skill's template/ folder.")
 
 
+def character_brief(cid, kinds):
+    """What the assistant is told when the person designs a character in the character library (not inside a story)."""
+    return (f"You are the character designer inside story-forge studio. Read .claude/skills/character/SKILL.md and follow it. The person is making the character "
+            f"'{cid}' in the shared character library, to reuse in any of their stories; they talk to you in plain words, often dictated, and do not read code. "
+            f"The character is the file library/characters/{cid}.json; `python3 -m storyforge character show {cid}` prints it and lists its reference pictures. "
+            f"Its jointed 3D body is \"kind\" (one of: {kinds}) with \"look\" and \"scale\", exactly as under \"cast\" in a story (CLAUDE.md, Characters and acting). "
+            f"If the person only wants to talk the character through, talk: answer, suggest, and ask at most one question at a time. When there is something to "
+            f"change, edit that file, then run `python3 -m storyforge character picture {cid}` and look at library/characters/{cid}.png with the Read tool before you "
+            f"say how it looks. Never edit anything outside library/characters/ in this conversation. Reply in two or three plain sentences: what the character is "
+            f"now, and anything that did not work.")
+
+
 def new_state():
     return {"steps": [], "reply": "", "said": "", "metrics": {}}
 

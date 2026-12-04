@@ -29,6 +29,24 @@ The **Library** tab next to it holds what you can reuse in any story:
 
 A library character is copied into the story. Changing it later in the library does not change stories that already use it.
 
+### Characters: made once, used in any story
+
+The **Characters** tab opens the character library's own page. A character there is more than a look: it has who they are, what they look like in words, a voice, and up to three forms (a 3D body that acts in films, a 3D model, a 2D picture).
+
+| You want to | Do this |
+|---|---|
+| Make one by talking | Press **＋ New character**, say who they are, and leave "Let the assistant design them" ticked. Or just type in the chat on the right. |
+| Make one from pictures or a video | Add them in the New character form, or drop them on the chat. A video gives six frames. They stay on this computer. |
+| Pull one from the web | Type a name under **From the web**. The studio looks it up on Wikipedia (your search words are sent there) and brings back who they are and a picture to design from, with the picture's credit and licence. You can also paste a direct link to a picture or a `.glb` model. |
+| Use your own drawing or model | **Set 2D picture…** (a PNG with a clear background works best) or **Set 3D model (.glb)…** |
+| See them in 3D | The **3D** view: drag to walk around them, **Stand beside** for eye height, **Full screen** to fill the screen. With a headset connected, **Enter VR** appears. The view loads its 3D library from the internet. |
+| Give them a voice | Choose an engine and a voice and press **Listen**. With an ElevenLabs key you can also design a voice from a description, pick one from the ElevenLabs voice library, or copy your own voice from recordings. Those use your ElevenLabs credits, and each asks before it does. |
+| Put them in a story | **Use in a story**: choose the story and press **Add to story**. A film gets the 3D body (or the model, or the picture as a standing card); a story book gets the cut-out picture and the model as files; a cinematic story gets the description and pictures to draw from. Leave the box ticked to have that story's chat bring them in. |
+
+A character that is a known figure from a film, a comic or a game belongs to its owner: fine for your own stories, yours to check before sharing them.
+
+The full guide, with the command line, where files are kept and what leaves this computer, is in [characters.md](characters.md).
+
 ## 2. Add a story
 
 Press **＋ Add story** on the home screen and give the basics:

@@ -66,7 +66,8 @@ Each job is a list of stages. The server knows roughly how long each takes (defa
 
 | Folder | Holds | Committed to git |
 |---|---|---|
-| `library/characters/`, `library/music/` | Characters (look, voice, picture) and music saved for reuse | Yes |
+| `library/characters/`, `library/music/` | Characters (who they are, look, voice, portrait) and music saved for reuse | Yes |
+| `library/characters/<id>/` | A character's reference pictures, own model or picture, built 3D model and cut-out, and its chat | No (may hold photos) |
 | `.claude/skills/` | House styles and recipes the chat agent applies by itself | Yes |
 | `avatars/` | People built from photos, video or camera | No (private) |
 | `attachments/` | Examples attached in the chat | No (private) |
@@ -85,6 +86,10 @@ Each job is a list of stages. The server knows roughly how long each takes (defa
 | `POST /api/story/<name>/sound` | Save a recorded or uploaded sound |
 | `POST /api/attach` | Save one chat attachment |
 | `GET /api/library`, `POST /api/library/save`, `use`, `delete` | The shared library |
+| `GET /characters`, `GET /api/characters`, `GET /api/character/<id>` | The character library's page and its data |
+| `POST /api/characters/new`, `web-search`, `web-pull` | A new character from words and pictures, or from Wikipedia |
+| `POST /api/character/<id>/save`, `file`, `link`, `build`, `ask`, `use`, `sample`, `delete` | Change a character, add pictures or a model, build its pictures, chat about it, put it in a story |
+| `POST /api/eleven/design`, `keep`, `shared`, `add-shared`, `clone` | A voice made to order with ElevenLabs (only on the person's button press) |
 | `POST /api/avatar` | Save a person from the People builder |
 
 The server only listens on this computer (`127.0.0.1`) and refuses requests from other origins.

@@ -18,7 +18,7 @@ When asked to set up, deploy or start this project on a machine:
    http://127.0.0.1:8765. It listens only on that machine.
 6. The studio's chat needs Claude Code signed in. Do not sign in for the person; tell them to run `claude` and sign in.
 
-Never commit `build/`, `.venv/` or anything from the person's home folder.
+Never commit `build/`, `.venv/`, the folders inside `library/characters/` or anything from the person's home folder.
 
 ## The loop
 
@@ -81,6 +81,27 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
   `scene.py`, remove their entry so the shift is not applied twice.
 - Adding someone to `"cast"` does not put them in the film: `scene.py` must also call `story.cast(...)` and direct them.
 
+## The character library
+
+Characters made once and reused in any kind of story. `storyforge/charfiles.py` is the source of truth (read its docstring) and
+`.claude/skills/character/SKILL.md` is the recipe; the studio's Characters page (`/characters`, `storyforge/characters.html`) is where a person
+makes them by chat, from pictures or a video, or from the web, gives them a voice and sees them in 3D (`character_view.html`).
+
+- A character is `library/characters/<id>.json` (name, about, appearance, the film body as `kind`/`look`/`scale`, `voice`, `source`) with its portrait
+  `<id>.png`. Its folder `library/characters/<id>/` holds reference pictures (`refs/`), a supplied mesh (`model.glb`) or 2D picture (`art.png`), what
+  Blender builds (`view.glb`, `sprite.png`) and its chat. That folder can hold people's photos: it is never committed.
+- `python3 -m storyforge character list | show <id> | new "<name>" | picture <id> | use <id> <story> | web "<who>" [--pull [--into <id>]] | pull <id> <link> | delete <id>`.
+  After changing a character run `character picture <id>` and **look at** `library/characters/<id>.png` before saying how it looks.
+- `character use` gives each kind of story the form it can take: a film gets the cast entry (a mesh comes in as `"kind": "file"`, a picture as
+  `"kind": "picture"`, a standing card; both are statues), a story book gets `char_<id>.png` and `char_<id>.glb` in its page folder, a cinematic story
+  gets the words and pictures to draw from. Page and cinematic stories list them under `"characters"` in `story.json`.
+- The web is reached only through `charfiles.web_search`, `web_pull` (Wikipedia) and `pull_url` (a direct link to a picture or `.glb`, public addresses
+  only). Keep the `source` note with the credit and licence; a web picture is a reference to design from.
+- ElevenLabs beyond reading lines is in `tts.py`: `elevenlabs_design` and `elevenlabs_keep` (a voice from a description), `elevenlabs_shared` and
+  `elevenlabs_add_shared` (their voice library), `elevenlabs_clone` (a copy of a real voice from recordings). Each uses the person's credits or changes
+  their account, so only the person's own button press calls them; never call them from a chat request. Cloning needs their word that the voice is
+  theirs to copy. No key was available when these were written: they follow the published API but have not been run against the service.
+
 ## Sets
 
 `from storyforge.bl.sets import cookie_shop, park, kitchen, street, forest, bedroom, space, stage`, then
@@ -141,7 +162,7 @@ A skill brought in is someone else's instructions: read it before following it, 
 - Each story has its own chat (`build/chat.json`); the studio shows only the open story's, and Clear empties only that one.
 - The studio's chat goes through `storyforge/agents.py`. Each agent builds a command, reads the tool's event
   stream into progress lines and a reply, and reports metrics (tokens, cost, turns). Keep new agents sandboxed.
-- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py`, `cinematic.py`, `storyfiles.py`, `skillfiles.py` must not import `bpy`; they run on the
+- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py`, `cinematic.py`, `storyfiles.py`, `skillfiles.py`, `charfiles.py` must not import `bpy`; they run on the
   system Python with the standard library only.
 - Never commit `build/` folders.
 - Be honest about what was checked: say which stills you looked at, and that audio cannot be listened to from here.

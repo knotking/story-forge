@@ -187,7 +187,7 @@
 </div>
 
 <div id="home">
-  <div class="hometabs" role="tablist"><button id="hStories" class="on" role="tab">Stories</button><button id="hLibrary" role="tab" title="Characters, music and skills you can reuse in any story">Library</button><button id="hModels" role="tab" title="Open AI models that run on this computer's graphics card">Models</button></div>
+  <div class="hometabs" role="tablist"><button id="hStories" class="on" role="tab">Stories</button><button id="hChars" role="tab" title="Make characters by chat, from pictures, a video or the web, give them a voice, see them in 3D, and reuse them in any story">Characters</button><button id="hLibrary" role="tab" title="Characters, music and skills you can reuse in any story">Library</button><button id="hModels" role="tab" title="Open AI models that run on this computer's graphics card">Models</button></div>
   <div id="homeModels" hidden>
     <p class="hint" style="max-width:820px">Open models that run on this computer's graphics card, so they are free to use and nothing they read leaves this machine. The list shows what fits; download one to use it.</p>
     <div id="mgGpu" class="mgcard"></div>
@@ -382,22 +382,22 @@ async function loadLib() { const r = await api('/api/library'); if (r.characters
 function drawLib() { const kindName = k => (META.kinds && META.kinds[k] || {}).label || k, C = LIBR.characters, M = LIBR.music, SKS = SK;
   $('libCN').textContent = C.length ? `· ${C.length}` : ''; $('libMN').textContent = M.length ? `· ${M.length}` : ''; $('libSN').textContent = SKS.length ? `· ${SKS.length}` : '';
   $('libChars').innerHTML = C.map(c => `<div class="libcard"><div class="pic">${c.picture ? `<img src="${c.picture}?t=${Date.now()}" alt="${esc(c.name)}" loading="lazy">` : 'no picture'}</div>
-    <div class="txt"><b>${esc(c.name)}</b><small>${esc(kindName(c.kind))}${c.voice ? ' · has a voice' : ''}${c.from ? ' · from ' + esc(c.from) : ''}</small><button data-t="character" data-id="${c.id}">Remove</button></div></div>`).join('')
-    || '<p class="hint">Nothing yet. Open a story, go to Characters and press "To library" on a character.</p>';
+    <div class="txt"><b>${esc(c.name)}</b><small>${esc(c.kind ? kindName(c.kind) : c.forms && c.forms.mesh ? '3D model' : c.forms && c.forms.picture ? '2D picture' : 'a description so far')}${c.voice ? ' · has a voice' : ''}${c.from ? ' · from ' + esc(c.from) : ''}</small><span class="row"><a class="btnlike" style="font-size:12px;padding:3px 9px" href="/characters?c=${c.id}">Open</a><button data-t="character" data-id="${c.id}">Remove</button></span></div></div>`).join('')
+    || '<p class="hint">Nothing yet. Make one on the <a href="/characters">Characters</a> page, or open a story, go to Characters and press "To library" on a character.</p>';
   const what = m => { const x = m.music || {}; return m.file ? 'your own track' : `${(x.style || 'tune').replace(/_/g, ' ')}, key ${x.key || 'C'}${x.tempo ? ', tempo ' + x.tempo : ''}`; };
   $('libMusicList').innerHTML = M.map(m => `<div class="librow"><b>${esc(m.name)}</b><small>${esc(what(m))}${m.from ? ' · from ' + esc(m.from) : ''}</small>${m.url ? `<audio controls preload="none" src="${m.url}"></audio>` : ''}<button data-t="music" data-id="${m.id}">Remove</button></div>`).join('')
     || '<p class="hint">Nothing yet. Open a story, go to Sound and press "Music to library".</p>';
   $('libSkills').innerHTML = SKS.map(k => `<div class="librow"><b>${esc(k.name)}</b><small>${esc(k.description)}</small></div>`).join('') || '<p class="hint">No skills yet.</p>';
   $('homeLib').querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to remove'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Remove'; }, 4000); return; }
     await api('/api/library/delete', {type:b.dataset.t, id:b.dataset.id}); loadLib(); });
-  $('libCast').innerHTML = `<option value="">${C.length ? '＋ From library…' : 'Library is empty'}</option>` + C.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(kindName(c.kind))})</option>`).join(''); $('libCast').disabled = !C.length;
+  $('libCast').innerHTML = `<option value="">${C.length ? '＋ From library…' : 'Library is empty'}</option>` + C.map(c => `<option value="${c.id}">${esc(c.name)}${c.kind ? ' (' + esc(kindName(c.kind)) + ')' : ''}</option>`).join(''); $('libCast').disabled = !C.length;
   $('libMusic').innerHTML = `<option value="">${M.length ? 'Music from library…' : 'No music in the library yet'}</option>` + M.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join(''); $('libMusic').disabled = !M.length; }
 let HOMETAB = 'stories';
 function homeTab(t) { if (t === true) t = 'library'; if (!t) t = 'stories'; HOMETAB = t; const lib = t === 'library', mod = t === 'models';
   $('hStories').classList.toggle('on', t === 'stories'); $('hLibrary').classList.toggle('on', lib); $('hModels').classList.toggle('on', mod);
   $('homeLib').hidden = !lib; $('homeModels').hidden = !mod; $('homeStories').hidden = t !== 'stories'; $('homeGrid').hidden = t !== 'stories'; if (t !== 'stories') { $('homeNote').hidden = true; $('homeTrash').hidden = true; } else drawHome();
   if (t !== 'stories') { addForm(false); $('bAddStory').hidden = false; } if (lib) { loadLib(); loadSkills().then(drawLib); } if (mod) loadModels(); }
-$('hStories').onclick = () => homeTab('stories'); $('hLibrary').onclick = () => homeTab('library'); $('hModels').onclick = () => homeTab('models');
+$('hChars').onclick = () => { location.href = '/characters'; }; $('hStories').onclick = () => homeTab('stories'); $('hLibrary').onclick = () => homeTab('library'); $('hModels').onclick = () => homeTab('models');
 /* ---- the local model garden: what fits on this graphics card, what is downloaded, what is in use */
 let MG = null, mgTimer = null;
 async function loadModels() { const r = await api('/api/models'); if (r.models) { MG = r; drawModels(); }

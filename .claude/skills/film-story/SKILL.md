@@ -22,9 +22,10 @@ cast, voices, music, sound effects) and `scene.py` (the pictures). Follow `CLAUD
    full video (`python3 -m storyforge render <name>`, in the background) only when asked.
 
 The shared library: `library/characters/<id>.json` (name, kind, look, voice) and `library/music/<id>.json` are
-the person's own, shared by every story. When they ask for a character or music "from the library", copy that
-entry into this story's `story.json` (the character under `"cast"`, its voice under `"voices"` with the same
-id) instead of inventing a new one.
+the person's own, shared by every story. When they ask for a character "from the library", run
+`python3 -m storyforge character use <id> <story>` (`character list` shows what there is): it adds the character
+to `"cast"` and its voice to `"voices"` and says what to do next. For music, copy the library entry into this
+story's `story.json`. Do not invent a new one when the library has it.
 
 ElevenLabs voices: only if `doctor` lists them and the person asks for them, use
 `{"engine": "elevenlabs", "voice": "<name>"}`. Their words are then sent to ElevenLabs and use their credits.

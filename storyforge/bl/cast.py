@@ -8,6 +8,8 @@
   kind "hero:<id>"                   procedural hero figure (cap, iron, thor, hulk, widow, hawk); a static statue
   kind "file"         import a model you supply (.glb/.gltf/.fbx/.obj), e.g. a rigged
                       character downloaded from Sketchfab or Mixamo
+  kind "picture"      a 2D picture (.png/.jpg/.webp) standing up as a flat card, for a character
+                      that only exists as a drawing; clear parts of a PNG stay clear
 
 Characters face -Y at rotation 0; turn them with a Z rotation.
 """
@@ -36,6 +38,23 @@ def import_model(path, name, height=None):
     return root
 
 
+def picture_card(path, name, height=1.6):
+    """A 2D picture standing on the floor as a flat card `height` metres tall, facing -Y."""
+    import bmesh
+    img = bpy.data.images.load(path, check_existing=True); w, h = img.size; half = height * (w / h if h else 1) / 2
+    bm = bmesh.new(); vs = [bm.verts.new(p) for p in ((-half, 0, 0), (half, 0, 0), (half, 0, height), (-half, 0, height))]
+    face = bm.faces.new(vs); uv = bm.loops.layers.uv.new("UVMap")
+    for loop, c in zip(face.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): loop[uv].uv = c
+    m = bpy.data.materials.new(name + "_Picture"); m.use_nodes = True; nt = m.node_tree
+    sh = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); tex = nt.nodes.new("ShaderNodeTexImage"); tex.image = img
+    nt.links.new(tex.outputs["Color"], sh.inputs["Base Color"]); nt.links.new(tex.outputs["Alpha"], sh.inputs["Alpha"]); sh.inputs["Roughness"].default_value = 0.9
+    for attr, val in (("blend_method", "HASHED"), ("surface_render_method", "DITHERED")):      # which of these exists depends on the Blender version
+        try: setattr(m, attr, val)
+        except (AttributeError, TypeError): pass
+    root = kit.empty(name); card = kit.obj(name + "_Card", bm, m, parent=root)
+    return root
+
+
 def make(kind, name=None, look=None, scale=1.0, **opts):
     """Build a character and return it as an Actor. `look` overrides colours (see castinfo.py); `scale` resizes it."""
     from .acting import Actor
@@ -60,6 +79,8 @@ def make(kind, name=None, look=None, scale=1.0, **opts):
     elif kind == "file":
         root = import_model(opts["path"], name or "Model", opts.get("height"))
         scale = scale * root.scale[0]; parts = dict(kind="file", root=root)
+    elif kind == "picture":
+        parts = dict(kind="file", root=picture_card(opts["path"], name or "Picture", opts.get("height") or 1.6))
     else:
         raise ValueError(f"unknown character kind {kind!r}")
     parts["root"].scale = (scale, scale, scale)

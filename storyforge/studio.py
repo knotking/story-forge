@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import agents, castinfo, cinematic, models, music, share, timing, tts, youtube, storyfiles, skillfiles
+from . import agents, castinfo, charfiles, cinematic, models, music, share, timing, tts, youtube, storyfiles, skillfiles
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -158,7 +158,7 @@ def restore_story(tid):
 
 
 QUEUE = []          # chat requests sent while the studio was busy: [{"id", "story", "prompt", "shown", "agent"}], run in order
-JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "steps": [], "stages": []}
+JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "character": "", "steps": [], "stages": []}
 LOCK = threading.Lock()
 
 
@@ -302,15 +302,14 @@ def lib_id(text):
 
 
 def lib_list():
-    out = {"characters": [], "music": []}
-    for kind in out:
+    out = {"characters": charfiles.everything(), "music": []}          # characters: see charfiles.py (the Characters page makes and changes them)
+    for kind in ("music",):
         d = os.path.join(LIB, kind)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
             if not f.endswith(".json"): continue
             try: e = json.load(open(os.path.join(d, f)))
             except ValueError: continue
             e["id"] = f[:-5]
-            if kind == "characters" and os.path.isfile(os.path.join(d, e["id"] + ".png")): e["picture"] = f"/library/characters/{e['id']}.png"
             if kind == "music" and e.get("file"): e["url"] = f"/library/music/{e['id']}.wav"
             out[kind].append(e)
     return out
@@ -322,12 +321,12 @@ def lib_save(data):
     if kind == "character":
         cid = data.get("cast"); spec = (cfg.get("cast") or {}).get(cid)
         if not spec: raise ValueError("that character is not in this story (save the Characters tab first)")
-        if spec.get("kind") == "file": raise ValueError("a character made from a model file cannot be shared yet")
-        name = spec.get("name") or cid.title(); lid = lib_id(name); dd = os.path.join(LIB, "characters"); os.makedirs(dd, exist_ok=True)
+        if spec.get("kind") in ("file", "picture"): raise ValueError("this character is a model or picture file; add that file on the Characters page instead")
+        name = spec.get("name") or cid.title(); lid = lib_id(name); dd = os.path.join(LIB, "characters")
         entry = {"name": name, "kind": spec["kind"], "scale": spec.get("scale", 1), "look": spec.get("look") or {}, "from": cfg.get("title") or story}
         if cid in (cfg.get("voices") or {}): entry["voice"] = cfg["voices"][cid]
         if cid in (cfg.get("volume") or {}): entry["volume"] = cfg["volume"][cid]
-        json.dump(entry, open(os.path.join(dd, lid + ".json"), "w"), indent=2)
+        charfiles.save(lid, entry)                      # saving the same name again updates it and keeps what the library added (who they are, pictures)
         pic = os.path.join(d, "build", "cast", f"{cid}_front.png")
         if os.path.isfile(pic): shutil.copyfile(pic, os.path.join(dd, lid + ".png"))
         return {"id": lid, "name": name}
@@ -353,12 +352,8 @@ def lib_use(data):
     if not folder or not LIB_ID.match(lid) or not os.path.isfile(os.path.join(LIB, folder, lid + ".json")): raise ValueError("that is not in the library")
     e = json.load(open(os.path.join(LIB, folder, lid + ".json")))
     if kind == "character":
-        cast = cfg.setdefault("cast", {}); voices = cfg.setdefault("voices", {}); cid = lid[:24]; k = 2
-        while cid in cast or (cid in voices and e.get("voice") and voices[cid] != e["voice"]): cid = f"{lid[:22]}{k}"; k += 1
-        cast[cid] = {"kind": e["kind"], "name": e.get("name") or cid.title(), "scale": e.get("scale", 1), "look": e.get("look") or {}}
-        if e.get("voice"): voices[cid] = e["voice"]
-        if e.get("volume") is not None: cfg.setdefault("volume", {})[cid] = e["volume"]
-        out = {"cast": cid, "name": cast[cid]["name"], "voice": bool(e.get("voice"))}
+        r = charfiles.use(lid, d)
+        return {"cast": r["id"], **r}
     else:
         m = dict(e.get("music") or {})
         if e.get("file"):
@@ -372,6 +367,7 @@ def lib_use(data):
 def lib_delete(data):
     folder = {"character": "characters", "music": "music"}.get(data.get("type")); lid = data.get("id") or ""
     if not folder or not LIB_ID.match(lid): raise ValueError("that is not in the library")
+    if folder == "characters": return charfiles.delete(lid)
     for ext in (".json", ".png", ".wav"):
         f = os.path.join(LIB, folder, lid + ext)
         if os.path.isfile(f): os.remove(f)
@@ -502,7 +498,7 @@ def preview_frames(name):
 # The workflow's stages: what each is called, and how many seconds it usually takes until this story has its own timings.
 STAGES = {"cine": ("Cinematic film", 40), "agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
           "stills": ("Preview frames", 12), "draft": ("Draft video", 35), "render": ("Final video", 600),
-          "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12),
+          "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12), "character": ("Character pictures and 3D model", 6),
           "post": ("Uploading", 60), "pack": ("Packing", 20)}
 FRAME_LOGS = {"draft": "draft.log", "render": "render.log", "export": "export.log"}       # stages whose log counts frames as they are written
 
@@ -514,6 +510,7 @@ def later(key, fn):
 
 def stage_key(step):
     if isinstance(step, dict): return step.get("key") or "agent"
+    if len(step) > 4 and step[3:5] == ["character", "picture"]: return "character"
     return step[3] if len(step) > 3 and step[2] == "storyforge" else "work"
 
 
@@ -577,13 +574,13 @@ def job_view():
             out.append({"key": s["key"], "label": s["label"], "state": s["state"], "percent": round(100 * f), "seconds": s.get("seconds")})
         done += f * s["expected"]; left += (1 - f) * s["expected"] if s["state"] in ("run", "todo") else 0
     j["doing"] = (j.get("steps") or [""])[-1] if j["running"] and any(o["key"] == "agent" and o["state"] == "run" for o in out) else ""
-    j["ui"] = os.path.getmtime(os.path.join(os.path.dirname(__file__), "studio.html"))
+    j["ui"] = max(os.path.getmtime(os.path.join(os.path.dirname(__file__), f)) for f in ("studio.html", "characters.html"))
     j["queue"] = [{"id": q["id"], "story": q["story"], "text": q["shown"], "attachments": q.get("attachments") or []} for q in list(QUEUE)]
     j["stages"] = out; j["percent"] = round(100 * done / total) if out else None; j["seconds_left"] = round(left) if j["running"] else 0
     return j
 
 
-def start_job(title, story, steps, on_done=None, step_list=None):
+def start_job(title, story, steps, on_done=None, step_list=None, character=""):
     with LOCK:
         if JOB["running"]:
             return False
@@ -591,7 +588,7 @@ def start_job(title, story, steps, on_done=None, step_list=None):
         stages = [{"key": k, "label": STAGES.get(k, (k.title(), 20))[0], "expected": usual.get(k, STAGES.get(k, ("", 20))[1]), "state": "todo"}
                   for k in map(stage_key, steps)]
         if title in agents.ALL_AGENTS and stages: stages[0]["label"] = "Writing with " + agents.ALL_AGENTS[title].label
-        JOB.update(running=True, title=title, log="", code=None, story=story, steps=step_list if step_list is not None else [], started=time.time(), stages=stages)
+        JOB.update(running=True, title=title, log="", code=None, story=story, character=character, steps=step_list if step_list is not None else [], started=time.time(), stages=stages)
 
     def work():
         code = 0; outputs = []; times = []
@@ -688,6 +685,158 @@ def ask_or_queue(name, prompt, shown, agent_id=None, attachments=None):
     return 0
 
 
+# ---- the character library's own page: make a character by chat, pictures, video or from the web; give it a voice; use it in any story
+
+def data_file(url, limit=80_000_000):
+    """The bytes of a file the page sent as a data: URL."""
+    import base64
+    if "," not in (url or "") or len(url) > limit: raise ValueError("the file was not understood or is too large")
+    return base64.b64decode(url.split(",", 1)[1])
+
+
+def char_view(cid):
+    e = charfiles.get(cid); c = charfiles.chat_load(cid)
+    return {**e, "chat": c["messages"], "usage": usage(c["messages"])}
+
+
+def char_files(cid, items, what="ref"):
+    """Keep the pictures (and frames of a video) sent with a character. Returns the notes of any that could not be kept."""
+    bad = []
+    for it in (items or [])[:12]:
+        try: charfiles.add_file(cid, data_file(it.get("data"), 22_000_000), str(it.get("ext") or ""), str(it.get("label") or "picture"), what)
+        except ValueError as e: bad.append(str(e))
+    return bad
+
+
+def char_build_step(cid):
+    """Blender makes the portrait, the cut-out and the 3D model again; skipped while the character has nothing to build."""
+    def nothing():
+        try: e = charfiles.get(cid)
+        except ValueError: return True
+        return not e["forms"]["body"] and not os.path.isfile(charfiles.folder(cid, "model.glb"))
+    return {"cmd": sf("character", "picture", cid), "key": "character", "skip": nothing}
+
+
+def char_ask(cid, prompt, shown=None, agent_id=None):
+    """Send a request about a library character to a coding agent, then build its pictures again. Returns False if the studio is busy."""
+    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
+    if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
+    e = charfiles.get(cid); c = charfiles.chat_load(cid); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
+    brief = agents.character_brief(cid, ", ".join(castinfo.KINDS)); state = agents.new_state()
+    seen = [r for r in e["refs"] if r not in c.get("seen", [])]              # reference pictures added since the assistant last looked
+    note = ("(New reference pictures to look at with the Read tool before answering: " + ", ".join(f"library/characters/{cid}/refs/{r}" for r in seen) + ")\n") if seen else ""
+    if agent.keeps_conversation: text = f"{brief}\n\nRequest: {note}{prompt}" if first else note + prompt
+    else:
+        recent = "\n".join(f"{'Person' if m['role'] == 'you' else 'Assistant'}: {m['text'][:600]}" for m in c["messages"][-6:] if m["role"] in ("you", "claude"))
+        text = f"{brief}\n\n" + (f"Earlier in this conversation:\n{recent}\n\n" if recent else "") + f"Request: {note}{prompt}"
+
+    def done(outputs, code, times):
+        reply = state["reply"] or state["said"] or (outputs[0].strip()[-600:] if outputs and outputs[0].strip() else "(no reply)")
+        known = agent.problem(outputs[0]) if code and outputs else None
+        if known: reply = known
+        elif code and len(outputs) <= 1: reply += f"\n\n{agent.label} stopped with an error."
+        elif code: reply += "\n\nThe character's pictures could not be made again after this change; see Details."
+        m = {**state["metrics"], "agent_seconds": round(times[0], 1) if times else 0, "preview_seconds": round(sum(times[1:]), 1), "steps": len(state["steps"])}
+        if charfiles.exists(cid): charfiles.chat_add(cid, "claude", reply[-4000:], meta={"agent": agent.id, "metrics": m})
+    steps = [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}, char_build_step(cid)]
+    if not start_job(agent.id, "", steps, done, state["steps"], character=cid): return False
+    sessions[agent.id] = session
+    charfiles.chat_add(cid, "you", shown or prompt, meta={"agent": agent.id}, sessions=sessions, seen=e["refs"])
+    return True
+
+
+def char_post(self, path, data):
+    """Everything the Characters page asks for. Returns the answer, or None if the path is not one of these."""
+    busy = lambda: {"error": "the studio is busy with something else; try again when it is done"}
+    if path == "/api/characters/new":
+        name = re.sub(r"\s+", " ", str(data.get("name") or "")).strip()[:60]; about = str(data.get("about") or "").strip()[:3000]
+        if not name and not about: raise ValueError("give the character a name, or say who they are")
+        cid = charfiles.create(name or " ".join(about.split()[:3]), about=about); bad = char_files(cid, data.get("pictures"))
+        started = False
+        if data.get("design") and (about or charfiles.refs(cid)):
+            ask = (f"Design this new character. What the person said about them: {about or '(nothing; go by the pictures)'}\n"
+                   "Choose the body, colours, shape and extras that fit, write \"about\" (who they are and how they talk) and \"appearance\" (what they look like, in words) "
+                   "and suggest a voice that suits them from the ones installed.")
+            try: started = char_ask(cid, ask, shown="Design this character" + (": " + about[:300] if about else " from the pictures"), agent_id=data.get("agent"))
+            except FileNotFoundError: pass
+        return {"ok": True, "id": cid, "designing": started, "notes": bad}
+    if path == "/api/characters/web-search":
+        return {"ok": True, "results": charfiles.web_search(data.get("q"), data.get("lang") or "en")}
+    if path == "/api/characters/web-pull":
+        r = charfiles.web_pull(data.get("title") or "", data.get("lang") or "en", cid=data.get("into") or None); started = False
+        if data.get("design"):
+            try: started = char_ask(r["id"], "This character was just pulled from the web. Look at the reference picture, then design them: choose the body, colours, shape and extras that come "
+                                    "closest, rewrite \"about\" in your own words as two or three sentences on who they are and how they talk, write \"appearance\", and suggest a voice.",
+                                    shown=f"Design {r['name']} from what was pulled from the web", agent_id=data.get("agent"))
+            except FileNotFoundError: pass
+        return {"ok": True, **r, "designing": started}
+    if path == "/api/eleven/design":
+        if not data.get("sure"): raise ValueError("designing a voice uses your ElevenLabs credits; press the button again to go ahead")
+        return {"ok": True, "previews": [{"id": p["id"], "url": f"/eleven-preview/{p['id']}.mp3", "seconds": p["seconds"]} for p in tts.elevenlabs_design(data.get("description") or "", data.get("text") or "")]}
+    if path == "/api/eleven/keep":
+        return {"ok": True, "voice": tts.elevenlabs_keep(re.sub(r"[^A-Za-z0-9]", "", str(data.get("id") or "")), data.get("name") or "Character", data.get("description") or "")}
+    if path == "/api/eleven/shared":
+        return {"ok": True, "voices": tts.elevenlabs_shared(data.get("q") or "")}
+    if path == "/api/eleven/add-shared":
+        return {"ok": True, "voice": tts.elevenlabs_add_shared(data.get("owner") or "", data.get("id") or "", data.get("name") or "Voice")}
+    if path == "/api/eleven/clone":
+        import tempfile, wave, io
+        if data.get("mine") is not True: raise ValueError("tick the box first: only copy your own voice, or a voice whose owner has agreed")
+        with tempfile.TemporaryDirectory() as tmp:
+            wavs = []
+            for i, w in enumerate((data.get("wavs") or [])[:8]):
+                raw = data_file(w, 45_000_000)
+                with wave.open(io.BytesIO(raw)) as x:
+                    if x.getnframes() < x.getframerate() * 5: raise ValueError("each recording must be at least five seconds long")
+                wavs.append(os.path.join(tmp, f"sample_{i + 1}.wav")); open(wavs[-1], "wb").write(raw)
+            return {"ok": True, "voice": tts.elevenlabs_clone(data.get("name") or "My voice", wavs, data.get("description") or "")}
+    m = re.fullmatch(r"/api/character/([a-z0-9_]{1,48})/(save|delete|file|file-delete|link|build|ask|newchat|use|sample)", path)
+    if not m: return None
+    cid, what = m.groups()
+    if not charfiles.exists(cid): raise ValueError("that is not a character in the library")
+    mine = JOB["running"] and JOB.get("character") == cid
+    if what == "save":
+        e = charfiles.save(cid, data.get("character") or {}); building = bool(data.get("build")) and start_job("character", "", [char_build_step(cid)], lambda *a: None, character=cid)
+        return {"ok": True, "character": e, "building": building}
+    if what == "delete":
+        if mine: return {"error": "this character is being worked on; delete it when that is done"}
+        charfiles.delete(cid); return {"ok": True}
+    if what == "file":
+        f = charfiles.add_file(cid, data_file(data.get("data")), str(data.get("ext") or ""), str(data.get("label") or "picture"), data.get("what") if data.get("what") in ("ref", "art", "model") else "ref")
+        building = f == "model.glb" and start_job("character", "", [char_build_step(cid)], lambda *a: None, character=cid)
+        return {"ok": True, "file": f, "building": bool(building), "character": charfiles.get(cid)}
+    if what == "file-delete":
+        charfiles.remove_file(cid, data.get("file") or ""); return {"ok": True, "character": charfiles.get(cid)}
+    if what == "link":
+        r = charfiles.pull_url(cid, str(data.get("url") or ""), "from_a_link")
+        building = r["what"] == "model" and start_job("character", "", [char_build_step(cid)], lambda *a: None, character=cid)
+        return {"ok": True, **r, "building": bool(building), "character": charfiles.get(cid)}
+    if what == "build":
+        return {"ok": True} if start_job("character", "", [char_build_step(cid)], lambda *a: None, character=cid) else busy()
+    if what == "ask":
+        prompt = str(data.get("prompt") or "").strip()
+        if not prompt: return {"error": "empty request"}
+        bad = char_files(cid, data.get("pictures"))
+        return {"ok": True, "notes": bad} if char_ask(cid, prompt, agent_id=data.get("agent")) else busy()
+    if what == "newchat":
+        if mine: return {"error": "this character is being worked on; clear its chat when that is done"}
+        p = charfiles.folder(cid, "chat.json")
+        if os.path.isfile(p): os.remove(p)
+        return {"ok": True}
+    if what == "use":
+        story = data.get("story") or ""; r = charfiles.use(cid, sdir(story)); queued = None
+        if data.get("ask"):                              # also ask that story's own chat to bring them in
+            queued = ask_or_queue(story, r["say"], f"Bring {r['name']} from the character library into the story", data.get("agent"))
+        return {"ok": True, **r, "asked": queued is not None, "queued": bool(queued)}
+    if what == "sample":
+        voice = data.get("voice")
+        if not isinstance(voice, dict) or not voice.get("voice"): raise ValueError("choose a voice first")
+        out = charfiles.folder(cid); os.makedirs(out, exist_ok=True)
+        with LOCK:
+            tts.say(str(data.get("text") or "").strip()[:300] or f"Hello! I am {charfiles.get(cid)['name']}. This is how I sound.", os.path.join(out, "voice_sample.wav"), voice)
+        return {"ok": True, "url": f"/character-file/{cid}/voice_sample.wav?t={time.time()}"}
+
+
 def usage(messages):
     """Totals per agent from the metrics saved with each reply."""
     out = {}
@@ -748,6 +897,21 @@ class Handler(BaseHTTPRequestHandler):
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/skills":
                 return self.send({"skills": skillfiles.skills(), "kinds": skillfiles.kinds()})
+            if path in ("/characters", "/character-view"):
+                return self.file(os.path.join(os.path.dirname(__file__), {"/characters": "characters.html", "/character-view": "character_view.html"}[path]))
+            if path == "/api/characters":
+                return self.send({"characters": charfiles.everything(), "kinds": castinfo.KINDS, "avatars": avatars(), "stories": [{"name": c["name"], "title": c["title"], "kind": "cinematic" if c["cinematic"] else "page" if c["page"] else "film"} for c in story_cards()],
+                                  "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(),
+                                  "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}})
+            m = re.fullmatch(r"/api/character/([a-z0-9_]{1,48})", path)
+            if m:
+                return self.send(char_view(m.group(1)))
+            m = re.fullmatch(r"/character-file/([a-z0-9_]{1,48})/(.+)", path)
+            if m and (charfiles.FILES.match(m.group(2)) or m.group(2) == "voice_sample.wav"):
+                return self.file(charfiles.folder(m.group(1), *m.group(2).split("/")))
+            m = re.fullmatch(r"/eleven-preview/([A-Za-z0-9]{1,64})\.mp3", path)
+            if m:
+                return self.file(os.path.join(tts.ELEVEN_CACHE, "design", m.group(1) + ".mp3"))
             if path == "/api/library":
                 return self.send(lib_list())
             if path == "/api/models":
@@ -792,6 +956,9 @@ class Handler(BaseHTTPRequestHandler):
             path = self.path.split("?")[0]; data = self.body()
             if path == "/api/skill":
                 return self.send({"ok": True, "name": skillfiles.save_skill(data)})
+            if path.startswith(("/api/character", "/api/eleven/")):
+                r = char_post(self, path, data)
+                return self.send(r, 409 if r and "busy" in str(r.get("error", "")) else 400 if r and r.get("error") else 200) if r is not None else self.send({"error": "not found"}, 404)
             if path == "/api/skill-import":       # a packaged skill (.zip) brought in from this computer
                 import base64
                 url = data.get("data") or ""
@@ -943,6 +1110,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send({"error": "unknown story"}, 404)
         except (FileNotFoundError, ValueError) as e:
             self.send({"error": str(e)}, 400)
+        except RuntimeError as e:                      # a voice engine or a cloud service said no, in words meant for the person
+            self.send({"error": str(e)}, 502)
         except SyntaxError as e:
             self.send({"error": f"scene.py line {e.lineno}: {e.msg}"}, 400)
         except Exception as e:

@@ -170,6 +170,47 @@ def build_avatar(avatar_id):
     print("[storyforge] avatar", avatar_id, "built:", out)
 
 
+def build_character(char_id):
+    """A library character on a plain stage: its portrait (library/characters/<id>.png), the same view cut out on a clear
+    background (<id>/sprite.png, its 2D form) and a 3D model the studio and story books can show (<id>/view.glb)."""
+    _reload()
+    import math
+    from mathutils import Vector
+    from storyforge import charfiles
+    from storyforge.bl import kit, cast
+    from storyforge.bl.sets import stage
+    e = charfiles.get(char_id); f = e["forms"]; out = charfiles.folder(char_id); os.makedirs(out, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.data.scenes[0]
+    try: scene.render.engine = "BLENDER_EEVEE"
+    except TypeError: pass
+    kit.use(scene); set_ = stage.build(scene, floor=(0.62, 0.66, 0.74)); before = set(scene.collection.all_objects)
+    if f["body"]: a = cast.make(e["kind"], e["name"], look=e.get("look"), scale=e.get("scale", 1))
+    elif os.path.isfile(os.path.join(out, "model.glb")): a = cast.make("file", e["name"], scale=e.get("scale", 1), path=os.path.join(out, "model.glb"), height=1.7)
+    else: raise SystemExit(f"[storyforge] {e['name']} has no body or model to build; a picture needs no building")
+    bpy.context.view_layer.update()
+    new = [o for o in scene.collection.all_objects if o not in before]
+    pts = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]
+    lo = Vector((min(v.x for v in pts), min(v.y for v in pts), min(v.z for v in pts))); hi = Vector((max(v.x for v in pts), max(v.y for v in pts), max(v.z for v in pts)))
+    mid = (lo + hi) / 2; size = max(hi.z - lo.z, (hi.x - lo.x) * 1.25); dist = size * 1.95 + 0.3
+    cam = kit.link(bpy.data.objects.new("Portrait_Cam", bpy.data.cameras.new("Portrait_Cam"))); cam.data.lens = 50; scene.camera = cam
+    scene.render.resolution_x = 480; scene.render.resolution_y = 600; scene.render.resolution_percentage = 100
+
+    def shoot(path, angle):
+        r = math.radians(angle); cam.location = mid + Vector((math.sin(r) * dist, -math.cos(r) * dist, size * 0.18))
+        cam.rotation_euler = (mid - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        kit.still_output(scene, path); bpy.ops.render.render(write_still=True, scene=scene.name)
+    shoot(os.path.join(charfiles.LIB, char_id + ".png"), 28)
+    set_["ground"].hide_render = True; scene.render.film_transparent = True
+    try: scene.render.image_settings.color_mode = 'RGBA'
+    except TypeError: pass
+    scene.render.resolution_x = 640; scene.render.resolution_y = 800
+    shoot(os.path.join(out, "sprite.png"), 0)
+    if f["body"] or not os.path.isfile(os.path.join(out, "view.glb")) or os.path.getmtime(os.path.join(out, "view.glb")) < os.path.getmtime(os.path.join(out, "model.glb")):
+        for o in scene.collection.all_objects: o.select_set(o in new)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(out, "view.glb"), use_selection=True, export_apply=True, export_yup=True)
+    print("[storyforge] character", char_id, "built:", out)
+
+
 def _describe_move(cam, scene, f0, f1):
     """Say in film terms what the camera does between two frames."""
     import math
@@ -274,6 +315,8 @@ if __name__ == "__main__":
         render_cast(argv[1])
     elif argv and argv[0] == "avatar":
         build_avatar(argv[1])
+    elif argv and argv[0] == "character":
+        build_character(argv[1])
     elif argv and argv[0] == "previs":
         render_previs(argv[1])
     elif argv and argv[0] == "draft":

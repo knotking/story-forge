@@ -19,6 +19,9 @@
     python3 -m storyforge make <story>           voices + build + render
     python3 -m storyforge export <story> reel    the film shaped for a platform (youtube, shorts, reel, instagram) + caption
     python3 -m storyforge avatar <id>            build a photo/video/camera character in the background and render pictures of it
+    python3 -m storyforge character list         the character library: characters made once and reused in any kind of story (also:
+                                                 show <id>, new "<name>" [--about ".."], picture <id>, use <id> <story>, web "<who>",
+                                                 web "<page title>" --pull [--into <id>], pull <id> <link to a picture or .glb>, delete <id>)
     python3 -m storyforge pack <story>           bundle a story into one file to send to someone (unpack <file> adds it)
     python3 -m storyforge post <story> youtube   upload to YouTube, private by default (after youtube-login; untested)
     python3 -m storyforge launcher               add story-forge to the desktop's application menu
@@ -268,6 +271,49 @@ def cmd_avatar(a):
     print("avatar pictures:", d)
 
 
+def cmd_character(a):
+    """The character library (see charfiles.py): list, show, make, build pictures and a 3D model, use in a story, pull from the web."""
+    from . import charfiles as cf
+    need = lambda what: a.target or sys.exit(f"say {what}: see `storyforge --help`")
+    try:
+        if a.what == "list":
+            for e in cf.everything():
+                f = e["forms"]; has = ", ".join(x for x in (f["body"] and f"body ({f['body']})", f["mesh"] and "3D model", f["picture"] and "2D picture", e.get("voice") and "voice") if x)
+                print(f"  {e['id']:<24} {e['name']:<24} {has or 'only a description so far'}")
+            return
+        if a.what == "show":
+            e = cf.get(need("which character")); d = os.path.relpath(cf.folder(e["id"]), REPO)
+            print(json.dumps({k: e[k] for k in (*cf.FIELDS, "forms") if k in e}, indent=2))
+            print(f"record: library/characters/{e['id']}.json   portrait: library/characters/{e['id']}.png   folder: {d}/")
+            if e["refs"]: print("reference pictures (open them with the Read tool): " + ", ".join(f"{d}/refs/{r}" for r in e["refs"]))
+            return
+        if a.what == "new":
+            cid = cf.create(need("a name"), about=a.about or "")
+            return print(f"created the character '{cid}': edit library/characters/{cid}.json, then run: storyforge character picture {cid}")
+        if a.what == "delete":
+            cf.delete(need("which character")); return print("deleted", a.target)
+        if a.what == "web":
+            if a.pull:
+                r = cf.web_pull(need("the page title"), a.lang, cid=a.into); print(f"pulled '{r['source']['title']}' into the character '{r['id']}'. {r['note']}")
+                return print(f"See it with: storyforge character show {r['id']}   (the words are CC BY-SA from Wikipedia; the picture is a reference, with its licence under \"source\")")
+            for r in cf.web_search(need("who or what to look for"), a.lang): print(f"  {r['title']}" + (f" - {r['description']}" if r["description"] else "") + (" [has a picture]" if r["thumb"] else ""))
+            return print('Pull one with: storyforge character web "<title>" --pull')
+        if a.what == "pull":
+            r = cf.pull_url(need("which character"), a.more or sys.exit("give the link too: character pull <id> <link>"))
+            return print(f"kept as {r['file']} in library/characters/{a.target}/ ({'its 3D model' if r['what'] == 'model' else 'a reference picture'})")
+        if a.what == "use":
+            r = cf.use(need("which character"), story_dir(a.more or sys.exit("say which story too: character use <id> <story>")))
+            return print(f"{r['name']} is in the story as \"{r['id']}\"" + (f" (files: {', '.join(r['files'])})" if r["files"] else "") + f".\n{r['say']}")
+        if a.what == "picture":
+            e = cf.get(need("which character"))
+            if not e["forms"]["body"] and not os.path.isfile(cf.folder(e["id"], "model.glb")):
+                return print(f"{e['name']} has no body or 3D model, so there is nothing to build" + ("; its picture is its 2D form." if e["forms"]["picture"] else ". Give it a \"kind\" first."))
+            run_blender(["--python", RUN, "--", "character", e["id"]], cf.folder(e["id"], "build.log"))
+            print(f"portrait: library/characters/{e['id']}.png (look at it with the Read tool)\ncut-out picture and 3D model: {os.path.relpath(cf.folder(e['id']), REPO)}/sprite.png and view.glb")
+    except ValueError as e:
+        sys.exit(f"not done: {e}")
+
+
 def cmd_previs(a):
     """Gray-box previs and a shot sheet: motion references to hand to an AI video model."""
     d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
@@ -363,6 +409,9 @@ def main():
     sub.add_parser("launcher").set_defaults(fn=cmd_launcher)
     sub.add_parser("youtube-login").set_defaults(fn=cmd_youtube_login)
     p = sub.add_parser("avatar"); p.add_argument("id"); p.set_defaults(fn=cmd_avatar)
+    p = sub.add_parser("character"); p.add_argument("what", choices=["list", "show", "new", "picture", "use", "web", "pull", "delete"]); p.add_argument("target", nargs="?"); p.add_argument("more", nargs="?")
+    p.add_argument("--about", help="for new: who the character is"); p.add_argument("--pull", action="store_true", help="for web: make a character from the page with this title")
+    p.add_argument("--into", help="for web --pull: add the page to this character instead of making a new one"); p.add_argument("--lang", default="en", help="for web: which Wikipedia"); p.set_defaults(fn=cmd_character)
     p = sub.add_parser("pack"); p.add_argument("story"); p.add_argument("--video", action="store_true", help="include the finished video"); p.set_defaults(fn=cmd_pack)
     p = sub.add_parser("unpack"); p.add_argument("file"); p.set_defaults(fn=cmd_unpack)
     p = sub.add_parser("post"); p.add_argument("story"); p.add_argument("platform"); p.add_argument("--public", action="store_true"); p.set_defaults(fn=cmd_post)

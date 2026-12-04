@@ -3,7 +3,7 @@
 Everything here runs inside Blender. Call `use(scene)` first; objects are then created in that scene.
 Times are in seconds; `F(sec)` converts to a frame number.
 """
-import bpy, bmesh, math, random
+import bpy, bmesh, math, os, random
 from mathutils import Vector, Matrix, Euler
 
 
@@ -232,8 +232,12 @@ class Story:
         spec = self.cfg.get("cast", {}).get(cast_id)
         if spec is None:
             raise KeyError(f"no character {cast_id!r} under \"cast\" in story.json")
+        path = spec.get("path")
+        if path and not os.path.isabs(path):               # a model or picture file: kept in the story's folder, or in the shared library (a path from the repo's top)
+            repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            path = next((p for p in (os.path.join(self.dir, path), os.path.join(repo, path)) if os.path.exists(p)), path)
         a = cast.make(spec["kind"], spec.get("name") or cast_id.title(), look=spec.get("look"), scale=spec.get("scale", 1.0),
-                      **({"path": spec["path"], "height": spec.get("height")} if spec["kind"] == "file" else {}))
+                      **({"path": path, "height": spec.get("height")} if spec["kind"] in ("file", "picture") else {}))
         a.story = self; self.actors.append(a); a.root["sf_cast"] = cast_id
         dx, dy = (self.cfg.get("placements", {}).get(cast_id) or (0, 0))[:2]      # moved by hand in the studio: shifts the whole path
         if dx or dy:
