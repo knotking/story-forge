@@ -17,7 +17,9 @@ weight, not a web graphics demo. It lives in `stories/<name>/`:
 There is no `scene.py` and no Blender. `python3 -m storyforge new <name> --cinematic` starts a story from
 `storyforge/template_cinematic/`, a working 13-second example ("The Straw Hat": a straw hat on a fence post is
 carried off by the wind). When the studio made the story, the template is already there. A finished example to learn
-from: `stories/einstein_inventions`.
+from: `stories/einstein_inventions`. Two more finished films show other things: `stories/how_ww2_was_won` (outdoor shots, sea,
+rain and snow, hats and uniforms on the same figure) and `stories/bhagavad_gita` (a large named cast, lesson cards, narration and
+captions in Hindi).
 
 ## 1. Clarify before building
 

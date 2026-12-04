@@ -116,7 +116,8 @@ A skill can add a kind of its own: a comic strip, a slide show, a quiz, a poster
 - **Change it without code:** under the film, open **Voice-over, look and sound**: the narrator's voice, pace and pitch (Listen plays a sample), what each line says, whether the words show on screen, the look of the whole film (Painted, Vivid, Faded, Sepia, Ink, Dusk) and the volume of voice, music and effects. Save and rebuild makes the sound and the page again; Undo brings the old one back. Anything else (new shots, different music) is a request for the chat.
 - **The video file:** press ● Render video under the film (about a minute), then ⬇ Download video. A note says when the film has changed since the file was made.
 - **What it needs:** uv and Chrome or Chromium. No Blender. The first run of `audio`, `stills` or `render` lets uv fetch numpy, scipy, a browser driver and ffmpeg into its cache (about 100 MB).
-- `stories/einstein_inventions` is a finished example.
+- **Finished examples:** `stories/einstein_inventions` (the model for the kind), `stories/how_ww2_was_won` (ten shots of history, with sea, weather and soldiers) and `stories/bhagavad_gita` (thirteen scenes, twelve named characters, narrated and titled in Hindi). Open any of them from Stories and press play.
+- **Another language:** ask for it in the chat ("make the narrator speak Hindi in a soft, slow voice"). The narration, subtitles and on-screen words are translated, the scenes are re-timed to the new lines, and the voice has to be one Piper offers for that language: `uv run storyforge doctor` lists the ones installed. A new voice is a download of about 60 MB into your home folder, so the assistant says so first. Check a translation with someone who speaks the language.
 
 **Story books**
 

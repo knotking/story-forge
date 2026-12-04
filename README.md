@@ -12,6 +12,25 @@ idea ─▶ story.json (words, voices, music, effects) ─▶ voices + music ─
 
 **Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md)
 
+## Sample output
+
+Three finished cinematic stories (hand-drawn 2D animation, drawn in code, no Blender) come with the repository. Each was made from a
+one-line request, and each plays in the studio with narration, music and sound effects.
+
+| | Story | The request | What it shows |
+|---|---|---|---|
+| <img src="stories/how_ww2_was_won/page/poster.jpg" width="260"> | **How the Second World War Was Won**<br>`stories/how_ww2_was_won` · 1 min 55 s · English | "create another movie using this skill: How the world war 2 was won" | Ten shots from the radar masts of 1940 to the dawn after: the codebreakers, the Atlantic convoys, Stalingrad, the factories, Midway, Normandy, the meeting on the Elbe and the surrender in Tokyo Bay |
+| <img src="stories/bhagavad_gita/page/poster.jpg" width="260"> | **भगवद् गीता (The Bhagavad Gita)**<br>`stories/bhagavad_gita` · 3 min 23 s · Hindi | "create cinematic on bhagawat gita, give all the characters and combine the stories into one story. make it easy to understand", then "change the voice to a soft meditative voice and speak in hindi" | Thirteen scenes with twelve named characters: the two sides at Kurukshetra, Arjuna's doubt, four teachings each with its own picture, the universal form, and Arjuna standing again |
+| <img src="stories/einstein_inventions/page/poster.jpg" width="260"> | **Einstein's Inventions**<br>`stories/einstein_inventions` · 1 min 43 s · English | "create story on einstein inventions - all of them" | The patents and gadgets, one shot each, then the ideas on a blackboard and the night sky |
+
+To watch one, start the studio (`uv run storyforge studio`), open the story from Stories and press play. The page itself is
+`stories/<name>/page/index.html`, one file with the sound inside, and opens in any browser. For the MP4, press ● Render video under the
+film and then ⬇ Download video, or run `uv run storyforge cine <name> render` (about a minute; the file lands in `stories/<name>/build/`).
+
+Worth knowing before showing them to anyone: the facts in the two history films and the retelling and Hindi translation of the Gita were
+written by the assistant and have not been checked by a historian, a scholar or a Hindi speaker. The Gita film needs the Hindi Piper voice
+`hi_IN-priyamvada-medium` only if you rebuild its sound; playing it needs nothing.
+
 ## Quick start
 
 With [uv](https://docs.astral.sh/uv/) installed, from a fresh clone:
@@ -174,6 +193,9 @@ storyforge/
   template/                        what `new` copies
 stories/pip_and_the_cookie_shop/   example: a robot, a baker and a cookie (45 s)
 stories/luna_and_the_lost_kitten/  example with acting: a girl and a kitten in the park (31 s)
+stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)
+stories/how_ww2_was_won/           cinematic example: ten shots, weather, sea and crowds (1 min 55 s)
+stories/bhagavad_gita/             cinematic example in Hindi: twelve characters, on-screen names and titles (3 min 23 s)
 ```
 
 ## Status

@@ -91,7 +91,9 @@ The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model fo
 ## Cinematic stories
 
 A third kind of story, beside films and story books: a short hand-drawn 2D animation drawn in code on a canvas, with no Blender.
-Follow `.claude/skills/cinematic-story/SKILL.md`. `stories/einstein_inventions` is the model.
+Follow `.claude/skills/cinematic-story/SKILL.md`. `stories/einstein_inventions` is the model; `stories/how_ww2_was_won` (sea, weather, uniforms and
+hats in `06_people.js`, props in `08_war.js`) and `stories/bhagavad_gita` (Hindi narration and captions, a chariot and horses in `08_gita.js`, a sound
+script that reads line lengths from the voice manifest) are further examples to copy from.
 
 - `python3 -m storyforge new <name> --cinematic` copies `storyforge/template_cinematic/` into `stories/<name>/cinematic/`.
 - Edit `cinematic/src/beats.json` (title, length, cues, narration), the drawing code in `cinematic/src/*.js` and `cinematic/audio/audio.py`.
