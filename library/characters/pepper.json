@@ -1,0 +1,19 @@
+{
+  "name": "Pepper",
+  "about": "Pepper is a scruffy grey dog who believes every walk is the best walk there has ever been. She is loyal, easily distracted by smells, and brave in a way that surprises her. When she talks she talks in a rush, about three things at once.",
+  "appearance": "A small scruffy dog with dark grey fur, a cream chest and paws, and bright dark eyes.",
+  "kind": "dog",
+  "look": {
+    "fur": "#3b3b40",
+    "belly": "#e9e4da",
+    "eyes": "#2a1c12"
+  },
+  "scale": 0.9,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 0.92,
+    "pitch": 1.32
+  },
+  "from": "story-forge samples"
+}

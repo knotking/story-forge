@@ -1,0 +1,20 @@
+{
+  "name": "Bolt",
+  "about": "Bolt is a small helper robot who takes every instruction exactly as it is said, which causes most of the trouble and all of the fun. Bolt speaks in short, cheerful sentences, announces what it is about to do ('Now rolling to the door'), and is very proud of being helpful. Bolt wants to understand jokes.",
+  "appearance": "A small rounded robot on wheels with a cream-white body, orange trim, glowing pale blue eyes and a yellow antenna that wobbles when it is excited.",
+  "kind": "robot",
+  "look": {
+    "body": "#f4f1e8",
+    "accent": "#ff8a3d",
+    "eyes": "#9af7ff",
+    "antenna": "#ffd84d"
+  },
+  "scale": 1.0,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-lessac-medium",
+    "stretch": 0.94,
+    "pitch": 1.18
+  },
+  "from": "story-forge samples"
+}

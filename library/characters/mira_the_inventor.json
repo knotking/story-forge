@@ -1,0 +1,29 @@
+{
+  "name": "Mira the Inventor",
+  "about": "Mira is nine and builds machines out of whatever is in the recycling bin. She talks fast when she has an idea, says 'Wait, wait, wait' before her best ones, and is never upset when something breaks because that means she gets to fix it. She wants to build something that makes her whole street smile.",
+  "appearance": "A slim girl with brown skin, a dark ponytail and round glasses. She wears a teal top, dark blue trousers, yellow trainers and a yellow backpack full of tools.",
+  "kind": "girl",
+  "look": {
+    "skin": "#b97a56",
+    "hair": "#2a1a12",
+    "top": "#2fa39a",
+    "bottom": "#3b4a6b",
+    "shoes": "#f2c14e",
+    "accent": "#f2c14e",
+    "hair_style": "ponytail",
+    "outfit": "trousers",
+    "build": "slim",
+    "extras": [
+      "glasses",
+      "backpack"
+    ]
+  },
+  "scale": 1.0,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-amy-medium",
+    "stretch": 0.96,
+    "pitch": 1.24
+  },
+  "from": "story-forge samples"
+}

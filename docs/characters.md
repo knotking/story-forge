@@ -6,6 +6,26 @@ your computer.
 
 Open it from the **Characters** tab on the studio's home screen, or at http://127.0.0.1:8765/characters.
 
+## Sample characters
+
+Six characters come with story-forge, each with a look, a description and a voice, ready to put into any story:
+
+![The six sample characters](img/characters.png)
+
+| Character | Body | Voice | Shows |
+|---|---|---|---|
+| Captain Marigold | Grandpa, broad, with beard, cap and scarf | Alan, slow and deep | Extras and build on a person |
+| Mira the Inventor | Girl, slim, with ponytail, glasses and backpack | Amy, pitched up | A child's voice from pitch |
+| Nana Rose | Grandma in a dress, with glasses and scarf | Jenny, a little slower | An older, calm voice |
+| Bolt | Little robot | Lessac, pitched up | A non-human body |
+| Pepper | Dog | Ryan, high and quick | An animal |
+| Rusty the Red Panda | Cat body, recoloured | Amy, pitched up | Pulled from Wikipedia, with the picture's credit and licence under "source" |
+
+Their records and portraits are in `library/characters/`. The 3D model and the cut-out picture are built on your
+computer, not stored in git: open a sample and press **Save & update pictures** once (or run
+`python3 -m storyforge character picture <id>`) to walk around it in 3D. Until then the 3D view shows the portrait
+as a flat card. Change or delete the samples freely; they are ordinary characters.
+
 ## What a character is
 
 | Part | What it is for |

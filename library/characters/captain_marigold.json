@@ -1,0 +1,30 @@
+{
+  "name": "Captain Marigold",
+  "about": "Captain Marigold sailed a small blue fishing boat for fifty years and now tells stories on the harbour wall. He is gruff for the first sentence and kind for all the rest, speaks slowly, hums old sea songs between thoughts, and calls everyone 'shipmate'. What he wants most is somebody to pass his stories on to.",
+  "appearance": "A broad, weathered old man with a full white beard and short white hair under a red sailor's cap. He wears a dark navy jumper, charcoal trousers, brown boots and a red scarf knotted at the neck.",
+  "kind": "grandpa",
+  "look": {
+    "skin": "#d9a47c",
+    "hair": "#e4e4e4",
+    "top": "#1f3a5f",
+    "bottom": "#2b2f3a",
+    "shoes": "#3a2a20",
+    "accent": "#d93a2b",
+    "hair_style": "short",
+    "outfit": "trousers",
+    "build": "broad",
+    "extras": [
+      "beard",
+      "cap",
+      "scarf"
+    ]
+  },
+  "scale": 1.05,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_GB-alan-medium",
+    "stretch": 1.12,
+    "pitch": 0.86
+  },
+  "from": "story-forge samples"
+}
