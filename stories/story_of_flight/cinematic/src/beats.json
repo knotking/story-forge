@@ -1,0 +1,126 @@
+{
+  "title": "The Story of Flight",
+  "duration": 156.8,
+  "fps": 24,
+  "cues": {
+    "dream": 0.0,
+    "dream-say1": 1.8,
+    "dream-say2": 7.96,
+    "leonardo": 12.1,
+    "leonardo-say1": 13.1,
+    "balloon": 22.5,
+    "balloon-say1": 23.5,
+    "glider": 36.8,
+    "glider-say1": 37.8,
+    "glider-say2": 44.31,
+    "wright": 52.2,
+    "wright-say1": 53.2,
+    "wright-say2": 61.2,
+    "ocean": 71.2,
+    "ocean-say1": 72.2,
+    "ocean-say2": 77.42,
+    "airliner": 87.0,
+    "airliner-say1": 88.0,
+    "jet": 97.0,
+    "jet-say1": 98.0,
+    "jet-say2": 102.38,
+    "jumbo": 109.0,
+    "jumbo-say1": 110.0,
+    "drone": 119.6,
+    "drone-say1": 120.6,
+    "mars": 130.6,
+    "mars-say1": 131.6,
+    "end": 140.3,
+    "end-say1": 141.3,
+    "end-say2": 147.24
+  },
+  "narration": [
+    {
+      "at": "dream-say1",
+      "text": "For thousands of years, people watched the birds, and wished they could fly."
+    },
+    {
+      "at": "dream-say2",
+      "text": "They flew kites, and they dreamed."
+    },
+    {
+      "at": "leonardo-say1",
+      "text": "Five hundred years ago, Leonardo da Vinci drew flying machines with flapping wings. They were never built."
+    },
+    {
+      "at": "balloon-say1",
+      "text": "In 1783, in France, the Montgolfier brothers filled a great paper balloon with hot air, and people rose into the sky for the first time."
+    },
+    {
+      "at": "glider-say1",
+      "text": "But a balloon only drifts. In England, George Cayley worked out the shape of a wing."
+    },
+    {
+      "at": "glider-say2",
+      "text": "In Germany, Otto Lilienthal jumped from hills in his gliders, two thousand times."
+    },
+    {
+      "at": "wright-say1",
+      "text": "Then two bicycle makers from Ohio, Wilbur and Orville Wright, added an engine, and a way to steer."
+    },
+    {
+      "at": "wright-say2",
+      "text": "On the seventeenth of December, 1903, their Flyer left the ground for twelve seconds. It was enough."
+    },
+    {
+      "at": "ocean-say1",
+      "text": "Six years later, Louis Blériot flew across the English Channel."
+    },
+    {
+      "at": "ocean-say2",
+      "text": "And in 1927, Charles Lindbergh flew alone across the Atlantic: thirty-three hours without sleep."
+    },
+    {
+      "at": "airliner-say1",
+      "text": "By the nineteen thirties, anyone with a ticket could fly. Aeroplanes had become buses of the sky."
+    },
+    {
+      "at": "jet-say1",
+      "text": "Then came the jet engine, with no propeller at all."
+    },
+    {
+      "at": "jet-say2",
+      "text": "In 1947, Chuck Yeager flew faster than sound."
+    },
+    {
+      "at": "jumbo-say1",
+      "text": "In 1970, the jumbo jet carried four hundred people at once, and the world grew smaller."
+    },
+    {
+      "at": "drone-say1",
+      "text": "Today, some aircraft carry no pilot at all. Drones film, map fields, and bring medicine to faraway villages."
+    },
+    {
+      "at": "mars-say1",
+      "text": "In 2021, a little helicopter called Ingenuity even flew on Mars."
+    },
+    {
+      "at": "end-say1",
+      "text": "From a kite to another planet, in little more than a century of powered flight."
+    },
+    {
+      "at": "end-say2",
+      "text": "And it all began with someone watching the birds."
+    }
+  ],
+  "fadeOut": 2.5,
+  "poster": 68.2,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_GB-jenny_dioco-medium",
+    "stretch": 1.0,
+    "pitch": 1.0
+  },
+  "subtitles": true,
+  "style": "painted",
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  }
+}

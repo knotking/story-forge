@@ -1,0 +1,93 @@
+{
+  "title": "How the Avengers Were Made",
+  "duration": 160.6,
+  "fps": 24,
+  "cues": {
+    "newsstand": 0.0,
+    "newsstand-say1": 1.8,
+    "office": 12.2,
+    "office-say1": 13.2,
+    "heroes": 25.2,
+    "heroes-say1": 26.2,
+    "deadline": 38.6,
+    "deadline-say1": 39.6,
+    "deadline-say2": 49.06,
+    "issue1": 55.9,
+    "issue1-say1": 56.9,
+    "issue1-say2": 61.54,
+    "ice": 71.1,
+    "ice-say1": 72.1,
+    "changing": 86.4,
+    "changing-say1": 87.4,
+    "hard": 98.7,
+    "hard-say1": 99.7,
+    "cinema": 113.5,
+    "cinema-say1": 114.5,
+    "premiere": 126.0,
+    "premiere-say1": 127.0,
+    "endgame": 136.2,
+    "endgame-say1": 137.2,
+    "end": 147.4,
+    "end-say1": 148.4
+  },
+  "narration": [
+    {
+      "at": "newsstand-say1",
+      "text": "In 1961, a comic book cost twelve cents, and Marvel was a small publisher in New York."
+    },
+    {
+      "at": "office-say1",
+      "text": "There, a writer called Stan Lee and an artist called Jack Kirby began making a new kind of hero: heroes with tempers, doubts, and everyday problems."
+    },
+    {
+      "at": "heroes-say1",
+      "text": "In two years they filled the newsstands: a man in an iron suit, a god of thunder, a green giant, a man the size of an ant, and a woman with wings."
+    },
+    {
+      "at": "deadline-say1",
+      "text": "Then, in 1963, as the story is told, another comic was running late, and the printer was waiting."
+    },
+    {
+      "at": "deadline-say2",
+      "text": "So Stan and Jack took the heroes they already had, and put them in one team."
+    },
+    {
+      "at": "issue1-say1",
+      "text": "The Avengers, number one, went on sale that summer."
+    },
+    {
+      "at": "issue1-say2",
+      "text": "In it, the heroes meet almost by accident, and decide to stay together. The Wasp gives the team its name."
+    },
+    {
+      "at": "ice-say1",
+      "text": "Three issues later, they found a hero from the nineteen forties, frozen in the ice: Captain America, first drawn by Joe Simon and Jack Kirby in 1941."
+    },
+    {
+      "at": "changing-say1",
+      "text": "Soon the first members left, and new ones joined. That became the idea: the team always changes, and anyone might become an Avenger."
+    },
+    {
+      "at": "hard-say1",
+      "text": "But the comics business rose and fell. In 1996, Marvel went bankrupt. Through those years, it sold the film rights to some of its best-known heroes."
+    },
+    {
+      "at": "cinema-say1",
+      "text": "Then Marvel decided to make its own films. In 2008 came Iron Man, and after the credits, a hint that a team was coming."
+    },
+    {
+      "at": "premiere-say1",
+      "text": "In 2012, The Avengers reached cinemas, and earned one and a half billion dollars."
+    },
+    {
+      "at": "endgame-say1",
+      "text": "And in 2019, Avengers: Endgame became, for a while, the most successful film ever made."
+    },
+    {
+      "at": "end-say1",
+      "text": "It all began with two men, a deadline, and a drawing board."
+    }
+  ],
+  "fadeOut": 2.5,
+  "poster": 63.5
+}
