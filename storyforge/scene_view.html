@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene in 3D</title>
+<style>
+  html, body { margin:0; height:100%; background:#10131a; color:#dfe3ee; font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  #bar { position:fixed; left:8px; bottom:8px; display:flex; gap:6px; flex-wrap:wrap; }
+  button { background:#2a2f3acc; color:#e8eaf0; border:1px solid #4a5163; border-radius:8px; padding:5px 11px; font:inherit; font-size:12px; cursor:pointer; }
+  button:hover { border-color:#939aab; } button[aria-pressed=true] { background:#e8eaf0; color:#14161b; } button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  #note { position:fixed; inset:0; display:grid; place-items:center; text-align:center; padding:24px; color:#cdd3e0; pointer-events:none; text-shadow:0 1px 3px #000; }
+  #tip { position:fixed; right:10px; top:8px; font-size:12px; color:#e8eaf0; background:#14161b99; border-radius:6px; padding:2px 8px; }
+</style>
+<!-- The 3D library comes from the internet (as the story books' does), so this view needs a connection the first time. -->
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="note">Loading…</div>
+<div id="tip">Drag to walk around · scroll to come closer</div>
+<div id="bar"><button id="bSpin" aria-pressed="false" title="Turn slowly around the scene">Turn</button><button id="bRoom" aria-pressed="false" title="Stand in the scene with the characters, at eye height">Stand inside</button><button id="bFull" title="Fill the screen">Full screen</button><button id="bVR" hidden title="Step into the scene with a headset">Enter VR</button></div>
+<script>addEventListener('error', e => { const n = document.getElementById('note'); if (n && !window.READY) n.textContent = 'The 3D view could not start. It loads its 3D library from the internet: check the connection and open the scene again.'; }, true);</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id), note = t => { $('note').textContent = t || ''; $('note').hidden = !t; };
+const id = new URLSearchParams(location.search).get('id') || '';
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.xr.enabled = true; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x10131a);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 400), rig = new THREE.Group(); rig.add(camera); scene.add(rig);       // the rig is what moves in VR
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.autoRotate = false; controls.autoRotateSpeed = 1.2; controls.maxPolarAngle = Math.PI * 0.495;
+const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x39322c, 1.5); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.6); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-14, right:14, top:14, bottom:-14, near:1, far:60}); scene.add(sun, sun.target);
+
+/* The model keeps the set's own measurements. In Blender a spot is (x, y) with the camera side at -Y; here that spot is (x, 0, -y). */
+let area = [-4, 4, -3, 1], mid = new THREE.Vector3(), wide = 8, deep = 4, people = [];
+function frame(inside) { const front = -area[2];
+  if (inside && people.length) { const n = people.length, x = people.reduce((t, p) => t + p[0], 0) / n, y = people.reduce((t, p) => t + p[1], 0) / n, near = Math.min(...people.map(p => p[1]));      // three metres in front of the people, at eye height, looking at them
+    camera.position.set(x + 0.6, 1.6, -(near - 3)); controls.target.set(x, 1.1, -y); controls.minDistance = 0.3; }
+  else if (inside) { camera.position.set(mid.x, 1.6, front + 1.2); controls.target.set(mid.x, 1.2, mid.z); controls.minDistance = 0.3; }      // an empty place: at the front edge, looking in
+  else { const d = Math.max(wide, deep * 1.6) * 0.95 + 3; camera.position.set(mid.x + d * 0.42, d * 0.36, mid.z + d * 0.86); controls.target.set(mid.x, 0.9, mid.z); controls.minDistance = 1; }
+  controls.maxDistance = 45; controls.update(); }
+function light(time, sky) { const dark = time === 'night', dusk = time === 'evening'; scene.background = new THREE.Color(sky || '#10131a');
+  hemi.intensity = dark ? 0.9 : dusk ? 1.1 : 1.6; hemi.color.set(dark ? 0x8fa4d8 : dusk ? 0xffc9a0 : 0xcfe0ff);
+  sun.intensity = dark ? 1.2 : dusk ? 1.7 : 2.6; sun.color.set(dark ? 0xaec3ff : dusk ? 0xffb07a : 0xfff1dd);
+  sun.position.set(mid.x + (dusk ? -9 : 7), dusk ? 7 : 13, mid.z + 9); sun.target.position.copy(mid); }
+
+async function load() {
+  if (!/^[a-z0-9_]{1,48}$/.test(id)) return note('No scene was chosen.');
+  const s = await (await fetch('/api/scene/' + id)).json(); if (s.error) return note(s.error);
+  const all = await (await fetch('/api/scenes')).json(), set = (all.sets || {})[s.set] || {};
+  document.title = s.name + ' in 3D'; area = set.area || area; wide = area[1] - area[0]; deep = area[3] - area[2]; mid.set((area[0] + area[1]) / 2, 0, -(area[2] + area[3]) / 2);
+  people = (s.characters || []).filter(c => !c.missing).map(c => c.at); light(s.time, (set.sky || {})[s.time]); frame(false);
+  if (!s.built) return note('This scene has no 3D model yet. Press “Save & update picture” and it is built in a few seconds.');
+  new GLTFLoader().load(`/scene-file/${id}/view.glb?t=${s.built}`, g => { g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); scene.add(g.scene); note(''); window.READY = true; },
+    undefined, () => note('The 3D model could not be opened. Press “Save & update picture” to build it again.'));
+}
+function fit() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', fit); fit(); load();
+renderer.setAnimationLoop(() => { if (!renderer.xr.isPresenting) controls.update(); renderer.render(scene, camera); });
+
+const press = (b, on) => b.setAttribute('aria-pressed', String(on));
+$('bSpin').onclick = () => { controls.autoRotate = !controls.autoRotate; press($('bSpin'), controls.autoRotate); };
+$('bRoom').onclick = () => { const on = $('bRoom').getAttribute('aria-pressed') !== 'true'; press($('bRoom'), on); if (on) { controls.autoRotate = false; press($('bSpin'), false); } frame(on); };
+$('bFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+renderer.domElement.addEventListener('pointerdown', () => { controls.autoRotate = false; press($('bSpin'), false); });
+/* A headset: stand three metres in front of the people (or at the front edge of an empty place), looking in. Only offered when the browser has one to use. */
+if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (!ok) return; $('bVR').hidden = false;
+  $('bVR').onclick = async () => { const s = renderer.xr.getSession(); if (s) return s.end();
+    try { const x = await navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor', 'bounded-floor']}); camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); rig.position.set(people.length ? people.reduce((t, p) => t + p[0], 0) / people.length : mid.x, 0, people.length ? -(Math.min(...people.map(p => p[1])) - 3) : -area[2] + 1.2);
+      await renderer.xr.setSession(x); $('bVR').textContent = 'Leave VR'; x.addEventListener('end', () => { $('bVR').textContent = 'Enter VR'; rig.position.set(0, 0, 0); frame(false); }); }
+    catch (e) { note('The headset could not be started: ' + e.message); setTimeout(() => note(''), 5000); } }; }).catch(() => {});
+</script>
+</body>
+</html>

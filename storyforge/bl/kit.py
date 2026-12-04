@@ -209,6 +209,13 @@ def camera(name, lens, start, cam_keys, target_keys):
     return c
 
 
+class Place:
+    """A library scene built into a film (see Story.library_scene): the set's handles and the Actors standing in it."""
+
+    def __init__(self, name, about, set_, time, handles):
+        self.name = name; self.about = about; self.set = set_; self.time = time; self.handles = handles; self.actors = {}
+
+
 class Story:
     """Timing for a narrated story: when each voice line starts and how long it lasts."""
 
@@ -243,6 +250,26 @@ class Story:
         if dx or dy:
             holder = empty(a.root.name + "_Place"); holder.location = (dx, dy, 0); a.root.parent = holder
         return a
+
+    def library_scene(self, scene_id):
+        """Start from a scene of the scene library that was brought into this story (`storyforge scene use <id> <story>`, listed under
+        "scenes" in story.json): build its set with its time of day and stand its characters at their spots. Returns a Place:
+        `.handles` is what the set's build() returns, `.actors` holds each character's Actor by cast id (already placed, at second 0),
+        `.name`, `.about`, `.set` and `.time` say what it is. Direct the actors from there."""
+        import importlib
+        from .. import scenefiles
+        spec = self.cfg.get("scenes", {}).get(scene_id)
+        if spec is None:
+            raise KeyError(f"no scene {scene_id!r} under \"scenes\" in story.json (bring it in with: storyforge scene use {scene_id} <story>)")
+        info = scenefiles.SETS.get(spec.get("set"))
+        if info is None:
+            raise ValueError(f"scene {scene_id!r} is built on an unknown set {spec.get('set')!r}")
+        mod = importlib.import_module("storyforge.bl.sets." + spec["set"])
+        handles = mod.build(self.scene, **({"time": spec.get("time") or "day"} if len(info["times"]) > 1 else {}))
+        place = Place(spec.get("name") or scene_id, spec.get("about") or "", spec["set"], spec.get("time") or info["times"][0], handles)
+        for c in spec.get("characters") or []:
+            place.actors[c["cast"]] = self.cast(c["cast"]).place(0, tuple(c["at"][:2]), facing=c.get("facing") or 0)
+        return place
 
     def actor(self, cast_id):
         """Older form of cast(): returns the raw parts - (root, head, arms) for a robot, (root, arms) for a baker, else root."""

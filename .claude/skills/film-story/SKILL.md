@@ -27,6 +27,13 @@ the person's own, shared by every story. When they ask for a character "from the
 to `"cast"` and its voice to `"voices"` and says what to do next. For music, copy the library entry into this
 story's `story.json`. Do not invent a new one when the library has it.
 
+Library scenes: `library/scenes/<id>.json` is a place with library characters already standing in it
+(`python3 -m storyforge scene list`). When the person asks for a scene or a place "from the library", run
+`python3 -m storyforge scene use <id> <story>`: it adds the scene's characters to `"cast"` with their voices and
+lists the scene under `"scenes"`. Then start `scene.py` with `place = story.library_scene("<id>")` instead of
+building a set and calling `story.cast()`: `place.handles` is what the set returns and `place.actors["<cast id>"]`
+is each character, already standing at their spot. Direct them and add cameras from there.
+
 ElevenLabs voices: only if `doctor` lists them and the person asks for them, use
 `{"engine": "elevenlabs", "voice": "<name>"}`. Their words are then sent to ElevenLabs and use their credits.
 

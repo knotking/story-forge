@@ -177,6 +177,15 @@ def story_kind(d):
     return "cinematic" if storyfiles.is_cinematic(d) else "page" if storyfiles.is_book(d) else "film"
 
 
+def cast_spec(cid):
+    """The character as an entry under "cast" in a film: its jointed body, else its own mesh as a statue, else its own picture as a standing card."""
+    e = get(cid); name = e["name"]; rel = lambda x: os.path.relpath(folder(cid, x), REPO).replace(os.sep, "/")
+    if e["forms"]["body"]: return {"kind": e["kind"], "name": name, "scale": e.get("scale", 1), "look": e.get("look") or {}}
+    if os.path.isfile(folder(cid, "model.glb")): return {"kind": "file", "name": name, "scale": e.get("scale", 1), "path": rel("model.glb"), "height": 1.7}
+    if art(cid): return {"kind": "picture", "name": name, "scale": e.get("scale", 1), "path": rel(os.path.basename(art(cid))), "height": 1.6}
+    raise ValueError(f"{name} has no body, model or picture yet, so there is nothing to put in a film. Give them one first.")
+
+
 def use(cid, story_dir):
     """Put a library character into a story, in the form that kind of story takes. Returns what was done:
     {"kind": "film" | "page" | "cinematic", "id": its id in the story, "name", "voice": bool, "files": [...], "say": a request for the story's chat}."""
@@ -186,11 +195,7 @@ def use(cid, story_dir):
     if kind == "film":
         cast = cfg.setdefault("cast", {}); voices = cfg.setdefault("voices", {}); sid = cid[:24]; k = 2
         while sid in cast or (sid in voices and e.get("voice") and voices[sid] != e["voice"]): sid = f"{cid[:22]}{k}"; k += 1
-        if f["body"]: spec = {"kind": e["kind"], "name": name, "scale": e.get("scale", 1), "look": e.get("look") or {}}
-        elif os.path.isfile(folder(cid, "model.glb")): spec = {"kind": "file", "name": name, "scale": e.get("scale", 1), "path": rel("model.glb"), "height": 1.7}
-        elif art(cid): spec = {"kind": "picture", "name": name, "scale": e.get("scale", 1), "path": rel(os.path.basename(art(cid))), "height": 1.6}
-        else: raise ValueError(f"{name} has no body, model or picture yet, so there is nothing to put in a film. Give them one first.")
-        cast[sid] = spec
+        cast[sid] = cast_spec(cid)
         if e.get("voice"): voices[sid] = e["voice"]
         if e.get("volume") is not None: cfg.setdefault("volume", {})[sid] = e["volume"]
         out = {"id": sid, "files": [], "say": f"{name} from the character library is now in this story's cast as \"{sid}\""

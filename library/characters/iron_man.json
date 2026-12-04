@@ -1,0 +1,15 @@
+{
+  "name": "Iron Man",
+  "about": "A brilliant inventor who built himself a flying suit of armour and has a joke ready for every danger. He talks fast, teases everyone, and hides how much he cares behind the jokes. He wants to fix every problem with something he can build.",
+  "appearance": "A man inside sleek red and gold armour with a smooth gold faceplate, narrow glowing eye slits and a round light glowing in the middle of the chest.",
+  "kind": "hero:iron",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-lessac-medium",
+    "stretch": 0.94,
+    "pitch": 0.98
+  },
+  "from": "The Avengers (Marvel); story-forge's own hero figures",
+  "look": {},
+  "scale": 1.0
+}

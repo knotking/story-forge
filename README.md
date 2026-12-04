@@ -60,6 +60,7 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `new <name>` | Start a story from the template in `stories/<name>/` |
 | `voices <story>` | Synthesize voice lines, music and sound effects; write subtitles (`.srt`) |
 | `cast <story>` | Render portraits of the story's characters |
+| `scene list` | The scene library: places with library characters standing in them, reused in any kind of story. Also `sets`, `show`, `new "<name>" --set park --time evening`, `add <id> <character id> --at x,y --facing deg`, `picture <id>` (picture and 3D model), `use <id> <story>`, `delete`. See [docs/scenes.md](docs/scenes.md). |
 | `character list` | The character library: characters made once and reused in any kind of story. Also `show`, `new`, `picture <id>` (portrait, cut-out and 3D model), `use <id> <story>`, `web "<who>"` (look one up on Wikipedia), `pull <id> <link>`, `delete` |
 | `build <story>` | Build the Blender scene and save it as `build/<story>.blend` |
 | `stills <story> 1,240,600` | Render preview frames as PNGs (half resolution, fast) |
@@ -84,6 +85,10 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   the assistant, from pictures or a video, or by looking it up on the web; give it a voice (with an ElevenLabs key: design one from a description,
   pick one from their voice library, or copy your own); walk around it in 3D, full screen or in a headset; and put it into any story. A film gets
   its jointed 3D body, a story book its cut-out picture and model, a cinematic story its description to draw from. See [docs/characters.md](docs/characters.md).
+- **Scenes** (in the Library, or http://127.0.0.1:8765/scenes) is the scene library: choose a place (a park, a street, a kitchen and more) and a time
+  of day, stand characters from your library on its floor plan, turn them, and see the result in 3D. Build it by hand or by chat, then start any
+  story from it: a film gets the characters and the place ready to direct, a story book its picture and 3D model, a cinematic story its
+  description to draw from. See [docs/scenes.md](docs/scenes.md).
 - **The chat** (right) belongs to the open story, and each story keeps its own conversation. It is where everything happens: new stories, changes, results and problems all go
   through it. It is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
   Rosie a deeper voice"). Claude Code does the work: it edits the story and
@@ -100,7 +105,7 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   in place of the generated voice. They are saved as WAV files in the story's `sounds/` folder.
 - **Subtitles** can be burned into the picture (Sound tab); they re-flow for vertical and square versions.
 - **Usage** shows time, tokens and cost per agent and per request, as reported by each agent's tool.
-- **🎨 Colours** (top right) switches the app between dark, midnight, warm and light, with six highlight colours.
+- **⚙ Settings** (top right) holds the colours (dark, midnight, warm and light, with six highlight colours), the AI models that run on this computer, and the guide and welcome.
 - **Progress**: while the studio works, a bar above the film shows every step of the workflow (writing, voices and
   sound, scene, preview frames, draft video, 3D view), which one is running, the overall percent and the time left.
   Video steps count real frames; the others go by how long that step took last time for the story.
@@ -191,6 +196,7 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 storyforge/
   cli.py, studio.py, studio.html   command line and browser studio
   charfiles.py, characters.html, character_view.html   the character library, its page and its 3D view
+  scenefiles.py, scenes.html, scene_view.html          the scene library, its page and its 3D view
   agents.py                        the agent layer: Claude Code (plus Codex and Gemini adapters, off), progress and metrics
   tts.py, music.py, timing.py      voice, music/effects, timeline (no Blender needed)
   bl/kit.py                        Blender helpers: materials, shapes, keyframes, cameras, sound, output

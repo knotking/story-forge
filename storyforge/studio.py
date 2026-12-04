@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import agents, castinfo, charfiles, cinematic, models, music, share, timing, tts, youtube, storyfiles, skillfiles
+from . import agents, castinfo, charfiles, cinematic, models, music, scenefiles, share, timing, tts, youtube, storyfiles, skillfiles
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -158,7 +158,7 @@ def restore_story(tid):
 
 
 QUEUE = []          # chat requests sent while the studio was busy: [{"id", "story", "prompt", "shown", "agent"}], run in order
-JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "character": "", "steps": [], "stages": []}
+JOB = {"running": False, "title": "", "log": "", "code": None, "story": "", "character": "", "scene": "", "steps": [], "stages": []}
 LOCK = threading.Lock()
 
 
@@ -293,7 +293,7 @@ def version_delete(name, vid):
     shutil.rmtree(src)
 
 
-LIB = os.path.join(REPO, "library")        # the shared library: characters and music saved once and reused in any story
+LIB = os.path.join(REPO, "library")        # the shared library: characters, scenes and music saved once and reused in any story
 LIB_ID = re.compile(r"^[a-z0-9_]{1,48}$")
 
 
@@ -302,7 +302,8 @@ def lib_id(text):
 
 
 def lib_list():
-    out = {"characters": charfiles.everything(), "music": []}          # characters: see charfiles.py (the Characters page makes and changes them)
+    out = {"characters": charfiles.everything(), "scenes": scenefiles.everything(), "music": []}          # characters: see charfiles.py; scenes: see scenefiles.py (each has its own page)
+    for e in out["scenes"]: e["set_label"] = scenefiles.SETS[e["set"]]["label"]
     for kind in ("music",):
         d = os.path.join(LIB, kind)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
@@ -365,9 +366,12 @@ def lib_use(data):
 
 
 def lib_delete(data):
-    folder = {"character": "characters", "music": "music"}.get(data.get("type")); lid = data.get("id") or ""
+    folder = {"character": "characters", "scene": "scenes", "music": "music"}.get(data.get("type")); lid = data.get("id") or ""
     if not folder or not LIB_ID.match(lid): raise ValueError("that is not in the library")
     if folder == "characters": return charfiles.delete(lid)
+    if folder == "scenes":
+        if JOB["running"] and JOB.get("scene") == lid: raise ValueError("this scene is being worked on; delete it when that is done")
+        return scenefiles.delete(lid)
     for ext in (".json", ".png", ".wav"):
         f = os.path.join(LIB, folder, lid + ext)
         if os.path.isfile(f): os.remove(f)
@@ -498,7 +502,7 @@ def preview_frames(name):
 # The workflow's stages: what each is called, and how many seconds it usually takes until this story has its own timings.
 STAGES = {"cine": ("Cinematic film", 40), "agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
           "stills": ("Preview frames", 12), "draft": ("Draft video", 35), "render": ("Final video", 600),
-          "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12), "character": ("Character pictures and 3D model", 6),
+          "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12), "character": ("Character pictures and 3D model", 6), "scene": ("Scene picture and 3D model", 8),
           "post": ("Uploading", 60), "pack": ("Packing", 20)}
 FRAME_LOGS = {"draft": "draft.log", "render": "render.log", "export": "export.log"}       # stages whose log counts frames as they are written
 
@@ -511,6 +515,7 @@ def later(key, fn):
 def stage_key(step):
     if isinstance(step, dict): return step.get("key") or "agent"
     if len(step) > 4 and step[3:5] == ["character", "picture"]: return "character"
+    if len(step) > 4 and step[3:5] == ["scene", "picture"]: return "scene"
     return step[3] if len(step) > 3 and step[2] == "storyforge" else "work"
 
 
@@ -574,13 +579,13 @@ def job_view():
             out.append({"key": s["key"], "label": s["label"], "state": s["state"], "percent": round(100 * f), "seconds": s.get("seconds")})
         done += f * s["expected"]; left += (1 - f) * s["expected"] if s["state"] in ("run", "todo") else 0
     j["doing"] = (j.get("steps") or [""])[-1] if j["running"] and any(o["key"] == "agent" and o["state"] == "run" for o in out) else ""
-    j["ui"] = max(os.path.getmtime(os.path.join(os.path.dirname(__file__), f)) for f in ("studio.html", "characters.html"))
+    j["ui"] = max(os.path.getmtime(os.path.join(os.path.dirname(__file__), f)) for f in ("studio.html", "characters.html", "scenes.html", "guide.js", "welcome.js"))
     j["queue"] = [{"id": q["id"], "story": q["story"], "text": q["shown"], "attachments": q.get("attachments") or []} for q in list(QUEUE)]
     j["stages"] = out; j["percent"] = round(100 * done / total) if out else None; j["seconds_left"] = round(left) if j["running"] else 0
     return j
 
 
-def start_job(title, story, steps, on_done=None, step_list=None, character=""):
+def start_job(title, story, steps, on_done=None, step_list=None, character="", scene=""):
     with LOCK:
         if JOB["running"]:
             return False
@@ -588,7 +593,7 @@ def start_job(title, story, steps, on_done=None, step_list=None, character=""):
         stages = [{"key": k, "label": STAGES.get(k, (k.title(), 20))[0], "expected": usual.get(k, STAGES.get(k, ("", 20))[1]), "state": "todo"}
                   for k in map(stage_key, steps)]
         if title in agents.ALL_AGENTS and stages: stages[0]["label"] = "Writing with " + agents.ALL_AGENTS[title].label
-        JOB.update(running=True, title=title, log="", code=None, story=story, character=character, steps=step_list if step_list is not None else [], started=time.time(), stages=stages)
+        JOB.update(running=True, title=title, log="", code=None, story=story, character=character, scene=scene, steps=step_list if step_list is not None else [], started=time.time(), stages=stages)
 
     def work():
         code = 0; outputs = []; times = []
@@ -837,6 +842,88 @@ def char_post(self, path, data):
         return {"ok": True, "url": f"/character-file/{cid}/voice_sample.wav?t={time.time()}"}
 
 
+# ---- the scene library's own page: build a place with library characters standing in it, by hand or by chat; use it in any story
+
+def scene_view(sid):
+    e = scenefiles.get(sid); c = scenefiles.chat_load(sid)
+    return {**e, "chat": c["messages"], "usage": usage(c["messages"])}
+
+
+def scene_build_step(sid):
+    """Blender builds the place with its characters, takes its picture and exports its 3D model."""
+    return {"cmd": sf("scene", "picture", sid), "key": "scene"}
+
+
+def scene_ask(sid, prompt, shown=None, agent_id=None):
+    """Send a request about a library scene to a coding agent, then build its picture again. Returns False if the studio is busy."""
+    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
+    if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
+    c = scenefiles.chat_load(sid); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
+    brief = agents.scene_brief(sid, ", ".join(scenefiles.SETS)); state = agents.new_state()
+    if agent.keeps_conversation: text = f"{brief}\n\nRequest: {prompt}" if first else prompt
+    else:
+        recent = "\n".join(f"{'Person' if m['role'] == 'you' else 'Assistant'}: {m['text'][:600]}" for m in c["messages"][-6:] if m["role"] in ("you", "claude"))
+        text = f"{brief}\n\n" + (f"Earlier in this conversation:\n{recent}\n\n" if recent else "") + f"Request: {prompt}"
+
+    def done(outputs, code, times):
+        reply = state["reply"] or state["said"] or (outputs[0].strip()[-600:] if outputs and outputs[0].strip() else "(no reply)")
+        known = agent.problem(outputs[0]) if code and outputs else None
+        if known: reply = known
+        elif code and len(outputs) <= 1: reply += f"\n\n{agent.label} stopped with an error."
+        elif code: reply += "\n\nThe scene's picture could not be made again after this change; see Details."
+        m = {**state["metrics"], "agent_seconds": round(times[0], 1) if times else 0, "preview_seconds": round(sum(times[1:]), 1), "steps": len(state["steps"])}
+        if scenefiles.exists(sid): scenefiles.chat_add(sid, "claude", reply[-4000:], meta={"agent": agent.id, "metrics": m})
+    steps = [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}, scene_build_step(sid)]
+    if not start_job(agent.id, "", steps, done, state["steps"], scene=sid): return False
+    sessions[agent.id] = session
+    scenefiles.chat_add(sid, "you", shown or prompt, meta={"agent": agent.id}, sessions=sessions)
+    return True
+
+
+def scene_post(self, path, data):
+    """Everything the Scenes page asks for. Returns the answer, or None if the path is not one of these."""
+    busy = lambda: {"error": "the studio is busy with something else; try again when it is done"}
+    if path == "/api/scenes/new":
+        name = re.sub(r"\s+", " ", str(data.get("name") or "")).strip()[:60]; about = str(data.get("about") or "").strip()[:3000]
+        if not name and not about: raise ValueError("give the scene a name, or say what the place is")
+        sid = scenefiles.create(name or " ".join(about.split()[:4]), about=about, set=data.get("set") or "stage", time=data.get("time") or ""); started = False
+        if data.get("design") and about:
+            ask = (f"Set up this new scene. What the person said about it: {about}\n"
+                   "Choose the set and time of day that fit (keep the set they chose unless it clearly does not fit), stand the characters from the character library "
+                   "who belong in it at spots that read well in the picture, and rewrite \"about\" as two or three sentences on what this place is and what is going on.")
+            try: started = scene_ask(sid, ask, shown="Set up this scene: " + about[:300], agent_id=data.get("agent"))
+            except FileNotFoundError: pass
+        building = (not started) and bool(start_job("scene", "", [scene_build_step(sid)], lambda *a: None, scene=sid))
+        return {"ok": True, "id": sid, "designing": started, "building": building}
+    m = re.fullmatch(r"/api/scene/([a-z0-9_]{1,48})/(save|delete|build|ask|newchat|use)", path)
+    if not m: return None
+    sid, what = m.groups()
+    if not scenefiles.exists(sid): raise ValueError("that is not a scene in the library")
+    mine = JOB["running"] and JOB.get("scene") == sid
+    if what == "save":
+        e = scenefiles.save(sid, data.get("scene") or {}); building = bool(data.get("build")) and bool(start_job("scene", "", [scene_build_step(sid)], lambda *a: None, scene=sid))
+        return {"ok": True, "scene": e, "building": building}
+    if what == "delete":
+        if mine: return {"error": "this scene is being worked on; delete it when that is done"}
+        scenefiles.delete(sid); return {"ok": True}
+    if what == "build":
+        return {"ok": True} if start_job("scene", "", [scene_build_step(sid)], lambda *a: None, scene=sid) else busy()
+    if what == "ask":
+        prompt = str(data.get("prompt") or "").strip()
+        if not prompt: return {"error": "empty request"}
+        return {"ok": True} if scene_ask(sid, prompt, agent_id=data.get("agent")) else busy()
+    if what == "newchat":
+        if mine: return {"error": "this scene is being worked on; clear its chat when that is done"}
+        p = scenefiles.folder(sid, "chat.json")
+        if os.path.isfile(p): os.remove(p)
+        return {"ok": True}
+    if what == "use":
+        story = data.get("story") or ""; r = scenefiles.use(sid, sdir(story)); queued = None
+        if data.get("ask"):                              # also ask that story's own chat to bring it in
+            queued = ask_or_queue(story, r["say"], f"Bring the scene “{r['name']}” from the scene library into the story", data.get("agent"))
+        return {"ok": True, **r, "asked": queued is not None, "queued": bool(queued)}
+
+
 def usage(messages):
     """Totals per agent from the metrics saved with each reply."""
     out = {}
@@ -897,8 +984,21 @@ class Handler(BaseHTTPRequestHandler):
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/skills":
                 return self.send({"skills": skillfiles.skills(), "kinds": skillfiles.kinds()})
-            if path in ("/characters", "/character-view"):
-                return self.file(os.path.join(os.path.dirname(__file__), {"/characters": "characters.html", "/character-view": "character_view.html"}[path]))
+            if path in ("/guide.js", "/welcome.js"):                                  # the guided tour both pages load, and the studio's animated welcome
+                return self.file(os.path.join(os.path.dirname(__file__), path[1:]))
+            if path in ("/characters", "/character-view", "/scenes", "/scene-view"):
+                return self.file(os.path.join(os.path.dirname(__file__), {"/characters": "characters.html", "/character-view": "character_view.html", "/scenes": "scenes.html", "/scene-view": "scene_view.html"}[path]))
+            if path == "/api/scenes":
+                return self.send({"scenes": scenefiles.everything(), "sets": scenefiles.SETS, "most": scenefiles.MOST,
+                                  "characters": [{"id": c["id"], "name": c["name"], "picture": c["picture"], "kind": c.get("kind") or "", "can_stand": bool(c["forms"]["body"] or c["forms"]["mesh"] or c["forms"]["picture"])} for c in charfiles.everything()],
+                                  "stories": [{"name": c["name"], "title": c["title"], "label": (c["made"] or "").lower() or ("cinematic" if c["cinematic"] else "story book" if c["page"] else "film")} for c in story_cards()],
+                                  "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent()})
+            m = re.fullmatch(r"/api/scene/([a-z0-9_]{1,48})", path)
+            if m:
+                return self.send(scene_view(m.group(1)))
+            m = re.fullmatch(r"/scene-file/([a-z0-9_]{1,48})/(.+)", path)
+            if m and scenefiles.FILES.match(m.group(2)):
+                return self.file(scenefiles.folder(m.group(1), m.group(2)))
             if path == "/api/characters":
                 return self.send({"characters": charfiles.everything(), "kinds": castinfo.KINDS, "avatars": avatars(), "stories": [{"name": c["name"], "title": c["title"], "kind": "cinematic" if c["cinematic"] else "page" if c["page"] else "film"} for c in story_cards()],
                                   "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(),
@@ -916,7 +1016,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(lib_list())
             if path == "/api/models":
                 return self.send(models.view())
-            m = re.fullmatch(r"/library/(characters|music)/([a-z0-9_]{1,48}\.(png|wav))", path)
+            m = re.fullmatch(r"/library/(characters|scenes|music)/([a-z0-9_]{1,48}\.(png|wav))", path)
             if m:
                 return self.file(os.path.join(LIB, m.group(1), m.group(2)))
             if path == "/api/avatars":
@@ -956,6 +1056,9 @@ class Handler(BaseHTTPRequestHandler):
             path = self.path.split("?")[0]; data = self.body()
             if path == "/api/skill":
                 return self.send({"ok": True, "name": skillfiles.save_skill(data)})
+            if path.startswith("/api/scene"):
+                r = scene_post(self, path, data)
+                return self.send(r, 409 if r and "busy" in str(r.get("error", "")) else 400 if r and r.get("error") else 200) if r is not None else self.send({"error": "not found"}, 404)
             if path.startswith(("/api/character", "/api/eleven/")):
                 r = char_post(self, path, data)
                 return self.send(r, 409 if r and "busy" in str(r.get("error", "")) else 400 if r and r.get("error") else 200) if r is not None else self.send({"error": "not found"}, 404)

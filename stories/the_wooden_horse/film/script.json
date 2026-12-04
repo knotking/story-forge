@@ -1,0 +1,33 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.04, "pitch": 0.96},
+  "lead": 0.6,
+  "gap": 0.3,
+  "tail": 2.4,
+  "poster": 50.6,
+  "lines": [
+    "The strongest city in the world was beaten by a gift.",
+    "For ten years, a Greek army camped outside Troy.",
+    "Ten years of battles, and the walls never cracked.",
+    "The Greeks were tired, homesick, and out of ideas.",
+    "Then a clever captain named Odysseus had a strange one.",
+    "If we cannot break the gate, he said, let them open it for us.",
+    "So the Greeks built a giant wooden horse, hollow inside.",
+    "Their best soldiers climbed inside and shut the hatch.",
+    "The rest burned their camp and sailed away.",
+    "But only as far as the nearest island.",
+    "At sunrise, the Trojans found an empty beach and one enormous horse.",
+    "Some said burn it.",
+    "Others said keep it, a gift for the gods.",
+    "Troy chose the gift.",
+    "They dragged the horse through the gate, into the heart of the city.",
+    "That night Troy feasted and danced, until every guard was asleep.",
+    "Inside the horse, the soldiers held their breath.",
+    "At midnight, the hatch creaked open.",
+    "One by one, they slid down a rope into the silent streets.",
+    "They crept to the great gate and lifted the bar.",
+    "Outside, the Greek fleet was back, and the army was waiting.",
+    "By morning, Troy had fallen.",
+    "Ten years of war could not break those walls.",
+    "It only took one gift, and someone to open the gate."
+  ]
+}

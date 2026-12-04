@@ -207,8 +207,78 @@ def build_character(char_id):
     shoot(os.path.join(out, "sprite.png"), 0)
     if f["body"] or not os.path.isfile(os.path.join(out, "view.glb")) or os.path.getmtime(os.path.join(out, "view.glb")) < os.path.getmtime(os.path.join(out, "model.glb")):
         for o in scene.collection.all_objects: o.select_set(o in new)
-        bpy.ops.export_scene.gltf(filepath=os.path.join(out, "view.glb"), use_selection=True, export_apply=True, export_yup=True)
+        more = glb_ready(new)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(out, "view.glb"), use_selection=True, export_apply=True, export_yup=True, **more)
     print("[storyforge] character", char_id, "built:", out)
+
+
+def glb_ready(objs):
+    """Make what Blender shows survive in a .glb. Returns the extra options for the exporter.
+
+    Hero figures are painted: colour, metal and roughness are stored on the mesh and read by the material, which a .glb cannot carry. Send the
+    painted colour as the model's vertex colour and give the material plain, matte settings to show it with. A colour that comes from a
+    pattern made in Blender (a checked floor, bricks, wood grain) cannot travel either: it becomes the pattern's average colour."""
+    more = {}; meshes = [o for o in objs if o.type == 'MESH']
+    painted = any("col" in o.data.color_attributes for o in meshes)
+    if painted: more = dict(export_vertex_color='NAME', export_vertex_color_name="col")
+    for m in {sl.material for o in meshes for sl in o.material_slots if sl.material and sl.material.use_nodes}:
+        sh = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        src = sh.inputs["Base Color"].links[0].from_node if sh and sh.inputs["Base Color"].links else None
+        if src is None or src.type == "TEX_IMAGE": continue
+        if src.type == "ATTRIBUTE":
+            for name, val in (("Base Color", (1, 1, 1, 1)), ("Metallic", 0.15), ("Roughness", 0.55), ("Emission Strength", 0.0)):
+                for l in list(sh.inputs[name].links): m.node_tree.links.remove(l)
+                sh.inputs[name].default_value = val
+            continue
+        cols = [tuple(el.color) for el in src.color_ramp.elements] if src.type == "VALTORGB" else \
+            [tuple(src.inputs[k].default_value) for k in ("Color1", "Color2") if k in src.inputs]
+        if cols:
+            for l in list(sh.inputs["Base Color"].links): m.node_tree.links.remove(l)
+            sh.inputs["Base Color"].default_value = tuple(sum(c[i] for c in cols) / len(cols) for i in range(3)) + (1,)
+    return more
+
+
+def build_scene(scene_id):
+    """A library scene: its set with its characters standing in it. Renders its picture (library/scenes/<id>.png) from a three-quarter
+    view of the acting area and exports the whole place as a 3D model the studio and story books can show (<id>/view.glb)."""
+    _reload()
+    import math
+    from mathutils import Vector
+    from storyforge import scenefiles, charfiles
+    from storyforge.bl import kit
+    e = scenefiles.get(scene_id); info = scenefiles.SETS[e["set"]]; out = scenefiles.folder(scene_id); os.makedirs(out, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.data.scenes[0]
+    try: scene.render.engine = "BLENDER_EEVEE"
+    except TypeError: pass
+    kit.use(scene)
+    cfg = {"cast": {}, "scenes": {scene_id: {"name": e["name"], "set": e["set"], "time": e["time"], "characters": []}}}      # the scene as a film would hold it
+    for c in e["characters"]:
+        try: cfg["cast"][c["id"]] = charfiles.cast_spec(c["id"])
+        except ValueError as err: print(f"[storyforge] left out {c['id']}: {err}"); continue
+        cfg["scenes"][scene_id]["characters"].append({"cast": c["id"], "at": c["at"], "facing": c["facing"]})
+    story = kit.Story(scene, cfg, [], REPO); place = story.library_scene(scene_id)
+    scene.frame_set(1); bpy.context.view_layer.update()
+    # the camera: three-quarter, from the camera side, looking down a little at the people (or at the whole acting area when it is small or empty)
+    x0, x1, y0, y1 = info["area"]; spots = [a.pos for a in place.actors.values()]
+    if spots:
+        lo = [max(a, min(p[i] for p in spots) - 1.1) for i, a in ((0, x0), (1, y0))]; hi = [min(b, max(p[i] for p in spots) + 1.1) for i, b in ((0, x1), (1, y1))]
+        grow = max(0.0, 5.0 - (hi[0] - lo[0])) / 2; lo[0] -= grow; hi[0] += grow
+    else: lo = [max(x0, -5.0), y0]; hi = [min(x1, 5.0), y1]
+    tall = max([1.9] + [(o.matrix_world @ Vector(c)).z for a in place.actors.values() for o in [a.root] + list(a.root.children_recursive) if o.type == 'MESH' for c in o.bound_box])
+    turn = math.radians(info["view"]["turn"]); mid = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, tall * 0.45))
+    width = (hi[0] - lo[0]) * math.cos(turn) + (hi[1] - lo[1]) * math.sin(turn)          # how wide that piece of floor is, seen from where the camera stands
+    cam = kit.link(bpy.data.objects.new("Scene_Cam", bpy.data.cameras.new("Scene_Cam"))); cam.data.lens = 35; scene.camera = cam
+    scene.render.resolution_x = 960; scene.render.resolution_y = 540; scene.render.resolution_percentage = 100
+    dist = max(width / 2 * 1.12, tall * 1.3) / math.tan(cam.data.angle / 2)
+    cam.location = mid + Vector((math.sin(turn) * dist, -math.cos(turn) * dist, dist * info["view"]["rise"]))
+    cam.rotation_euler = (mid - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    try: scene.eevee.taa_render_samples = 32
+    except Exception: pass
+    kit.still_output(scene, os.path.join(scenefiles.LIB, scene_id + ".png")); bpy.ops.render.render(write_still=True, scene=scene.name)
+    objs = [o for o in scene.collection.all_objects if o.type in ('MESH', 'EMPTY')]
+    for o in scene.collection.all_objects: o.select_set(o in objs)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(out, "view.glb"), use_selection=True, export_apply=True, export_yup=True, export_animations=False, **glb_ready(objs))
+    print("[storyforge] scene", scene_id, f"built with {len(place.actors)} of {len(e['characters'])} characters:", out)
 
 
 def _describe_move(cam, scene, f0, f1):
@@ -317,6 +387,8 @@ if __name__ == "__main__":
         build_avatar(argv[1])
     elif argv and argv[0] == "character":
         build_character(argv[1])
+    elif argv and argv[0] == "scene":
+        build_scene(argv[1])
     elif argv and argv[0] == "previs":
         render_previs(argv[1])
     elif argv and argv[0] == "draft":

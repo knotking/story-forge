@@ -1,0 +1,15 @@
+{
+  "name": "Black Widow",
+  "about": "A spy who notices everything and gives very little away. She is calm, dry and quick, says a lot in few words, and is fiercely loyal to the people she has chosen as family. She wants to make up for her past.",
+  "appearance": "A lean, athletic woman with red hair to her shoulders, a fitted black suit with a belt, and dark gloves and boots.",
+  "kind": "hero:widow",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-amy-medium",
+    "stretch": 1,
+    "pitch": 0.96
+  },
+  "from": "The Avengers (Marvel); story-forge's own hero figures",
+  "look": {},
+  "scale": 1.0
+}

@@ -13,6 +13,22 @@ uv run storyforge studio     # opens http://127.0.0.1:8765
 
 You need Blender installed and Claude Code signed in (`claude` in a terminal). Chrome or Edge is best: dictation only works there.
 
+## The welcome
+
+The first time the studio is opened it plays a short animated welcome: six scenes that say what story-forge is and
+what it can do, staged in depth so the view flies from one scene into the next and leans with the pointer.
+**Skip** (top right) or Esc closes it at any moment and opens the studio; a click, the arrow keys or the bars at the
+bottom move through it. It plays once. To see it again, press **? Guide** on the story list and then **▶ Welcome**.
+It has music, made in the browser itself. A browser only lets a page make sound after a click or a key press, so
+the music starts on your first one; the **Sound** button beside Skip turns it off and remembers that. With "reduce motion" set on the computer it changes scenes with a plain fade.
+
+## The guide
+
+The first time you see each screen (the story list, an open story, the Characters page, the Scenes page) a short tour starts by itself:
+it lights up one control at a time and says what it is for. **Next** and **Back** (or the arrow keys) move through it;
+**Skip** or Esc closes it. Press **? Guide** in the top bar to take the tour of the current screen again. The steps are
+in `storyforge/guide.js`.
+
 ## 1. Home: your stories and your library
 
 The studio opens on **Stories**: every story as a card with a picture, its title and its size. Click a card to open that story's board.
@@ -24,6 +40,7 @@ The **Library** tab next to it holds what you can reuse in any story:
 | Section | How things get there | How to reuse them |
 |---|---|---|
 | Characters | "To library" on a character in a story's Characters tab (keeps look, voice and picture) | "＋ From library…" in another story's Characters tab, or ask in the chat |
+| Scenes | Built on the Scenes page: a place with characters from the library standing in it | "Use in a story" on the Scenes page, or ask in the chat ("start from the park scene in the library") |
 | Music | "Music to library" in a story's Sound tab | "Music from library…" in another story's Sound tab |
 | Skills | Written under Skills inside any story | The chat uses them by itself |
 
@@ -31,7 +48,7 @@ A library character is copied into the story. Changing it later in the library d
 
 ### Characters: made once, used in any story
 
-The **Characters** tab opens the character library's own page. A character there is more than a look: it has who they are, what they look like in words, a voice, and up to three forms (a 3D body that acts in films, a 3D model, a 2D picture).
+**＋ Make or edit characters**, at the top of the Library's Characters section, opens the character library's own page. A character there is more than a look: it has who they are, what they look like in words, a voice, and up to three forms (a 3D body that acts in films, a 3D model, a 2D picture).
 
 | You want to | Do this |
 |---|---|
@@ -46,6 +63,19 @@ The **Characters** tab opens the character library's own page. A character there
 A character that is a known figure from a film, a comic or a game belongs to its owner: fine for your own stories, yours to check before sharing them.
 
 The full guide, with the command line, where files are kept and what leaves this computer, is in [characters.md](characters.md).
+
+### Scenes: a place with your characters in it
+
+**＋ Build or edit scenes**, at the top of the Library's Scenes section, opens the scene library's own page. A scene is a place (a park, a street, a forest clearing, a cookie shop, a kitchen, a bedroom, a moon or an empty stage), a time of day, and characters from your library standing in it.
+
+| To do this | Do this |
+|---|---|
+| Build one by talking | Press **＋ New scene**, say what the place is, and leave "Let the assistant set it up from this" ticked. |
+| Place people yourself | Under "Who is here", choose a character and press **Add to scene**, then drag them on the floor plan and drag their small dot to turn them. The keyboard works too: arrow keys move, `[` and `]` turn. |
+| See the result | Press **Save & update picture**. The 3D view lets you walk around; **Stand inside** puts you in front of the characters. |
+| Start a story from it | Under "Use in a story", choose the story and press **Add to story**. |
+
+The full guide is in [scenes.md](scenes.md).
 
 ## 2. Add a story
 
@@ -63,7 +93,7 @@ Press **Create story**. You land on the new story's board, and the chat shows th
 
 | Area | What it is for |
 |---|---|
-| **Top bar** | ← Stories (back to home), Undo, Versions, Before / after, Play, Rebuild preview, Share, Render video, and 🎨 Colours at the far right (also on the home screen) |
+| **Top bar** | ← Stories (back to home), Undo, Versions, Before / after, Play, Rebuild preview, Share, Render video, and ? Guide and ⚙ Settings at the far right (also on the home screen) |
 | **Left menu, Studio** | People (characters built from a photo, video or camera), Skills |
 | **Left menu, This story** | Script, Characters, Sound, Share, Usage, Code |
 | **Middle** | Progress bar, the film or a preview frame, the strip of frames, the timeline |
@@ -158,7 +188,7 @@ Pages are served from their own address (the studio's port plus one), separate f
 
 ## 4c. Models
 
-The **Models** tab on the home screen is the local model garden. It shows this computer's graphics card and how full it is, the open models that fit on it, and which are downloaded and running. Text models (such as Gemma) can be downloaded there with one button; they run through Ollama, which the studio keeps in your home folder. The downloaded helper model powers "✨ Suggest the basics" in the add-story form and the story book's questions, on this computer only. Voice, music, picture and 3D models are listed so you can see what fits, but are not connected yet.
+**⚙ Settings** (top right) has three sections: Appearance (background and highlight colour), Guide and welcome (play either again), and AI models on this computer, the local model garden. It shows this computer's graphics card and how full it is, the open models that fit on it, and which are downloaded and running. Text models (such as Gemma) can be downloaded there with one button; they run through Ollama, which the studio keeps in your home folder. The downloaded helper model powers "✨ Suggest the basics" in the add-story form and the story book's questions, on this computer only. Voice, music, picture and 3D models are listed so you can see what fits, but are not connected yet.
 
 ## 5. Render and share
 

@@ -20,6 +20,11 @@ VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Look
 
 def kind_line(name, book):
     """Which of the three kinds of story this is, where it lives, and which skill holds its recipe. `book` is "cinematic" for the third."""
+    if isinstance(book, dict) and os.path.isfile(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stories", name, "film", "video.py")):
+        return (f"The open story is a {book['label'].lower()}, a kind of story that the {book['skill']} skill adds: a narrated video whose every frame is drawn in "
+                f"Python. Its narration is stories/{name}/film/script.json and its drawing and sound code is beside it in stories/{name}/film/. The studio plays "
+                f"stories/{name}/page/ (the video and its player), which `python3 -m storyforge pyfilm {name} render` builds: never edit that page by hand. "
+                f"There is no Blender scene for it. Read .claude/skills/{book['skill']}/SKILL.md and follow it; render the film when the stills are right.")
     if isinstance(book, dict):
         return (f"The open story is a {book['label'].lower()}, a kind of story that the {book['skill']} skill adds. It lives in stories/{name}/page/ as a web page, "
                 f"starting at index.html (keep its files in that one folder, not in subfolders), and the studio plays that page exactly as it is; there is no film, "
@@ -57,6 +62,19 @@ def character_brief(cid, kinds):
             f"change, edit that file, then run `python3 -m storyforge character picture {cid}` and look at library/characters/{cid}.png with the Read tool before you "
             f"say how it looks. Never edit anything outside library/characters/ in this conversation. Reply in two or three plain sentences: what the character is "
             f"now, and anything that did not work.")
+
+
+def scene_brief(sid, sets):
+    """What the assistant is told when the person builds a scene in the scene library (not inside a story)."""
+    return (f"You are the scene builder inside story-forge studio. Read .claude/skills/scene/SKILL.md and follow it. The person is making the scene '{sid}' in the "
+            f"shared scene library: a place with characters from the character library standing in it, to reuse in any of their stories. They talk to you in plain "
+            f"words, often dictated, and do not read code. The scene is the file library/scenes/{sid}.json; `python3 -m storyforge scene show {sid}` prints it with "
+            f"its set's acting area and what stands there, and `python3 -m storyforge character list` shows who can be put in it. Its \"set\" is one of: {sets}. "
+            f"If the person only wants to talk the scene through, talk: answer, suggest, and ask at most one question at a time. When there is something to change, "
+            f"edit that file (or use `python3 -m storyforge scene add {sid} <character id> --at x,y --facing degrees`), then run "
+            f"`python3 -m storyforge scene picture {sid}` and look at library/scenes/{sid}.png with the Read tool before you say how it looks. Never edit anything "
+            f"outside library/scenes/ in this conversation: if a character needs changing, say so and point the person to the Characters page. Reply in two or three "
+            f"plain sentences: what the scene is now, and anything that did not work.")
 
 
 def new_state():

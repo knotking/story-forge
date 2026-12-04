@@ -1,0 +1,80 @@
+{
+  "name": "Curtain Call",
+  "about": "Everybody together on the empty stage for the final bow: the neighbours in front, the heroes behind them, and Hulk towering over them all at the back.",
+  "set": "stage",
+  "time": "day",
+  "characters": [
+    {
+      "id": "nana_rose",
+      "at": [
+        -3.0,
+        -0.93
+      ],
+      "facing": 18.0
+    },
+    {
+      "id": "captain_marigold",
+      "at": [
+        -1.8,
+        -1.1
+      ],
+      "facing": 11.0
+    },
+    {
+      "id": "mira_the_inventor",
+      "at": [
+        -0.6,
+        -1.19
+      ],
+      "facing": 4.0
+    },
+    {
+      "id": "pepper",
+      "at": [
+        0.6,
+        -1.19
+      ],
+      "facing": -4.0
+    },
+    {
+      "id": "bolt",
+      "at": [
+        1.8,
+        -1.1
+      ],
+      "facing": -11.0
+    },
+    {
+      "id": "red_panda",
+      "at": [
+        3.0,
+        -0.93
+      ],
+      "facing": -18.0
+    },
+    {
+      "id": "black_widow",
+      "at": [
+        -2.4,
+        0.9
+      ],
+      "facing": 12.0
+    },
+    {
+      "id": "hulk",
+      "at": [
+        0.0,
+        0.9
+      ],
+      "facing": 0.0
+    },
+    {
+      "id": "hawkeye",
+      "at": [
+        2.4,
+        0.9
+      ],
+      "facing": -12.0
+    }
+  ]
+}

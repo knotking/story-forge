@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="coral">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenes · story-forge studio</title>
+<style>
+  :root { --ok:#3fb97a; --warn:#e0a526; --bad:#e5484d; }
+  [data-theme=dark] { --bg:#14161b; --panel:#1c1f26; --raised:#2a2f3a; --field:#0e1014; --line:#2b303b; --text:#e8eaf0; --dim:#939aab; --you:#33405c; }
+  [data-theme=midnight] { --bg:#0c1022; --panel:#131a33; --raised:#1f2a4d; --field:#080b18; --line:#253056; --text:#e6ebff; --dim:#8f9cc9; --you:#2a3a78; }
+  [data-theme=warm] { --bg:#1d1714; --panel:#28201b; --raised:#3a2e26; --field:#150f0c; --line:#3d3028; --text:#f3e9e0; --dim:#b39f8f; --you:#5a4030; }
+  [data-theme=light] { --bg:#f3f4f7; --panel:#ffffff; --raised:#e9ecf2; --field:#ffffff; --line:#d5d9e2; --text:#1d2230; --dim:#646c7f; --you:#dbe6ff; --warn:#a36a00; }
+  [data-accent=coral] { --accent:#ff7a59; --on:#231008; } [data-accent=blue] { --accent:#4c8dff; --on:#051230; } [data-accent=green] { --accent:#35c282; --on:#04210f; }
+  [data-accent=pink] { --accent:#f0609e; --on:#2b0616; } [data-accent=purple] { --accent:#9d7bff; --on:#150a33; } [data-accent=gold] { --accent:#e9b12c; --on:#241a02; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; height:100vh; display:grid;
+         grid-template-columns:minmax(260px,330px) minmax(0,1fr) minmax(290px,380px); grid-template-rows:52px minmax(0,1fr); }
+  header { grid-column:1/-1; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:16px; margin:0 12px 0 0; } header h1 span { color:var(--accent); } #title { color:var(--dim); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  button, a.btn { background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 13px; font:inherit; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  button:hover:not(:disabled), a.btn:hover { border-color:var(--dim); } button:disabled { opacity:.45; cursor:default; } button.primary, button.on { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:600; }
+  button.small { font-size:12px; padding:3px 9px; } button.sure { color:#f0609e; outline:1px solid #f0609e; }
+  input, select, textarea { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; width:100%; min-width:0; }
+  textarea { resize:vertical; min-height:54px; } input[type=range] { padding:0; accent-color:var(--accent); } input[type=color] { width:30px; height:24px; padding:0; } input[type=checkbox] { width:auto; flex:none; }
+  label { font-size:12px; color:var(--dim); display:flex; flex-direction:column; gap:3px; } label.inline { flex-direction:row; align-items:center; gap:6px; }
+  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0; font-weight:600; } h3 { margin:0; font-size:14px; }
+  .hint { color:var(--dim); font-size:13px; margin:0; } .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:1; } .row > button, .row > a.btn { flex:none; }
+  .pill { font-size:12px; padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); flex:none; } .pill.run { background:var(--warn); color:#fff; } .pill.ok { background:var(--ok); color:#fff; } .pill.err { background:var(--bad); color:#fff; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:9px; }
+  /* left: the library */
+  #side { border-right:1px solid var(--line); background:var(--panel); overflow:auto; padding:12px; display:flex; flex-direction:column; gap:12px; min-height:0; }
+  #side .card { background:var(--bg); padding:10px; } #list { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; }
+  .ccard { border:1px solid var(--line); border-radius:10px; background:var(--bg); overflow:hidden; cursor:pointer; text-align:left; padding:0; display:flex; flex-direction:column; white-space:normal; }
+  .ccard.sel { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); } .ccard .pic { aspect-ratio:4/5; background:var(--field); display:grid; place-items:center; color:var(--dim); font-size:11px; text-align:center; }
+  .ccard .pic img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; } .ccard b { padding:6px 8px 0; font-size:13px; overflow-wrap:anywhere; } .ccard small { padding:0 8px 7px; color:var(--dim); font-size:11px; }
+  .thumbs { display:flex; gap:6px; flex-wrap:wrap; } .thumbs:empty { display:none; } .thumbs figure { margin:0; position:relative; } .thumbs img { width:64px; height:64px; object-fit:cover; border-radius:6px; display:block; cursor:zoom-in; }
+  .thumbs figure button { position:absolute; right:1px; top:1px; padding:0 5px; font-size:12px; line-height:16px; border:none; background:#000a; color:#fff; border-radius:6px; }
+  .web { display:grid; grid-template-columns:48px 1fr auto; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:8px; font-size:13px; } .web img, .web i { width:48px; height:48px; object-fit:cover; border-radius:6px; background:var(--field); display:block; }
+  .web small { color:var(--dim); display:block; }
+  /* centre: the scene */
+  main { overflow:auto; padding:14px; display:flex; flex-direction:column; gap:12px; min-height:0; } main > .empty { margin:auto; text-align:center; color:var(--dim); max-width:520px; }
+  #stage { background:#10131a; border-radius:12px; height:min(52vh,560px); min-height:280px; overflow:hidden; position:relative; flex:none; display:grid; place-items:center; }
+  #stage iframe { width:100%; height:100%; border:0; display:block; } #stage > img { max-width:100%; max-height:100%; object-fit:contain; background:repeating-conic-gradient(#2a2f3a 0 25%, #20242d 0 50%) 0 0/24px 24px; }
+  #stage .refs { padding:14px; align-self:start; justify-self:start; } #stage .refs img { width:120px; height:120px; } #stage .msg0 { color:#aab; padding:24px; text-align:center; }
+  #modes { position:absolute; left:8px; top:8px; display:flex; gap:6px; z-index:2; } #modes button { font-size:12px; padding:4px 11px; background:#2a2f3acc; color:#e8eaf0; border-color:#4a5163; } #modes button.on { background:var(--accent); color:var(--on); border-color:var(--accent); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; } .chip { border-radius:999px; padding:2px 10px; font-size:12px; border:1px solid var(--line); color:var(--dim); } .chip.has { color:var(--ok); border-color:var(--ok); }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; align-items:start; } .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .swatches { display:flex; gap:8px 12px; flex-wrap:wrap; } .swatches label { flex-direction:row; align-items:center; gap:4px; } .swatches select { width:auto; }
+  details > summary { cursor:pointer; font-size:13px; color:var(--dim); } details[open] > summary { margin-bottom:8px; } .vrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; border-top:1px solid var(--line); padding-top:7px; font-size:13px; }
+  .vrow b { flex:1; min-width:120px; } .vrow small { color:var(--dim); display:block; font-weight:400; } audio { height:30px; max-width:220px; }
+  /* right: the chat */
+  #chatcol { border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
+  #chathead { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); flex:none; } #chathead b { flex:1; } #agent { width:auto; max-width:190px; }
+  #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:12px; }
+  .msg { padding:9px 12px; border-radius:12px; max-width:94%; white-space:pre-wrap; overflow-wrap:anywhere; } .msg.you { align-self:flex-end; background:var(--you); } .msg.claude { align-self:flex-start; background:var(--bg); border:1px solid var(--line); }
+  .msg.working { color:var(--dim); font-size:13px; } .msg.intro { color:var(--dim); background:none; border:1px dashed var(--line); max-width:100%; } .msg .meta { display:block; margin-top:6px; font-size:11px; color:var(--dim); }
+  #composer { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 12px 12px; border-top:1px solid var(--line); } #composer textarea { min-height:78px; } #composer.drop { outline:2px dashed var(--accent); outline-offset:2px; }
+  #ideas { display:flex; gap:6px; flex-wrap:wrap; } #ideas button { font-size:12px; padding:3px 10px; border-radius:99px; } #micNote:empty { display:none; } #composer .row { justify-content:space-between; } #bMic.live { background:var(--bad); border-color:var(--bad); color:#fff; }
+  @media (max-width:1100px) { body { grid-template-columns:minmax(0,1fr) minmax(260px,330px); height:auto; min-height:100vh; } #side { grid-column:1/-1; border-right:0; border-bottom:1px solid var(--line); max-height:46vh; } }
+  /* the scene builder: wide pictures, the floor plan and the rows of people */
+  #list { grid-template-columns:1fr; } .ccard .pic { aspect-ratio:16/9; } .ccard .pic img { object-position:center; } #stage > img.shot { background:none; width:100%; height:100%; }
+  #planBox { background:var(--field); border:1px solid var(--line); border-radius:10px; overflow-x:auto; overflow-y:hidden; } #plan { display:block; width:100%; height:auto; touch-action:none; user-select:none; }
+  #plan .floor { fill:var(--field); } #plan .thing { fill:var(--raised); stroke:var(--line); stroke-width:calc(var(--u) * 0.3px); } #plan .tl, #plan .edge { fill:var(--dim); pointer-events:none; } #plan .area { fill:color-mix(in srgb, var(--accent) 7%, transparent); stroke:var(--accent); pointer-events:none; }
+  #plan .who { cursor:grab; outline:none; } #plan.dragging .who { cursor:grabbing; } #plan .body { fill:var(--accent); stroke:var(--bg); stroke-width:calc(var(--u) * 0.4px); } #plan .ini { fill:var(--on); font-weight:700; pointer-events:none; } #plan .nm { fill:var(--text); pointer-events:none; paint-order:stroke; stroke:var(--field); stroke-width:calc(var(--u) * 0.9px); }
+  #plan .nose { stroke:var(--text); stroke-width:calc(var(--u) * 0.5px); pointer-events:none; } #plan .turn { fill:var(--text); stroke:var(--bg); stroke-width:calc(var(--u) * 0.3px); cursor:crosshair; }
+  #plan .who.sel .body, #plan .who:focus .body { stroke:var(--text); stroke-width:calc(var(--u) * 0.9px); } #plan .who.gone .body { fill:var(--dim); }
+  .cols.plan { grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); } @media (min-width:1500px) { .cols.plan { grid-template-columns:minmax(300px,2fr) minmax(420px,3fr); } }
+  .prow { display:grid; grid-template-columns:36px minmax(64px,1fr) repeat(3, 62px) auto; gap:6px; align-items:end; border-top:1px solid var(--line); padding:7px 4px; font-size:13px; border-radius:6px; } .prow.sel { background:var(--raised); }
+  .prow img, .prow i { width:36px; height:36px; object-fit:cover; object-position:top; border-radius:6px; background:var(--field); display:block; } .prow b { overflow-wrap:anywhere; align-self:center; } .prow b small { display:block; color:var(--warn); font-weight:400; } .prow input { padding:4px 6px; }
+  button:focus-visible, a.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  @media (max-width:1100px) { #list { grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>story<span>-forge</span></h1>
+  <a class="btn" href="/" title="Back to all your stories">← Stories</a>
+  <a class="btn" href="/characters" title="The character library: make and change the characters you can put in a scene">Characters</a>
+  <div id="title">Scenes: places with your characters in them, built once, used in any story</div>
+  <span id="status" class="pill" role="status">idle</span>
+</header>
+
+<div id="side">
+  <div class="row"><h2 style="flex:1">Your scenes <span id="count"></span></h2><button id="bNew" class="primary">＋ New scene</button></div>
+  <form id="newForm" class="card" hidden autocomplete="off">
+    <h3>New scene</h3>
+    <label>Name<input id="nName" maxlength="60" placeholder="For example: Evening in the park"></label>
+    <label>What is this place?<textarea id="nAbout" rows="3" maxlength="3000" placeholder="In your own words: the park just after sunset. Mira is showing Nana Rose her new invention and Pepper wants to play."></textarea></label>
+    <div class="two"><label>Built on<select id="nSet"></select></label><label>Time of day<select id="nTime"></select></label></div>
+    <label class="inline"><input type="checkbox" id="nDesign" checked> Let the assistant set it up from this</label>
+    <div class="row"><button type="submit" class="primary" id="nGo">Create</button><button type="button" id="nCancel">Cancel</button></div>
+    <p class="hint" id="nNote" role="status"></p>
+  </form>
+  <div id="list"></div>
+</div>
+
+<main id="main"></main>
+
+<div id="chatcol">
+  <div id="chathead"><b id="chatName">Chat</b><select id="agent" aria-label="Which AI agent does the work"></select></div>
+  <div id="chat"></div>
+  <div id="composer">
+    <div id="ideas"></div>
+    <textarea id="prompt" aria-label="Message" placeholder="Talk the scene through, or say what to change: who is there, where they stand, what time of day it is."></textarea>
+    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><span class="hint" id="micNote"></span><button id="bClear" title="Clear this scene's conversation">Clear</button><button id="bAsk" class="primary">Send</button></div>
+    <p class="hint" id="chatNote" role="status"></p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api = async (u, body) => { try { const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return await r.json(); } catch (e) { return {error:'The studio did not answer. Is it still running?'}; } };
+document.documentElement.dataset.theme = localStorage.getItem('sf-theme') || 'dark'; document.documentElement.dataset.accent = localStorage.getItem('sf-accent') || 'coral';
+let META = {scenes:[], sets:{}, characters:[], stories:[], agents:[], most:12};
+let cur = new URLSearchParams(location.search).get('s') || localStorage.getItem('sf-scene') || '', S = null, MODE = '3d', SEL = '', wasBusy = false, dirty = false, JOB = {};
+const EMPTY = '<div class="empty"><h3>No scene is open</h3><p class="hint">Choose one on the left, or make a new one: pick a place, say what is going on there, and stand characters from your library in it.</p></div>';
+const sure = (b, again = 'Press again') => { if (b.classList.contains('sure')) return true; const was = b.textContent; b.classList.add('sure'); b.textContent = again; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = was; } }, 4000); return false; };
+const setOf = k => META.sets[k] || {label:k, about:'', area:[-4, 4, -3, 1], plan:[-6, 6, -4, 3], times:['day'], things:[]};
+const where = s => { const x = setOf(s.set); return x.label + (x.times.length > 1 ? ', ' + s.time : ''); };
+const who = id => META.characters.find(c => c.id === id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100;
+const setOptions = pick => Object.entries(META.sets).map(([k, x]) => `<option value="${k}" ${k === pick ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
+const timeOptions = (set, pick) => setOf(set).times.map(t => `<option value="${t}" ${t === pick ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`).join('');
+
+/* ---- the library on the left */
+async function loadAll(keep) { const r = await api('/api/scenes'); if (r.error) { $('nNote').textContent = r.error; return; } META = r; drawList();
+  if (!$('nSet').options.length) { $('nSet').innerHTML = setOptions('park'); $('nTime').innerHTML = timeOptions('park'); $('nTime').disabled = false; }
+  const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
+  $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available ? '' : 'disabled'} ${a.id === pick ? 'selected' : ''}>${esc(a.label)} · ${esc(a.vendor)}${a.available ? '' : ' (not installed)'}</option>`).join(''); $('agent').hidden = r.agents.length < 2;
+  if (!r.agents.some(a => a.available)) { $('bAsk').disabled = true; $('chatNote').textContent = 'No AI agent is installed on this computer, so chat is unavailable. Everything else here works.'; $('nDesign').checked = false; $('nDesign').disabled = true; }
+  if (cur && !r.scenes.some(s => s.id === cur)) { cur = ''; S = null; }
+  if (cur && !keep) open(cur); else if (!cur) drawMain(); }
+function drawList() { const L = META.scenes; $('count').textContent = L.length ? '· ' + L.length : '';
+  $('list').innerHTML = L.map(s => `<button class="ccard ${s.id === cur ? 'sel' : ''}" data-id="${s.id}"><span class="pic">${s.picture ? `<img src="${esc(s.picture)}" alt="" loading="lazy">` : 'no picture yet'}</span><b>${esc(s.name)}</b><small>${esc(where(s))} · ${s.characters.length ? s.characters.length + (s.characters.length === 1 ? ' character' : ' characters') : 'nobody yet'}</small></button>`).join('')
+    || '<p class="hint" style="grid-column:1/-1">No scenes yet. Make the first one above.</p>';
+  $('list').querySelectorAll('.ccard').forEach(b => b.onclick = () => open(b.dataset.id)); }
+$('bNew').onclick = () => { $('newForm').hidden = !$('newForm').hidden; if (!$('newForm').hidden) $('nName').focus(); };
+$('nCancel').onclick = () => { $('newForm').hidden = true; };
+$('nSet').onchange = () => { $('nTime').innerHTML = timeOptions($('nSet').value); $('nTime').disabled = setOf($('nSet').value).times.length < 2; };
+$('newForm').onsubmit = async e => { e.preventDefault(); const say = t => $('nNote').textContent = t, name = $('nName').value.trim(), about = $('nAbout').value.trim();
+  if (!name && !about) { say('Give the scene a name, or say what the place is.'); return; }
+  $('nGo').disabled = true; say('Creating…'); const r = await api('/api/scenes/new', {name, about, set:$('nSet').value, time:$('nTime').value, design:$('nDesign').checked, agent:$('agent').value}); $('nGo').disabled = false;
+  if (!r.ok) { say(r.error || 'The scene could not be created.'); return; }
+  $('nName').value = ''; $('nAbout').value = ''; $('newForm').hidden = true; say(''); await loadAll(true); await open(r.id); poll(); };
+
+/* ---- one scene, in the middle */
+async function open(id, quiet) { const s = await api('/api/scene/' + id); if (s.error) { cur = ''; S = null; drawMain(); return; }
+  const same = S && S.id === id; cur = id; localStorage.setItem('sf-scene', id); history.replaceState(null, '', '/scenes?s=' + id);
+  if (quiet && same && dirty) { S = {...S, chat:s.chat, picture:s.picture, built:s.built}; drawChat(); drawStage(); return; }       // do not wipe what the person is changing
+  if (!same) MODE = s.built ? '3d' : '2d';
+  S = s; dirty = false; SEL = ''; drawList(); drawMain(); drawChat(); }
+function drawMain() { const m = $('main'); $('chatName').textContent = S ? 'Chat about ' + S.name : 'Chat'; drawIdeas();
+  if (!S) { m.innerHTML = EMPTY; drawChat(); return; }
+  const x = setOf(S.set), src = S.source;
+  m.innerHTML = `<div id="stage"></div>
+  <div class="cols plan">
+    <div class="card"><h3>The place</h3>
+      <label>Name<input id="fName" maxlength="60" value="${esc(S.name)}"></label>
+      <label>What this place is <span class="hint">(what it is and what is going on: stories start from this)</span><textarea id="fAbout" rows="4" maxlength="3000">${esc(S.about || '')}</textarea></label>
+      <div class="two"><label>Built on<select id="fSet">${setOptions(S.set)}</select></label>
+        <label>Time of day<select id="fTime" ${x.times.length < 2 ? 'disabled' : ''}>${timeOptions(S.set, S.time)}</select></label></div>
+      <p class="hint" id="setAbout">${esc(x.about)}${x.times.length < 2 ? ' This place has one time of day.' : ''}</p>
+      ${src ? `<p class="hint">From ${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(src.title || 'the web')}</a>` : esc(src.title || 'elsewhere')}${src.license ? ` · ${esc(src.license)}` : ''}${src.credit ? ` · ${esc(src.credit)}` : ''}.</p>` : ''}
+    </div>
+    <div class="card"><h3>Who is here <span class="hint" style="font-weight:400" id="whoCount"></span></h3>
+      <p class="hint" id="planHelp">The floor seen from above; the camera looks in from the bottom edge. A wide place scrolls sideways. Drag a character to their spot inside the dashed line, and drag the small dot to turn them. With the keyboard: Tab to a character, arrow keys move, [ and ] turn, Delete removes.</p>
+      <div id="planBox"></div>
+      <div class="row"><select id="pick" aria-label="A character from your library to add to the scene"></select><button id="bAdd">Add to scene</button></div>
+      <div id="rows"></div>
+      <p class="hint" id="whoNote" role="status"></p>
+    </div>
+  </div>
+  <div class="row"><button id="bSave" class="primary">Save &amp; update picture</button><span class="hint" id="saveNote" role="status" style="flex:3">${S.stale ? 'This scene has changed since its picture was made. Press the button to make it again.' : ''}</span><button id="bDelete" title="Remove this scene from the library. Its characters stay in the character library, and stories that already use the scene keep their copy.">Delete</button></div>
+  <div class="card"><h3>Use in a story</h3>
+    <p class="hint">A film gets the scene’s characters in its cast, with their voices, and the place ready to build with everyone standing at their spot. A story book gets the picture and the 3D model as files. A cinematic story, or one drawn in its own style, gets the description and the picture to draw from. The scene is copied in.</p>
+    <div class="row"><select id="uStory" aria-label="Which story">${META.stories.map(s => `<option value="${esc(s.name)}">${esc(s.title)} (${esc(s.label)})</option>`).join('') || '<option value="">You have no stories yet</option>'}</select>
+      <label class="inline" style="flex:none"><input type="checkbox" id="uAsk" checked> and ask that story’s chat to bring it in</label><button id="bUse" class="primary" ${META.stories.length ? '' : 'disabled'}>Add to story</button></div>
+    <p class="hint" id="useNote" role="status"></p>
+  </div>`;
+  drawStage(); drawPlan(); drawRows(); wire(); }
+function drawStage() { if (!S || !$('stage')) return; const s = $('stage');
+  const key = MODE + '|' + S.id + '|' + S.built + '|' + (S.picture || ''); if (s.dataset.key === key) return; s.dataset.key = key;
+  const modes = `<div id="modes"><button data-m="3d" class="${MODE === '3d' ? 'on' : ''}" aria-pressed="${MODE === '3d'}">3D</button><button data-m="2d" class="${MODE === '2d' ? 'on' : ''}" aria-pressed="${MODE === '2d'}">Picture</button></div>`;
+  const none = '<div class="msg0">No picture yet. Press “Save &amp; update picture” below and the studio builds it in a few seconds.</div>';
+  s.innerHTML = modes + (MODE === '3d' ? `<iframe title="${esc(S.name)} in 3D" src="/scene-view?id=${S.id}&t=${S.built}" allow="xr-spatial-tracking; fullscreen" allowfullscreen></iframe>`
+    : S.picture ? `<img class="shot" src="${esc(S.picture)}" alt="${esc(S.name)}: ${esc(where(S))} with ${esc(S.characters.map(c => c.name).join(', ') || 'nobody in it')}">` : none);
+  s.querySelectorAll('#modes button').forEach(b => b.onclick = () => { MODE = b.dataset.m; drawStage(); }); }
+const mark = () => { dirty = true; if ($('saveNote')) $('saveNote').textContent = 'Changed. Save to keep it and see the new picture and 3D view.'; };
+
+/* ---- who is here: the floor plan (metres; the far side is at the top, the camera at the bottom) and the same people as rows of numbers */
+const dirOf = f => [Math.sin(f * Math.PI / 180), Math.cos(f * Math.PI / 180)];      // on the plan, where down is towards the camera
+const wrap = f => { f = ((f + 180) % 360 + 360) % 360 - 180; return f === -180 ? 180 : Math.round(f * 10) / 10; };
+function drawPlan() { if (!S || !$('planBox')) return; const x = setOf(S.set), [px0, px1, py0, py1] = x.plan, [ax0, ax1, ay0, ay1] = x.area, W = px1 - px0, H = py1 - py0, box = $('planBox'), cw = box.clientWidth || 420, ppm = Math.max(cw / W, 32), u = 4.2 / ppm, R = 12 / ppm, fs = 10.5 / ppm, was = box.scrollLeft, fresh = box.dataset.shows !== S.id + '|' + S.set;      /* a wide place (the street) is drawn large enough to work in, and scrolls sideways */
+  const things = x.things.map(t => { const [cx, cy] = t.at, [w, d] = t.size, lab = `<text x="${cx}" y="${-cy + fs * 0.35}" font-size="${fs}" text-anchor="middle" class="tl">${esc(t.name)}</text>`;
+    return (t.round ? `<ellipse cx="${cx}" cy="${-cy}" rx="${w / 2}" ry="${d / 2}" class="thing"/>` : `<rect x="${cx - w / 2}" y="${-cy - d / 2}" width="${w}" height="${d}" rx="${u}" class="thing"/>`) + (w > fs * 2.2 ? lab : ''); }).join('');
+  const people = S.characters.map((c, i) => { const [dx, dy] = dirOf(c.facing), n = c.name || c.id;
+    return `<g class="who ${c.id === SEL ? 'sel' : ''} ${c.missing ? 'gone' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(n)}: ${c.at[0]} metres across, ${c.at[1]} metres back, turned ${c.facing} degrees. Arrow keys move, left and right square brackets turn, Delete removes." transform="translate(${c.at[0]} ${-c.at[1]})">
+      <line x1="0" y1="0" x2="${dx * R * 2.1}" y2="${dy * R * 2.1}" class="nose"/><circle r="${R}" class="body"/><text y="${fs * 0.36}" font-size="${fs * 1.05}" text-anchor="middle" class="ini">${esc(n.trim()[0] || '?')}</text>
+      <circle cx="${dx * R * 2.1}" cy="${dy * R * 2.1}" r="${R * 0.42}" class="turn"><title>Drag to turn ${esc(n)}</title></circle>
+      <text y="${-R - fs * 0.45}" font-size="${fs}" text-anchor="middle" class="nm">${esc(n.length <= 14 ? n : n.split(' ')[0])}</text></g>`; }).join('');
+  box.innerHTML = `<svg id="plan" style="width:${W * ppm > cw + 1 ? Math.round(W * ppm) + 'px' : '100%'}" viewBox="${px0} ${-py1} ${W} ${H}" role="group" aria-label="Floor plan of the ${esc(x.label.toLowerCase())}, seen from above" aria-describedby="planHelp">
+    <rect x="${px0}" y="${-py1}" width="${W}" height="${H}" class="floor"/>${things}
+    <rect x="${ax0}" y="${-ay1}" width="${ax1 - ax0}" height="${ay1 - ay0}" class="area" stroke-width="${u * 0.5}" stroke-dasharray="${u * 1.6} ${u * 1.2}"/>
+    <text x="${px0 + u}" y="${-py1 + fs * 1.2}" font-size="${fs}" class="edge">back</text><text x="${(px0 + px1) / 2}" y="${-py0 - fs * 0.5}" font-size="${fs}" text-anchor="middle" class="edge">▲ the camera looks in from here</text>${people}</svg>`;
+  $('plan').style.setProperty('--u', u); box.dataset.shows = S.id + '|' + S.set;
+  const C = S.characters, cx = C.length ? C.reduce((t, c) => t + c.at[0], 0) / C.length : (ax0 + ax1) / 2; box.scrollLeft = fresh ? (cx - px0) * ppm - cw / 2 : was; wirePlan(); }
+function place(i, redrawRows = true) { const c = S.characters[i], a = setOf(S.set).area; c.at = [r2(clamp(c.at[0], a[0], a[1])), r2(clamp(c.at[1], a[2], a[3]))]; c.facing = wrap(c.facing); mark(); drawPlan(); if (redrawRows) drawRows(); else syncRow(i); }
+function wirePlan() { const svg = $('plan'); if (!svg) return; let drag = null;
+  const at = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x, -q.y]; };
+  svg.querySelectorAll('.who').forEach(g => { const i = +g.dataset.i;
+    g.addEventListener('pointerdown', e => { e.preventDefault(); SEL = S.characters[i].id; const [x, y] = at(e), c = S.characters[i]; drag = {i, turn:e.target.classList.contains('turn'), ox:c.at[0] - x, oy:c.at[1] - y, id:e.pointerId}; svg.setPointerCapture(e.pointerId); svg.classList.add('dragging'); });
+    g.addEventListener('focus', () => { SEL = S.characters[i].id; svg.querySelectorAll('.who').forEach(o => o.classList.toggle('sel', o === g)); $('rows').querySelectorAll('.prow').forEach((r, k) => r.classList.toggle('sel', k === i)); });
+    g.addEventListener('keydown', e => { const c = S.characters[i], step = e.shiftKey ? 0.5 : 0.1, move = {ArrowLeft:[-step, 0], ArrowRight:[step, 0], ArrowUp:[0, step], ArrowDown:[0, -step]}[e.key], turn = {'[':-15, ']':15}[e.key];
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeWho(i); return; } if (!move && !turn) return; e.preventDefault();
+      if (move) c.at = [c.at[0] + move[0], c.at[1] + move[1]]; else c.facing += turn; place(i); const g2 = $('plan').querySelector(`.who[data-i="${i}"]`); if (g2) g2.focus(); }); });
+  svg.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const c = S.characters[drag.i], [x, y] = at(e), a = setOf(S.set).area;
+    if (drag.turn) c.facing = wrap(Math.round(Math.atan2(x - c.at[0], -(y - c.at[1])) * 180 / Math.PI / 5) * 5);
+    else c.at = [r2(clamp(Math.round((x + drag.ox) * 20) / 20, a[0], a[1])), r2(clamp(Math.round((y + drag.oy) * 20) / 20, a[2], a[3]))];
+    const g = svg.querySelector(`.who[data-i="${drag.i}"]`), [dx, dy] = dirOf(c.facing), R = +g.querySelector('.body').getAttribute('r'); g.setAttribute('transform', `translate(${c.at[0]} ${-c.at[1]})`);        // move what is there; a redraw would drop the drag
+    g.querySelector('.nose').setAttribute('x2', dx * R * 2.1); g.querySelector('.nose').setAttribute('y2', dy * R * 2.1); g.querySelector('.turn').setAttribute('cx', dx * R * 2.1); g.querySelector('.turn').setAttribute('cy', dy * R * 2.1); syncRow(drag.i); });
+  const end = e => { if (!drag) return; const i = drag.i; drag = null; svg.classList.remove('dragging'); place(i); }; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end); }
+function drawRows() { if (!S || !$('rows')) return; const C = S.characters, a = setOf(S.set).area, free = META.characters.filter(c => !C.some(x => x.id === c.id));
+  $('whoCount').textContent = C.length ? `· ${C.length}` : '';
+  $('pick').innerHTML = (free.length ? '<option value="">Choose a character…</option>' : `<option value="">${META.characters.length ? 'Everyone in your library is already here' : 'Your character library is empty'}</option>`)
+    + free.map(c => `<option value="${c.id}" ${c.can_stand ? '' : 'disabled'}>${esc(c.name)}${c.can_stand ? '' : ' (no body or picture yet)'}</option>`).join(''); $('pick').disabled = !free.length; $('bAdd').disabled = !free.length || C.length >= META.most;
+  $('rows').innerHTML = C.map((c, i) => { const p = who(c.id), n = esc(c.name || c.id);
+    return `<div class="prow ${c.id === SEL ? 'sel' : ''}" data-i="${i}">${p && p.picture ? `<img src="${esc(p.picture)}" alt="">` : '<i></i>'}<b>${n}${c.missing ? '<small>no longer in your character library; left out of the picture</small>' : ''}</b>
+      <label>Across<input type="number" data-k="x" min="${a[0]}" max="${a[1]}" step="0.1" value="${c.at[0]}" aria-label="${n}: metres across, from ${a[0]} on the left to ${a[1]} on the right"></label>
+      <label>Back<input type="number" data-k="y" min="${a[2]}" max="${a[3]}" step="0.1" value="${c.at[1]}" aria-label="${n}: metres back, from ${a[2]} at the front to ${a[3]} at the back"></label>
+      <label>Turned<input type="number" data-k="f" min="-180" max="180" step="15" value="${c.facing}" aria-label="${n}: turned, in degrees. 0 faces the camera, 90 faces right, 180 faces away, minus 90 faces left"></label>
+      <button class="small" data-x="1" aria-label="Remove ${n} from the scene" title="Remove ${n} from the scene">✕</button></div>`; }).join('')
+    || '<p class="hint">Nobody is here yet. Choose a character above and press “Add to scene”. Characters are made on the <a href="/characters" style="color:var(--accent)">Characters</a> page.</p>';
+  $('rows').querySelectorAll('.prow').forEach(row => { const i = +row.dataset.i;
+    row.querySelectorAll('input').forEach(inp => inp.oninput = () => { const c = S.characters[i], v = parseFloat(inp.value); if (!isFinite(v)) return; if (inp.dataset.k === 'x') c.at = [clamp(v, a[0], a[1]), c.at[1]]; else if (inp.dataset.k === 'y') c.at = [c.at[0], clamp(v, a[2], a[3])]; else c.facing = wrap(v); SEL = c.id; mark(); drawPlan(); });
+    row.querySelectorAll('input').forEach(inp => inp.onchange = () => syncRow(i));
+    row.querySelector('button').onclick = () => removeWho(i); }); }
+function syncRow(i) { const row = $('rows').querySelector(`.prow[data-i="${i}"]`), c = S.characters[i]; if (!row || !c) return; row.querySelectorAll('input').forEach(inp => { if (document.activeElement !== inp || event && event.type === 'change') inp.value = inp.dataset.k === 'x' ? c.at[0] : inp.dataset.k === 'y' ? c.at[1] : c.facing; }); }
+function removeWho(i) { const c = S.characters[i]; S.characters.splice(i, 1); SEL = ''; mark(); drawPlan(); drawRows(); $('whoNote').textContent = `${c.name || c.id} is out of the scene. They are still in your character library.`; $('pick').focus(); }
+function freeSpot() { const x = setOf(S.set), [x0, x1, y0, y1] = x.area, blocks = x.things.filter(t => !['rug', 'road'].includes(t.name)); let best = null;       // the same rule as the command line: apart from everyone and everything, near the middle and the front
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 13; i++) { const px = x0 + (x1 - x0) * (i + 0.5) / 13, py = y0 + (y1 - y0) * (0.25 + 0.12 * j);
+    if (blocks.some(t => Math.abs(px - t.at[0]) < t.size[0] / 2 + 0.35 && Math.abs(py - t.at[1]) < t.size[1] / 2 + 0.35)) continue;
+    const near = Math.min(9, ...S.characters.map(c => Math.hypot(px - c.at[0], py - c.at[1]))), score = Math.min(near, 2.5) - 0.12 * Math.abs(px - (x0 + x1) / 2) - 0.1 * j; if (!best || score > best[0]) best = [score, [r2(px), r2(py)]]; }
+  return best ? best[1] : [r2((x0 + x1) / 2), r2((y0 + y1) / 2)]; }
+function readForm() { return {name:$('fName').value.trim(), about:$('fAbout').value.trim(), set:$('fSet').value, time:$('fTime').value, characters:S.characters.map(c => ({id:c.id, at:c.at, facing:c.facing}))}; }
+async function saveNow(build = true) { const say = t => $('saveNote').textContent = t; say('Saving…');
+  const r = await api(`/api/scene/${S.id}/save`, {scene:readForm(), build}); if (!r.ok) { say(r.error || 'Not saved.'); return false; }
+  dirty = false; S = {...S, ...r.scene}; say(r.building ? 'Saved. Blender is building the scene and taking its picture…' : build ? 'Saved. The studio is busy, so the picture will be made when you press this again.' : 'Saved.');
+  await loadAll(true); drawList(); drawPlan(); drawRows(); $('chatName').textContent = 'Chat about ' + S.name; poll(); return true; }
+function wire() { const m = $('main');
+  m.querySelectorAll('#fName,#fAbout,#fTime').forEach(e => e.addEventListener('input', mark));
+  $('fSet').onchange = () => { const x = setOf($('fSet').value); S.set = $('fSet').value; S.time = x.times.includes(S.time) ? S.time : x.times[0]; $('fTime').innerHTML = timeOptions(S.set, S.time); $('fTime').disabled = x.times.length < 2;
+    $('setAbout').textContent = x.about + (x.times.length < 2 ? ' This place has one time of day.' : ''); S.characters.forEach(c => { c.at = [r2(clamp(c.at[0], x.area[0], x.area[1])), r2(clamp(c.at[1], x.area[2], x.area[3]))]; });      // another place has another floor: everyone is kept inside it
+    mark(); drawPlan(); drawRows(); $('whoNote').textContent = S.characters.length ? 'This place has a different floor. Check where everyone stands.' : ''; };
+  $('fTime').onchange = () => { S.time = $('fTime').value; };
+  $('bAdd').onclick = () => { const id = $('pick').value, p = who(id); if (!p) { $('whoNote').textContent = 'Choose a character first.'; $('pick').focus(); return; }
+    S.characters.push({id, name:p.name, at:freeSpot(), facing:0}); SEL = id; mark(); drawPlan(); drawRows(); $('whoNote').textContent = `${p.name} is in the scene. Drag them to their spot, or type it in their row.`;
+    const g = $('plan').querySelector(`.who[data-i="${S.characters.length - 1}"]`); if (g) g.focus(); };
+  $('bSave').onclick = () => saveNow(true);
+  $('bDelete').onclick = async e => { if (!sure(e.currentTarget, 'Press again to delete')) return; const r = await api(`/api/scene/${S.id}/delete`, {}); if (r.error) { $('saveNote').textContent = r.error; return; }
+    cur = ''; S = null; localStorage.removeItem('sf-scene'); history.replaceState(null, '', '/scenes'); await loadAll(); };
+  $('bUse').onclick = async () => { const say = t => $('useNote').textContent = t, story = $('uStory').value; if (!story) return; if (dirty && !(await saveNow(false))) return;
+    say('Adding…'); const r = await api(`/api/scene/${S.id}/use`, {story, ask:$('uAsk').checked, agent:$('agent').value}); if (!r.ok) { say(r.error || 'That did not work.'); return; }
+    const n = Object.keys(r.cast || {}).length, what = r.kind === 'film' ? `the film${n ? `, and its ${n === 1 ? 'character is' : n + ' characters are'} in the cast` : ''}` : r.kind === 'page' ? (r.files.length ? 'the story’s files, as a picture and a 3D model' : 'the story’s list of scenes (build its picture first to give the story the files too)') : 'the story’s list of scenes, to draw from';
+    $('useNote').innerHTML = `${esc(r.name)} is in ${what}. ${r.left_out.length ? esc(r.left_out.join(', ')) + ' could not come along. ' : ''}${r.asked ? (r.queued ? 'The request to bring it in is waiting its turn in that story’s chat.' : 'That story’s chat is bringing it in now.') : 'Tell that story’s chat what should happen there.'} <a href="/" style="color:var(--accent)">Go to your stories</a>`; poll(); }; }
+
+/* ---- the chat about this scene */
+const num = n => n == null ? '' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n));
+function drawIdeas() { const ideas = S ? ['Who else belongs here?', 'Move them so every face shows', 'Turn them towards each other', 'What is missing?'] : [];
+  $('ideas').innerHTML = ideas.map(t => `<button>${esc(t)}</button>`).join(''); $('ideas').querySelectorAll('button').forEach(b => b.onclick = () => { $('prompt').value = b.textContent; $('prompt').focus(); }); }
+function drawChat(working) { const c = $('chat'), msgs = (S && S.chat) || [];
+  c.innerHTML = (msgs.length ? '' : `<div class="msg intro">${S ? 'This is this scene’s own chat. Talk it through, typed or dictated: what the place is, who is there, where they stand and which way they look. The assistant changes the scene, looks at the new picture and reports back here.' : 'Open or make a scene to talk about it here. Or just type the place you have in mind and press Send: a new scene is started from your words.'}</div>`)
+    + msgs.map(m => `<div class="msg ${m.role === 'you' ? 'you' : 'claude'}">${esc(m.text)}${m.role === 'claude' && m.metrics ? `<span class="meta">${[m.metrics.agent_seconds && Math.round(m.metrics.agent_seconds) + 's', m.metrics.tokens_out && num(m.metrics.tokens_out) + ' tokens out', m.metrics.cost_usd && '$' + m.metrics.cost_usd.toFixed(2)].filter(Boolean).join(' · ')}</span>` : ''}</div>`).join('')
+    + (working ? `<div class="msg claude working">${esc(working)}</div>` : ''); c.scrollTop = c.scrollHeight; }
+$('bAsk').onclick = async () => { const text = $('prompt').value.trim(), say = t => $('chatNote').textContent = t; if (!text) return;
+  if (!S) { say('Starting a new scene…'); const r = await api('/api/scenes/new', {about:text, set:'stage', design:true, agent:$('agent').value}); if (!r.ok) { say(r.error || 'The scene could not be started.'); return; }
+    $('prompt').value = ''; say(''); await loadAll(true); await open(r.id); poll(); return; }
+  if (dirty && !(await saveNow(false))) { say('Your changes could not be saved, so nothing was sent.'); return; }
+  const r = await api(`/api/scene/${S.id}/ask`, {prompt:text, agent:$('agent').value}); if (!r.ok) { say(r.error || 'The studio is busy; try again in a moment.'); return; }
+  $('prompt').value = ''; say(''); await open(S.id, true); poll(); };
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
+$('bClear').onclick = async () => { if (!S) return; const r = await api(`/api/scene/${S.id}/newchat`, {}); if (r.error) { $('chatNote').textContent = r.error; return; } S.chat = []; drawChat(); };
+$('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+$('bMic').onclick = () => { if (!SR) { $('micNote').textContent = 'Dictation is not available in this browser.'; return; } if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = false; const base = $('prompt').value; let said = '';
+  rec.onresult = e => { said = [...e.results].map(r => r[0].transcript).join(' '); $('prompt').value = (base ? base + ' ' : '') + said; };
+  rec.onend = () => { rec = null; $('bMic').classList.remove('live'); $('micNote').textContent = ''; }; rec.onerror = e => { $('micNote').textContent = 'Dictation stopped: ' + e.error; };
+  rec.start(); $('bMic').classList.add('live'); $('micNote').textContent = 'Listening… press again to stop.'; };
+
+/* ---- what the studio is doing: one job at a time, shared with the stories and the characters */
+async function poll() { const j = await api('/api/job'); if (j.error) return; JOB = j; const st = $('status'), mine = S && j.scene === S.id, agent = (META.agents || []).find(a => a.id === j.title), name = agent ? agent.label : ['scene', 'character'].includes(j.title) ? 'Blender' : j.title;
+  st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? `${name} working…${j.percent != null ? ' ' + j.percent + '%' : ''}` : j.code ? `${name} failed` : j.code === 0 ? `${name} done` : 'idle';
+  if (j.running && mine && agent) drawChat((j.steps || []).slice(-6).map(s => '• ' + s).join('\n') || 'Thinking…');
+  if (j.running && mine && !agent && $('saveNote') && !dirty) $('saveNote').textContent = `Blender is building the scene and taking its picture…${j.percent != null ? ' ' + j.percent + '%' : ''}`;
+  if (wasBusy && !j.running) { await loadAll(true); if (S) { await open(S.id, true); if ($('stage')) drawStage(); if (j.code && mine && $('saveNote')) $('saveNote').textContent = 'The picture could not be made: ' + String(j.log || '').trim().split('\n').slice(-2).join(' ').slice(-240); else if (mine && $('saveNote') && !dirty) $('saveNote').textContent = 'The picture and the 3D view are up to date.'; } }
+  wasBusy = j.running; }
+setInterval(poll, 1500); $('main').innerHTML = EMPTY; loadAll(); poll(); drawChat();
+</script>
+<script src="/guide.js"></script>
+</body>
+</html>

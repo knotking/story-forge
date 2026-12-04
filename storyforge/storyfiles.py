@@ -4,14 +4,16 @@
   story book   story.json (title, "kind": "book") + page/ (the interactive web page, starting at index.html)
   a skill's    story.json (title, "kind": "<skill name>") + page/ (whatever that skill makes, as a web page; see skillfiles.py)
   cinematic    story.json (title, "kind": "cinematic") + cinematic/ (beats, drawing code and sound code) + page/ (the film built from it)
+  drawn in Python   a skill's kind whose frames are drawn in Python (see pyfilm.py): film/ (narration and drawing code) + page/ (the video and its player)
 """
 import json, os, re, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PARTS = ("story.json", "scene.py", "page", "sounds", "cinematic")        # everything that is the story itself; build/ and versions/ are not
-PAGE_FILE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(html|js|css|json|png|jpg|jpeg|webp|gif|svg|woff2|mp3|wav|ogg|glb|txt)$")
+PARTS = ("story.json", "scene.py", "page", "sounds", "cinematic", "film")        # everything that is the story itself; build/ and versions/ are not
+PAGE_FILE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(html|js|css|json|png|jpg|jpeg|webp|gif|svg|woff2|mp3|wav|ogg|glb|txt|mp4)$")
 SOUND_FILE = re.compile(r"^[A-Za-z0-9_]{1,64}\.wav$")
 CINE_FILE = re.compile(r"^cinematic/(src/[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(js|json)|audio/[A-Za-z0-9_]{1,64}\.py)$")
+FILM_FILE = re.compile(r"^film/[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(py|json|txt)$")          # the code of a story drawn in Python (pyfilm.py)
 SKIP = shutil.ignore_patterns("__pycache__", "node_modules", "build")
 
 
@@ -54,6 +56,8 @@ def new_story(d, kind="film", title="", starter=True):
         os.makedirs(d)
         try: skillfiles.start_page(kind, os.path.join(d, "page"), title)
         except Exception: shutil.rmtree(d, ignore_errors=True); raise
+        starter = os.path.join(skillfiles.SKILLS, kind, "starter")                 # a skill that draws its stories in Python starts each one with this code
+        if os.path.isdir(starter): shutil.copytree(starter, os.path.join(d, "film"), ignore=SKIP)
         json.dump({"title": title, "kind": kind}, open(os.path.join(d, "story.json"), "w"), indent=2)
         return d
     if kind == "cinematic":
@@ -90,6 +94,6 @@ def pack_names(d):
 def pack_ok(rel):
     """Is this a file a pack may hold? Only the story's own files, one folder deep, with known kinds of name."""
     parts = rel.split("/")
-    if CINE_FILE.match(rel): return True
+    if CINE_FILE.match(rel) or FILM_FILE.match(rel): return True
     if parts in (["story.json"], ["scene.py"]): return True
     return len(parts) == 2 and ((parts[0] == "page" and bool(PAGE_FILE.match(parts[1]))) or (parts[0] == "sounds" and bool(SOUND_FILE.match(parts[1]))))

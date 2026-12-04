@@ -1,0 +1,11 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.0, "pitch": 1.0},
+  "lead": 0.6,
+  "gap": 0.4,
+  "tail": 1.6,
+  "lines": [
+    "Every story starts with someone who wants something.",
+    "This one has not been written yet.",
+    "Say what it should be about, and it will be."
+  ]
+}

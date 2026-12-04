@@ -333,7 +333,7 @@ $('bMic').onclick = () => { if (!SR) { $('micNote').textContent = 'Dictation is 
   rec.start(); $('bMic').classList.add('live'); $('micNote').textContent = 'Listening… press again to stop.'; };
 
 /* ---- what the studio is doing: one job at a time, shared with the stories */
-async function poll() { const j = await api('/api/job'); if (j.error) return; JOB = j; const st = $('status'), mine = C && j.character === C.id, agent = (META.agents || []).find(a => a.id === j.title), name = agent ? agent.label : j.title === 'character' ? 'Blender' : j.title;
+async function poll() { const j = await api('/api/job'); if (j.error) return; JOB = j; const st = $('status'), mine = C && j.character === C.id, agent = (META.agents || []).find(a => a.id === j.title), name = agent ? agent.label : ['character', 'scene'].includes(j.title) ? 'Blender' : j.title;
   st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? `${name} working…${j.percent != null ? ' ' + j.percent + '%' : ''}` : j.code ? `${name} failed` : j.code === 0 ? `${name} done` : 'idle';
   if (j.running && mine && agent) drawChat((j.steps || []).slice(-6).map(s => '• ' + s).join('\n') || 'Thinking…');
   if (wasBusy && !j.running) { await loadAll(true); if (C) { await open(C.id, true); if ($('stage')) drawStage(); if (j.code && mine && $('saveNote')) $('saveNote').textContent = 'The pictures could not be made: ' + String(j.log || '').trim().split('\n').slice(-2).join(' ').slice(-240); else if (mine && $('saveNote') && !dirty) $('saveNote').textContent = 'The pictures and the 3D model are up to date.'; } }
@@ -341,5 +341,6 @@ async function poll() { const j = await api('/api/job'); if (j.error) return; JO
   wasBusy = j.running; }
 poll.n = 0; setInterval(poll, 1500); loadAll(); poll(); drawChat();
 </script>
+<script src="/guide.js"></script>
 </body>
 </html>

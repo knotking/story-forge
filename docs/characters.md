@@ -4,7 +4,7 @@ A character is made once and reused in any story: a film, a story book, a cinema
 This page covers the Characters page in the studio, the `character` command, what is stored where, and what leaves
 your computer.
 
-Open it from the **Characters** tab on the studio's home screen, or at http://127.0.0.1:8765/characters.
+Open it from **Library → ＋ Make or edit characters** on the studio's home screen, or at http://127.0.0.1:8765/characters.
 
 ## Sample characters
 
