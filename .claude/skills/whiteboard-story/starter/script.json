@@ -1,0 +1,12 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.0, "pitch": 1.0},
+  "lead": 0.6,
+  "gap": 0.45,
+  "tail": 1.8,
+  "lines": [
+    "Every explanation starts with a blank board.",
+    "Then one idea is drawn, on the very word that names it.",
+    {"text": "An arrow leads to the next one, and a picture starts to form.", "gap": 1.1},
+    "Say what yours should explain, and the marker will do the rest."
+  ]
+}

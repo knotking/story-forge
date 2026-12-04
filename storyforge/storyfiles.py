@@ -1,6 +1,7 @@
 """What a story is made of on disk, in one place. Undo, versions, pack/unpack and new stories all go through here.
 
   film         story.json (words, cast, voices, music) + scene.py (pictures) + sounds/ (the story's own sounds)
+               "style": "clay" in its story.json makes it Claymation, the stop-motion clay look (bl/clay.py); absent or "standard" is the usual look
   story book   story.json (title, "kind": "book") + page/ (the interactive web page, starting at index.html)
   a skill's    story.json (title, "kind": "<skill name>") + page/ (whatever that skill makes, as a web page; see skillfiles.py)
   cinematic    story.json (title, "kind": "cinematic") + cinematic/ (beats, drawing code and sound code) + page/ (the film built from it)
@@ -46,10 +47,10 @@ def replace_parts(src, dst, only_present=False):
 
 
 def new_story(d, kind="film", title="", starter=True):
-    """Make a new story folder. A film starts from the film template; a story book from the template page (or empty, `starter=False`);
+    """Make a new story folder. A film starts from the film template (kind "clay": the same, with the clay look on); a story book from the template page (or empty, `starter=False`);
     a cinematic story from the template project, with its page already built so it plays at once."""
     if os.path.exists(d): raise ValueError("a story with that name exists")
-    if kind not in ("film", "book", "cinematic"):          # a kind that a skill adds (skillfiles.py): a page, started from the skill's template if it has one
+    if kind not in ("film", "clay", "book", "cinematic"):          # a kind that a skill adds (skillfiles.py): a page, started from the skill's template if it has one
         from . import skillfiles
         title = title or os.path.basename(d).replace("_", " ").title()
         if not skillfiles.kind_of(kind): raise ValueError(f"no skill makes a kind of story called {kind}")
@@ -73,8 +74,9 @@ def new_story(d, kind="film", title="", starter=True):
         json.dump({"title": title or os.path.basename(d).replace("_", " ").title(), "kind": "book"}, open(os.path.join(d, "story.json"), "w"), indent=2)
     else:
         shutil.copytree(os.path.join(HERE, "template"), d, ignore=shutil.ignore_patterns("__pycache__"))
-        if title:
-            p = os.path.join(d, "story.json"); c = json.load(open(p)); c["title"] = title; json.dump(c, open(p, "w"), indent=2)
+        if title or kind == "clay":                         # Claymation is a film with the clay look switched on (storyforge/bl/clay.py)
+            p = os.path.join(d, "story.json"); c = json.load(open(p)); c.update({"title": title} if title else {}, **({"style": "clay"} if kind == "clay" else {}))
+            json.dump(c, open(p, "w"), indent=2)
     return d
 
 

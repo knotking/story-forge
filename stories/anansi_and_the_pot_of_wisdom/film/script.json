@@ -1,0 +1,28 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 0.95, "pitch": 0.96},
+  "lead": 4.2,
+  "gap": 0.45,
+  "tail": 3.8,
+  "poster": 7.5,
+  "lines": [
+    "Long ago, there lived a spider called Anansi, who wanted to be the wisest of all.",
+    "So he went from village to village, gathering every scrap of wisdom he could find.",
+    "He took the farmer's knowing of the rain, and the grandmother's songs for healing.",
+    "He took the tortoise's patience, and the secrets the birds had seen from the sky.",
+    "He packed it all into a great clay pot, and sealed it tight.",
+    {"text": "Now it is all mine, said Anansi, and no one else shall have a drop.", "gap": 0.7},
+    "That night he crept into the forest, to hide it at the top of the tallest tree.",
+    "He tied the pot to his belly, and began to climb.",
+    {"text": "But the pot was in his way. Again and again he slipped, and slid, and tumbled down.", "gap": 0.7},
+    {"text": "Below, his little son Ntikuma had followed, and was watching.", "say": "Below, his little son Enteekooma had followed, and was watching."},
+    {"text": "Father, he called, why not tie the pot on your back?", "gap": 0.7},
+    "Anansi tried it, and up he went, as easily as walking.",
+    "At the very top, among the stars, he stopped.",
+    {"text": "I have all the wisdom in the world, he thought, and still a child knew better than I.", "gap": 0.6},
+    "In a rage, he hurled the pot from the tree.",
+    {"text": "It burst upon the ground, and the wisdom flew out on the wind.", "gap": 0.7},
+    "It blew across rivers and hills, into every village and every home.",
+    {"text": "And that is why no one has all the wisdom in the world.", "gap": 0.6},
+    "Everyone has a little, and we are wisest when we share it."
+  ]
+}

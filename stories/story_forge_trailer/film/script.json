@@ -1,0 +1,20 @@
+{
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.0, "pitch": 1.0},
+  "lead": 0.15,
+  "gap": 0.5,
+  "tail": 3.6,
+  "poster": 10.0,
+  "lines": [
+    {"text": "You tell it a story.", "gap": 0.2},
+    {"text": "It makes this.", "gap": 1.6},
+    {"text": "Describe it in a chat.", "gap": 0.45},
+    {"text": "Get a narrated film.", "gap": 1.5},
+    {"text": "Eight styles. One chat.", "gap": 16.2},
+    {"text": "Make a character once. Cast it in any story.", "gap": 1.2},
+    {"text": "Build scenes. Choose voices.", "gap": 1.2},
+    {"text": "Drawn in code. Rendered in Blender.", "gap": 1.2},
+    {"text": "In a studio on your own computer.", "gap": 1.1},
+    {"text": "Story forge.", "gap": 0.6},
+    "Tell it your story."
+  ]
+}

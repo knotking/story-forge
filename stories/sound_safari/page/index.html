@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sound Safari</title>
+<link rel="icon" href="data:,">
+<style>
+/* Sound Safari: a 3D world of sound islands for practising speech sounds with 1000 words.
+   Files: index.html (this layout), words.js (the words and characters, built by ../tools/make_words.py), audio.js and *.mp3 (recorded
+   voices, built by ../tools/make_audio.py), world.js (the 3D islands and characters), app.js (the games, sound, progress). */
+:root { --ink:#1f3440; --paper:#fffdf4; --accent:#f2603c; --soft:#56707a; --hi:#c2255c; --ok:#2f9e44; --font:ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif; }
+* { box-sizing:border-box; } html, body { height:100%; margin:0; }
+body { font-family:var(--font); color:var(--ink); background:#aee4ff; overflow:hidden; font-size:18px; line-height:1.4; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+button { font:inherit; color:inherit; cursor:pointer; border:3px solid var(--ink); border-radius:18px; background:var(--paper); min-height:56px; min-width:56px; padding:8px 16px; font-weight:800; box-shadow:0 4px 0 var(--ink); touch-action:manipulation; }
+button:active { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); } button:focus-visible { outline:4px solid #1c7ed6; outline-offset:3px; }
+button.go { background:var(--accent); color:#fff; } button:disabled { opacity:.45; cursor:default; } [hidden] { display:none !important; }
+button[aria-pressed="true"] { background:#d3f9d8; } button[aria-pressed="true"]::before { content:"✓ "; }
+mark { background:none; color:var(--hi); font-weight:900; text-decoration:underline; text-decoration-thickness:.12em; text-underline-offset:.12em; }
+.row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; align-items:stretch; }
+.lbl { font-weight:800; text-align:center; color:var(--ink); background:rgba(255,253,244,.9); border-radius:999px; padding:2px 14px; align-self:center; }
+
+#top { position:fixed; left:max(10px, env(safe-area-inset-left)); right:max(10px, env(safe-area-inset-right)); top:max(10px, env(safe-area-inset-top)); display:flex; gap:8px; align-items:center; pointer-events:none; z-index:5; }
+#top > * { pointer-events:auto; } #top .sp { flex:1; }
+#top button { min-height:52px; padding:6px 12px; }
+#where, #stars { background:var(--paper); border:3px solid var(--ink); border-radius:999px; padding:6px 14px; font-weight:800; box-shadow:0 4px 0 var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#cap { position:fixed; left:10px; right:10px; margin:0 auto; width:fit-content; top:calc(max(10px, env(safe-area-inset-top)) + 68px); max-width:min(760px, calc(100vw - 20px)); background:rgba(255,253,244,.96); border:3px solid var(--ink); border-radius:18px; padding:6px 16px; font-size:clamp(18px, 2.6vw, 24px); font-weight:700; text-align:center; z-index:4; pointer-events:none; }
+#cap b { color:var(--soft); font-size:.72em; display:block; line-height:1.1; letter-spacing:.02em; }
+#dots { position:fixed; left:10px; right:10px; margin:0 auto; width:fit-content; bottom:calc(max(10px, env(safe-area-inset-bottom)) + 4px); display:flex; gap:4px; background:rgba(255,253,244,.92); border:3px solid var(--ink); border-radius:999px; padding:4px 12px; font-size:20px; z-index:4; flex-wrap:wrap; justify-content:center; }
+#dots span { min-width:1.2em; text-align:center; }
+#dock { position:fixed; left:0; right:0; bottom:max(10px, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; align-items:center; padding:0 10px; z-index:5; pointer-events:none; }
+#dock > * { pointer-events:auto; } #dock.up { bottom:calc(max(10px, env(safe-area-inset-bottom)) + 52px); }
+.gate { display:flex; flex-direction:column; align-items:center; min-width:104px; padding:8px 12px; line-height:1.15; font-size:20px; }
+.gate .pi { font-size:22px; letter-spacing:2px; } .gate small { font-weight:700; color:var(--soft); font-size:14px; }
+.gate[data-p="I"] { border-color:#2f7d32; box-shadow:0 4px 0 #2f7d32; } .gate[data-p="M"] { border-color:#a86a00; box-shadow:0 4px 0 #a86a00; } .gate[data-p="F"] { border-color:#b3261e; box-shadow:0 4px 0 #b3261e; }
+.game { font-size:17px; min-height:52px; padding:6px 12px; }
+
+#hot { position:fixed; inset:0; pointer-events:none; z-index:3; overflow:hidden; }
+#hot button { position:absolute; pointer-events:auto; transform:translate(-50%, -50%); }
+.isle { min-width:60px; min-height:56px; padding:2px 10px; border-radius:16px; line-height:1.05; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.isle b { font-size:24px; } .isle i { font-style:normal; font-size:12px; color:var(--soft); font-weight:800; white-space:nowrap; }
+.isle.rest { opacity:.55; } .isle.today { border-color:var(--accent); box-shadow:0 4px 0 var(--accent); } .isle.today b::after { content:" 🚩"; font-size:14px; }
+.isle.small { min-width:52px; min-height:48px; padding:1px 5px; border-width:2px; border-radius:12px; } .isle.small b { font-size:17px; white-space:nowrap; } .isle.small i { font-size:11px; }
+.hs { background:transparent; border-color:transparent; box-shadow:none; border-radius:50%; padding:0; }
+#hot button:active { transform:translate(-50%, -47%); } .hs:active { box-shadow:none; } .hs:focus-visible { outline:5px solid #1c7ed6; outline-offset:0; }
+
+#wp { position:fixed; left:50%; transform:translateX(-50%); bottom:max(8px, env(safe-area-inset-bottom)); width:min(720px, calc(100vw - 16px)); background:var(--paper); border:3px solid var(--ink); border-radius:22px; padding:10px 12px 12px; box-shadow:0 5px 0 var(--ink); display:flex; flex-direction:column; gap:8px; z-index:6; max-height:62vh; overflow:auto; }
+#wpWord { font-size:clamp(40px, 9vw, 68px); font-weight:900; text-align:center; line-height:1.05; letter-spacing:.02em; } #wpWord.sent { font-size:clamp(24px, 4.6vw, 36px); line-height:1.2; }
+#wpMeta { text-align:center; color:var(--soft); font-weight:700; font-size:15px; }
+#wp .row button { flex:1 1 0; min-width:96px; font-size:19px; min-height:60px; padding:6px 8px; }
+#wpJudge { border-top:3px dashed #c9d3cf; padding-top:8px; } #wpJudge .lbl { flex-basis:100%; background:none; padding:0; font-size:15px; color:var(--soft); }
+#wpJudge button[data-r="got"] { background:#d3f9d8; } #wpJudge button[data-r="nearly"] { background:#fff3bf; } #wpJudge button[data-r="later"] { background:#e7f0f5; }
+#wpRec { display:flex; gap:10px; align-items:center; font-weight:800; } #wpRec .bar { flex:1; height:18px; border:3px solid var(--ink); border-radius:999px; overflow:hidden; background:#fff; } #wpRec .bar i { display:block; height:100%; width:0; background:repeating-linear-gradient(45deg, #f2603c, #f2603c 8px, #ffa48a 8px, #ffa48a 16px); }
+#wpNote { text-align:center; font-size:15px; font-weight:700; color:var(--soft); }
+#wpClose { align-self:center; min-height:48px; font-size:16px; padding:4px 14px; }
+
+.card { position:fixed; inset:0; display:flex; align-items:flex-end; padding:clamp(16px, 5vw, 56px); background:linear-gradient(180deg, rgba(13,71,98,0) 0%, rgba(13,71,98,.35) 45%, rgba(13,71,98,.93) 100%); z-index:20; }
+.card .in { max-width:600px; color:#fff; display:flex; flex-direction:column; gap:12px; align-items:flex-start; } .card h1 { margin:0; font-size:clamp(40px, 8vw, 72px); line-height:1.02; } .card p { margin:0; }
+.card .go { font-size:26px; min-height:72px; padding:10px 28px; } .card .fine { font-size:14px; opacity:.92; } .card .fine button { min-height:44px; font-size:14px; padding:2px 10px; color:var(--ink); }
+.sheet { position:fixed; inset:0; background:rgba(13,71,98,.55); display:flex; align-items:center; justify-content:center; padding:10px; z-index:30; }
+.sheet .in { background:var(--paper); border:3px solid var(--ink); border-radius:22px; box-shadow:0 6px 0 var(--ink); padding:16px; width:min(860px, 100%); max-height:100%; overflow:auto; display:flex; flex-direction:column; gap:12px; user-select:text; -webkit-user-select:text; }
+.sheet h2 { margin:0; font-size:26px; } .sheet h3 { margin:6px 0 0; font-size:19px; } .sheet p { margin:0; }
+.sheet .hd { position:sticky; top:-16px; margin:-16px -16px 0; padding:12px 16px 8px; background:var(--paper); display:flex; align-items:center; gap:10px; z-index:2; border-bottom:2px solid #d5ddd9; } .sheet .hd h2 { flex:1; }
+#reward .in { align-items:center; text-align:center; width:min(560px, 100%); } #rwStars { font-size:44px; line-height:1.1; letter-spacing:4px; } #rwNew { font-size:34px; }
+#reward .row button { font-size:20px; min-height:64px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; } .chip { min-height:56px; padding:4px 12px; font-size:18px; border-radius:14px; display:flex; align-items:center; gap:6px; } .chip .e { font-size:28px; }
+.note { background:#fff3bf; border:2px solid #a86a00; border-radius:14px; padding:10px 12px; font-size:15px; }
+table { border-collapse:collapse; width:100%; font-size:15px; } th, td { border-bottom:1px solid #d5ddd9; padding:5px 6px; text-align:left; } td.n, th.n { text-align:right; white-space:nowrap; }
+.meter { display:inline-block; width:70px; height:10px; border:2px solid var(--ink); border-radius:999px; overflow:hidden; vertical-align:middle; margin-right:6px; } .meter i { display:block; height:100%; background:var(--ok); }
+.picks { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px; } .picks label, .opt label { display:flex; gap:8px; align-items:center; min-height:44px; padding:2px 8px; border:2px solid #c9d3cf; border-radius:12px; font-weight:700; font-size:15px; cursor:pointer; }
+input[type=checkbox], input[type=radio] { width:24px; height:24px; accent-color:var(--accent); flex:none; } .opt { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+input[type=search] { font:inherit; min-height:52px; padding:6px 14px; border:3px solid var(--ink); border-radius:14px; width:100%; }
+.sheet button.sm { min-height:44px; font-size:15px; padding:4px 12px; box-shadow:0 3px 0 var(--ink); border-width:2px; }
+#found .r { display:flex; gap:8px; align-items:center; border-bottom:1px solid #d5ddd9; padding:4px 0; flex-wrap:wrap; } #found .r b { font-size:22px; min-width:130px; } #found .r span { flex:1; font-size:14px; color:var(--soft); min-width:160px; }
+#fail { position:fixed; inset:0; display:none; place-items:center; padding:24px; text-align:center; font-weight:700; background:var(--paper); z-index:50; }
+@media (min-aspect-ratio: 6/5) { #wp { left:auto; right:max(10px, env(safe-area-inset-right)); transform:none; top:76px; bottom:auto; width:min(48vw, 560px); max-height:calc(100vh - 86px); }
+  body.paneled #cap { right:calc(min(48vw, 560px) + 24px); max-width:none; } }
+.isle b span { font-size:.8em; } .isle u { text-decoration:none; } .isle .sh, .isle.small .lg { display:none; } .isle.small .sh { display:inline; }
+@media (max-width:560px) { #top button span, #where { display:none; } #top button { padding:6px 10px; } body { font-size:16px; } .gate { min-width:92px; font-size:18px; } #wp .row button { font-size:17px; min-width:84px; } .game { font-size:15px; padding:6px 8px; } }
+@media (max-height:520px) { #wpWord { font-size:34px; } #wp .row button { min-height:52px; } #cap { top:66px; font-size:17px; } }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="A sea with one island for every speech sound. Use the buttons to sail and play."></canvas>
+<div id="hot"></div>
+<div id="top" hidden>
+  <button id="bBack" aria-label="Back">◀<span> Map</span></button><span id="where"></span><span class="sp"></span>
+  <span id="stars" aria-label="Stars collected">⭐ 0</span>
+  <button id="bBook" aria-label="Sticker book">📒<span> Stickers</span></button>
+  <button id="bGrown" aria-label="For grown-ups">👪<span> Grown-ups</span></button>
+</div>
+<div id="cap" hidden aria-live="polite"><b id="capWho"></b><span id="capText"></span></div>
+<div id="dots" hidden aria-label="This round"></div>
+<div id="dock" hidden></div>
+
+<div id="wp" hidden role="dialog" aria-label="Practise this word">
+  <div id="wpWord"></div><div id="wpMeta"></div>
+  <div class="row"><button id="wpHear">🔊 Hear</button><button id="wpSlow">🐢 Slow</button><button id="wpWho">💬 <span id="wpWhoName"></span></button></div>
+  <div class="row" id="wpTurn"><button id="wpMic" class="go">🎤 My turn</button><button id="wpSaid">🗣️ I said it</button><button id="wpBoth" hidden>▶ Word, then me</button></div>
+  <div id="wpRec" hidden><span>🔴 Recording…</span><span class="bar"><i id="wpBar"></i></span><button id="wpStop">⏹ Done</button></div>
+  <div id="wpNote" hidden></div>
+  <div class="row" id="wpJudge" hidden><span class="lbl">Grown-up: how was that try?</span>
+    <button data-r="got">⭐ Got it</button><button data-r="nearly">👍 Nearly</button><button data-r="later">⏭ Later</button></div>
+  <button id="wpClose">✕ Not this one now</button>
+</div>
+
+<div class="card" id="start"><div class="in">
+  <h1>Sound Safari</h1>
+  <p>Sail to the sound islands. Meet the animals. Pop the balloons and say the words!</p>
+  <button class="go" id="bStart">▶ Play</button>
+  <p class="fine">Turn the sound on. For a child with a grown-up beside them. <button id="bStartGrown">👪 Grown-ups: read this first</button></p>
+</div></div>
+
+<div class="sheet" id="reward" hidden role="dialog" aria-label="Round finished"><div class="in">
+  <h2 id="rwTitle">Round done!</h2><div id="rwStars" aria-hidden="true"></div><p id="rwText"></p><div id="rwNew"></div>
+  <div class="row" id="rwBtns"></div>
+</div></div>
+<div class="sheet" id="book" hidden role="dialog" aria-label="Sticker book"><div class="in"><div class="hd"><h2>📒 My sticker book</h2><button class="x" id="bookX" aria-label="Close">✕ Close</button></div><div id="bookIn"></div></div></div>
+<div class="sheet" id="grown" hidden role="dialog" aria-label="For grown-ups"><div class="in"><div class="hd"><h2>👪 For grown-ups</h2><button class="x" id="grownX" aria-label="Close">✕ Close</button></div><div id="grownIn" style="display:flex;flex-direction:column;gap:12px"></div></div></div>
+<div id="fail">Sound Safari needs 3D graphics (WebGL), and they did not start in this browser. Try Chrome, Edge, Safari or Firefox.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="words.js"></script>
+<script src="audio.js"></script>
+<script src="world.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

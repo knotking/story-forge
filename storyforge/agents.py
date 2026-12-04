@@ -19,7 +19,8 @@ VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Look
 
 
 def kind_line(name, book):
-    """Which of the three kinds of story this is, where it lives, and which skill holds its recipe. `book` is "cinematic" for the third."""
+    """Which kind of story this is, where it lives, and which skill holds its recipe. `book` is "cinematic" for the third kind and "clay"
+    for a film in the Claymation look (which is still a film: it has a preview to rebuild)."""
     if isinstance(book, dict) and os.path.isfile(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stories", name, "film", "video.py")):
         return (f"The open story is a {book['label'].lower()}, a kind of story that the {book['skill']} skill adds: a narrated video whose every frame is drawn in "
                 f"Python. Its narration is stories/{name}/film/script.json and its drawing and sound code is beside it in stories/{name}/film/. The studio plays "
@@ -34,6 +35,11 @@ def kind_line(name, book):
                 f"title, length, cue times and narration) and whose sound is in stories/{name}/cinematic/audio/audio.py. The studio plays the page built from "
                 f"them, stories/{name}/page/index.html: never edit that page by hand, rebuild it with `python3 -m storyforge cine {name} build`. There is no "
                 f"Blender scene for it. Read .claude/skills/cinematic-story/SKILL.md and follow it.")
+    if book == "clay":
+        return (f"The open story is a Claymation film in stories/{name}: a 3D film shown as stop-motion clay (\"style\": \"clay\" in story.json; the look itself "
+                f"is storyforge/bl/clay.py and is put on by the build, never by scene.py). story.json holds the words, cast, voices, music and sound effects; "
+                f"scene.py holds the pictures. Read .claude/skills/clay-story/SKILL.md and follow it (it builds on .claude/skills/film-story/SKILL.md). "
+                f"The studio re-renders the preview after you finish, so do not render the video.")
     if book:
         return (f"The open story is a story book: the interactive web page in stories/{name}/page/, starting at index.html. That page is the whole story and plays in "
                 f"the studio exactly as it is; there is no film, script or scene.py for it. Read .claude/skills/story-book/SKILL.md and follow it.")

@@ -1,0 +1,14 @@
+{
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 0.96, "pitch": 1.0},
+  "lead": 0.5,
+  "gap": 0.45,
+  "tail": 2.5,
+  "poster": 1.5,
+  "lines": [
+    "This is a trailer.",
+    "One idea on every card.",
+    {"text": "Every cut lands on the beat.", "gap": 2.2},
+    "Your real footage goes here.",
+    "Then say what to do next."
+  ]
+}
