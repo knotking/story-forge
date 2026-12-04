@@ -204,7 +204,6 @@ storyforge/
   bl/sets/                         cookie_shop, stage
   template/                        what `new` copies
 stories/pip_and_the_cookie_shop/   example: a robot, a baker and a cookie (45 s)
-stories/luna_and_the_lost_kitten/  example with acting: a girl and a kitten in the park (31 s)
 stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)
 stories/how_ww2_was_won/           cinematic example: ten shots, weather, sea and crowds (1 min 55 s)
 stories/bhagavad_gita/             cinematic example in Hindi: twelve characters, on-screen names and titles (3 min 23 s)

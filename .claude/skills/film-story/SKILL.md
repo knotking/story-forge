@@ -5,7 +5,7 @@ description: Template for a film story, a narrated 3D animated film made with Bl
 
 A **film story** is watched, not played. It lives in `stories/<name>/` as two files: `story.json` (the words,
 cast, voices, music, sound effects) and `scene.py` (the pictures). Follow `CLAUDE.md`. Use
-`stories/luna_and_the_lost_kitten` as the model.
+`stories/chess_board_characters_come` as the model.
 
 1. If the story does not exist yet, pick a short folder name and run `python3 -m storyforge new <name>`.
 2. Write the script in `stories/<name>/story.json`: a title, a cast using the character kinds in

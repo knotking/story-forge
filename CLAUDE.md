@@ -13,7 +13,7 @@ When asked to set up, deploy or start this project on a machine:
 3. Blender is not installed by setup. If it is missing, ask the person how they want it installed (their package
    manager, snap, or a download from blender.org into their home folder) and do that with their agreement.
 4. Confirm with `uv run storyforge doctor`, then build something small to prove it works:
-   `uv run storyforge stills luna_and_the_lost_kitten 60` and look at the PNG.
+   `uv run storyforge stills pip_and_the_cookie_shop 60` and look at the PNG.
 5. Start the studio with `uv run storyforge studio` (run it in the background) and give them the address
    http://127.0.0.1:8765. It listens only on that machine.
 6. The studio's chat needs Claude Code signed in. Do not sign in for the person; tell them to run `claude` and sign in.
@@ -126,7 +126,7 @@ studio's Scenes page (`/scenes`, `storyforge/scenes.html`) is where a person bui
 `from storyforge.bl.sets import cookie_shop, park, kitchen, street, forest, bedroom, space, stage`, then
 `handles = park.build(scene)`. Each set's docstring says where the acting area and the seats are; read it before
 blocking. `park`, `street` and `forest` take `time="evening"` for dusk or night lighting.
-The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model for a story with acting.
+The camera side is always -Y. `stories/chess_board_characters_come` is the model for a story with acting.
 
 ## Cinematic stories
 
