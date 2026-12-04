@@ -451,7 +451,7 @@ def story_cards():
         changed = max(os.path.getmtime(f), os.path.getmtime(os.path.join(d, "scene.py")) if os.path.isfile(os.path.join(d, "scene.py")) else 0)
         out.append({"name": n, "title": cfg.get("title") or n.replace("_", " "), "lines": len(cfg.get("lines") or []), "cast": len(cfg.get("cast") or []),
                     "thumb": f"/poster/{n}" if os.path.isfile(os.path.join(d, "page", "poster.jpg")) else f"/file/{n}/stills/{stills[len(stills) // 2]}" if stills else None,
-                    "changed": max(changed, os.path.getmtime(os.path.join(d, "page", "index.html")) if has_page(n) else 0), "page": has_page(n),
+                    "changed": max(changed, os.path.getmtime(os.path.join(d, "page", "index.html")) if has_page(n) else 0), "page": has_page(n), "cinematic": storyfiles.is_cinematic(d),
                     "video": playable(os.path.join(d, "build", n + ".mp4"))})
     return sorted(out, key=lambda c: -c["changed"])
 
@@ -674,7 +674,7 @@ def ask(name, prompt, shown=None, agent_id=None, attachments=None):
     agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
     if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
     c = chat_load(name); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
-    book = has_page(name)
+    book = "cinematic" if storyfiles.is_cinematic(sdir(name)) else has_page(name)
     state = agents.new_state(); text = agents.request_text(agent, name, prompt, c["messages"], first, book)
 
     def done(outputs, code, times, name=name):
@@ -855,22 +855,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True})
             if path in ("/api/new", "/api/import-page"):     # a new story: a film or a story book from an idea, or a finished story book brought in
                 idea = (data.get("idea") or "").strip()[:4000]; title = re.sub(r"\s+", " ", data.get("title") or "").strip()[:80]
-                bring = path == "/api/import-page"; book = bring or data.get("kind") == "book"
+                bring = path == "/api/import-page"; cine = not bring and data.get("kind") == "cinematic"; book = bring or cine or data.get("kind") == "book"
                 name = data.get("name") or (slug(title or idea) if (title or idea) else "")
                 if bring and not title: return self.send({"error": "give the story a title first"}, 400)
                 if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
-                if book and not bring and not idea: return self.send({"error": "say what happens in the story book first"}, 400)
-                d = storyfiles.new_story(os.path.join(STORIES, name), "book" if book else "film", title, starter=not bring)
+                if book and not bring and not idea: return self.send({"error": "say what happens in the story first"}, 400)
+                d = storyfiles.new_story(os.path.join(STORIES, name), "cinematic" if cine else "book" if book else "film", title, starter=not bring)
                 if bring:
                     try: save_page(name, data.get("files"))
                     except Exception: shutil.rmtree(d, ignore_errors=True); raise
                 if bring or not idea: return self.send({"ok": True, "name": name})
                 more = [f"{label}: {re.sub(chr(10), ' ', str(data.get(key) or '')).strip()[:300]}" for key, label in
                         (("characters", "Main characters"), ("place", "Where it happens"), ("mood", "Mood"), ("length", "Length"), ("audience", "Who it is for")) if str(data.get(key) or "").strip()]
-                what = "story book" if book else "film"
+                what = "cinematic story" if cine else "story book" if book else "film"
                 brief = (f"Make a complete new {what} from this idea: {idea}\n" + (f"Its title is: {title}\n" if title else "") + "".join(m + "\n" for m in more) +
                          f"\nThe story was just made from the {what} template and still holds the template's sample; replace all of it with this story, following every step of the "
-                         f"{'story-book' if book else 'film-story'} skill.")
+                         f"{'cinematic-story' if cine else 'story-book' if book else 'film-story'} skill.")
                 note, kept = attachments_for(name, data.get("attachments"))
                 shown = f"New {what if book else 'story'}: {title + ' — ' if title else ''}{idea}" + "".join("\n" + m for m in more)
                 try: waiting = ask_or_queue(name, note + brief, shown, data.get("agent"), kept)

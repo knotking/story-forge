@@ -19,7 +19,12 @@ VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Look
 
 
 def kind_line(name, book):
-    """Which of the two kinds of story this is, where it lives, and which skill holds its recipe."""
+    """Which of the three kinds of story this is, where it lives, and which skill holds its recipe. `book` is "cinematic" for the third."""
+    if book == "cinematic":
+        return (f"The open story is a cinematic story: hand-drawn 2D animation whose drawing code is in stories/{name}/cinematic/src/ (beats.json holds the "
+                f"title, length, cue times and narration) and whose sound is in stories/{name}/cinematic/audio/audio.py. The studio plays the page built from "
+                f"them, stories/{name}/page/index.html: never edit that page by hand, rebuild it with `python3 -m storyforge cine {name} build`. There is no "
+                f"Blender scene for it. Read .claude/skills/cinematic-story/SKILL.md and follow it.")
     if book:
         return (f"The open story is a story book: the interactive web page in stories/{name}/page/, starting at index.html. That page is the whole story and plays in "
                 f"the studio exactly as it is; there is no film, script or scene.py for it. Read .claude/skills/story-book/SKILL.md and follow it.")

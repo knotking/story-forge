@@ -1,0 +1,95 @@
+{
+  "title": "Einstein's Inventions",
+  "duration": 102.8,
+  "fps": 24,
+  "cues": {
+    "office": 0.0,
+    "office-say1": 1.6,
+    "office-say2": 8.93,
+    "machine": 12.3,
+    "machine-say1": 13.2,
+    "wing": 21.5,
+    "wing-say1": 22.4,
+    "compass": 30.7,
+    "compass-say1": 31.6,
+    "fridge": 39.3,
+    "fridge-say1": 40.2,
+    "hearing": 48.7,
+    "hearing-say1": 49.6,
+    "camera": 56.1,
+    "camera-say1": 57.0,
+    "blouse": 63.4,
+    "blouse-say1": 64.3,
+    "blouse-say2": 67.46,
+    "ideas": 70.9,
+    "ideas-say1": 71.8,
+    "ideas-say2": 75.58,
+    "ideas-say3": 81.73,
+    "ideas-say4": 87.01,
+    "stars": 93.3,
+    "stars-say1": 94.2
+  },
+  "narration": [
+    {
+      "at": "office-say1",
+      "text": "Albert Einstein began as a clerk in a Swiss patent office, checking other people's inventions."
+    },
+    {
+      "at": "office-say2",
+      "text": "Soon, he was making his own."
+    },
+    {
+      "at": "machine-say1",
+      "text": "First came the little machine. Built with two friends, it could measure the tiniest whisper of electricity."
+    },
+    {
+      "at": "wing-say1",
+      "text": "Then, an aeroplane wing shaped like a cat's arched back. The test pilot said it flew like a duck."
+    },
+    {
+      "at": "compass-say1",
+      "text": "For ships, he helped perfect a compass with no magnet: a spinning ball that always finds north."
+    },
+    {
+      "at": "fridge-say1",
+      "text": "With Leo Szilard, he invented a refrigerator with no moving parts, so nothing could wear out and leak."
+    },
+    {
+      "at": "hearing-say1",
+      "text": "For a singer who was losing her hearing, he designed a new kind of hearing aid."
+    },
+    {
+      "at": "camera-say1",
+      "text": "With his friend Doctor Bucky, he patented a camera that sets itself to the light."
+    },
+    {
+      "at": "blouse-say1",
+      "text": "He even patented a blouse."
+    },
+    {
+      "at": "blouse-say2",
+      "text": "Yes. A blouse."
+    },
+    {
+      "at": "ideas-say1",
+      "text": "But his greatest inventions were ideas."
+    },
+    {
+      "at": "ideas-say2",
+      "text": "Light arrives in tiny packets. Today, that runs solar panels."
+    },
+    {
+      "at": "ideas-say3",
+      "text": "Atoms can be made to shine in step. That became the laser."
+    },
+    {
+      "at": "ideas-say4",
+      "text": "And gravity bends time itself. Every satellite map depends on it."
+    },
+    {
+      "at": "stars-say1",
+      "text": "A few gadgets, and a whole new universe. Not bad for a patent clerk."
+    }
+  ],
+  "fadeOut": 2.0
+}

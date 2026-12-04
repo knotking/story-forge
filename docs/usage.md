@@ -85,16 +85,25 @@ Each request runs the same steps, shown as a bar above the film and a checklist 
 | Usage | Tokens, cost and time of each chat request |
 | Code | The story's `scene.py`, for people who want to see it |
 
-## 4b. The two kinds of story
+## 4b. The three kinds of story
 
-Every story is one of two kinds. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
+Every story is one of three kinds. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
 
 | Kind | What it is | Its template skill | Where it lives |
 |---|---|---|---|
 | **Film** | A narrated 3D animated film you watch, rendered by Blender | `film-story` | `stories/<name>/story.json` and `scene.py` |
 | **Story book** | An interactive 3D web page you steer, tap and take part in | `story-book`, with the starter page `storyforge/template_book/index.html` | `stories/<name>/page/`, starting at `index.html` |
+| **Cinematic** | A short hand-drawn 2D animated film (ink lines, cel shading, painted backgrounds), drawn in code, with music, effects and optional narration | `cinematic-story`, with the starter project `storyforge/template_cinematic/` | `stories/<name>/cinematic/` (the drawing and sound code) and `stories/<name>/page/index.html` (the film built from it) |
 
 The skills are in `.claude/skills/` and show in the Skills list. Edit them there, or ask in the chat, to change how every future story of that kind is made.
+
+**Cinematic stories**
+
+- **Make one:** press ＋ Add story, choose Cinematic, and say who it is about, where and what happens. From a terminal: `python3 -m storyforge new <name> --cinematic`.
+- **Play it:** the story board plays the built page: click it or press space (sound on), arrow keys step a frame.
+- **Its commands:** `python3 -m storyforge cine <name> build` (rebuild the page), `audio` (narration, score and effects), `stills 1,4.5,9` (pictures at those seconds, in `build/stills/`), `design` (a design sheet) and `render` (the MP4 in `build/`; add `--draft` for half size).
+- **What it needs:** uv and Chrome or Chromium. No Blender. The first run of `audio`, `stills` or `render` lets uv fetch numpy, scipy, a browser driver and ffmpeg into its cache (about 100 MB).
+- `stories/einstein_inventions` is a finished example.
 
 **Story books**
 

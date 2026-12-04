@@ -88,6 +88,19 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
 blocking. `park`, `street` and `forest` take `time="evening"` for dusk or night lighting.
 The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model for a story with acting.
 
+## Cinematic stories
+
+A third kind of story, beside films and story books: a short hand-drawn 2D animation drawn in code on a canvas, with no Blender.
+Follow `.claude/skills/cinematic-story/SKILL.md`. `stories/einstein_inventions` is the model.
+
+- `python3 -m storyforge new <name> --cinematic` copies `storyforge/template_cinematic/` into `stories/<name>/cinematic/`.
+- Edit `cinematic/src/beats.json` (title, length, cues, narration), the drawing code in `cinematic/src/*.js` and `cinematic/audio/audio.py`.
+  Never edit `page/index.html` by hand: it is built from them.
+- `python3 -m storyforge cine <name> build | audio | stills 1,4.5,9 | design | render [--draft] [--from 3 --to 8]`. Look at
+  `build/stills/sheet.jpg` before saying a shot works. Times are seconds, not frames.
+- `storyforge/cinematic.py` keeps to the standard library; `storyforge/cinetool.py` needs numpy, scipy, playwright and ffmpeg and is
+  only ever run through uv by `cinematic.tool()`.
+
 ## Voices
 
 - Each entry under `"voices"` in `story.json` is a character voice; each line names the voice it uses.
@@ -114,7 +127,7 @@ The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model fo
   `sounds/`, and the request tells the agent to open them with Read. A message sent while a job runs waits in line.
 - The studio's chat goes through `storyforge/agents.py`. Each agent builds a command, reads the tool's event
   stream into progress lines and a reply, and reports metrics (tokens, cost, turns). Keep new agents sandboxed.
-- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py` must not import `bpy`; they run on the
+- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py`, `cinematic.py`, `storyfiles.py` must not import `bpy`; they run on the
   system Python with the standard library only.
 - Never commit `build/` folders.
 - Be honest about what was checked: say which stills you looked at, and that audio cannot be listened to from here.

@@ -2,7 +2,10 @@
 
     python3 -m storyforge setup                  check a new machine and install voices (add --check to only report)
     python3 -m storyforge doctor                 check Blender and voice engines
-    python3 -m storyforge new <name>             scaffold stories/<name>/ as a film (add --book for a story book: an interactive page)
+    python3 -m storyforge new <name>             scaffold stories/<name>/ as a film (add --book for a story book: an interactive page,
+                                                 or --cinematic for a hand-drawn 2D animation)
+    python3 -m storyforge cine <story> build     a cinematic story: join its drawing code into page/index.html (also: audio,
+                                                 stills 1,4.5,9, design, render [--draft] [--from 3 --to 8])
     python3 -m storyforge look <story>           open a story book's page unseen and save a picture of it (--press "#bStart,#bNext" clicks first)
     python3 -m storyforge voices <story>         synthesize voices, music and sound effects
     python3 -m storyforge cast <story>           render portraits of the story's characters
@@ -121,9 +124,27 @@ def cmd_setup(a):
 def cmd_new(a):
     from . import storyfiles
     d = os.path.join(REPO, "stories", a.name)
-    try: storyfiles.new_story(d, "book" if a.book else "film")
+    try: storyfiles.new_story(d, "cinematic" if a.cinematic else "book" if a.book else "film")
     except ValueError: sys.exit(f"{d} already exists")
+    if a.cinematic: return print("created", d, "- a cinematic story: edit cinematic/src/ (beats.json and the drawing code) and cinematic/audio/audio.py")
     print("created", d, "- a story book: edit page/index.html (start with STORY at the top of its script)" if a.book else "- edit story.json (the words) and scene.py (the pictures)")
+
+
+def cmd_cine(a):
+    """A cinematic story's own loop: build the page, make its sound, look at stills, render the MP4."""
+    from . import cinematic
+    d = story_dir(a.story)
+    if not cinematic.is_cinematic(d): sys.exit(f"{d} is not a cinematic story (it has no cinematic/src/beats.json)")
+    if a.what == "audio":
+        for n in cinematic.voices(d): print(f"  narration at {n['t']:6.2f} s, {n['d']:5.2f} s long: {n['text'][:60]}")
+        cinematic.build(d); cinematic.tool(d, "audio")
+    cinematic.build(d)
+    if a.what == "stills":
+        if not a.times: sys.exit("give the times in seconds, for example: cine <story> stills 1,4.5,9")
+        cinematic.tool(d, "stills", a.times, *(["--scale", "0.5"] if a.draft else []))
+    elif a.what == "design": cinematic.tool(d, "design")
+    elif a.what == "render":
+        cinematic.tool(d, "render", *(["--scale", "0.5"] if a.draft else []), *(["--from", a.start] if a.start else []), *(["--to", a.to] if a.to is not None else []))
 
 
 def cmd_look(a):
@@ -255,7 +276,7 @@ def cmd_unpack(a):
         names = [n for n in z.namelist() if not n.endswith("/")]; roots = {n.split("/")[0] for n in names}
         if len(roots) != 1: sys.exit("This does not look like a story-forge pack.")
         name = roots.pop(); dest = os.path.join(REPO, "stories", name); rels = [n[len(name) + 1:] for n in names]
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) or "story.json" not in rels or not ("scene.py" in rels or "page/index.html" in rels) \
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) or "story.json" not in rels or not ("scene.py" in rels or "page/index.html" in rels or "cinematic/src/beats.json" in rels) \
                 or any(not (storyfiles.pack_ok(r) or r == name + ".mp4") for r in rels): sys.exit("This does not look like a story-forge pack.")
         if os.path.exists(dest): sys.exit(f"You already have a story called {name}. Rename or remove it first.")
         for n, r in zip(names, rels):
@@ -325,7 +346,11 @@ def main():
     p = sub.add_parser("unpack"); p.add_argument("file"); p.set_defaults(fn=cmd_unpack)
     p = sub.add_parser("post"); p.add_argument("story"); p.add_argument("platform"); p.add_argument("--public", action="store_true"); p.set_defaults(fn=cmd_post)
     p = sub.add_parser("setup"); p.add_argument("--check", action="store_true", help="only report, install nothing"); p.set_defaults(fn=cmd_setup)
-    p = sub.add_parser("new"); p.add_argument("name"); p.add_argument("--book", action="store_true", help="a story book (an interactive page) instead of a film"); p.set_defaults(fn=cmd_new)
+    p = sub.add_parser("new"); p.add_argument("name"); p.add_argument("--book", action="store_true", help="a story book (an interactive page) instead of a film")
+    p.add_argument("--cinematic", action="store_true", help="a cinematic story (hand-drawn 2D animation) instead of a film"); p.set_defaults(fn=cmd_new)
+    p = sub.add_parser("cine"); p.add_argument("story"); p.add_argument("what", choices=["build", "audio", "stills", "design", "render"])
+    p.add_argument("times", nargs="?", help="for stills: comma-separated seconds"); p.add_argument("--draft", action="store_true", help="half size, faster")
+    p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.set_defaults(fn=cmd_cine)
     p = sub.add_parser("look"); p.add_argument("story"); p.add_argument("--press", help="CSS selectors to click in order, separated by commas"); p.add_argument("--wait", type=float, default=4.0, help="seconds to wait before the picture")
     p.add_argument("--out", help="picture file name inside build/ (default look.png)"); p.set_defaults(fn=cmd_look)
     for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("previs", cmd_previs), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
