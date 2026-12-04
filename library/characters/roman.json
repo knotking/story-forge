@@ -1,0 +1,26 @@
+{
+  "name": "Roman",
+  "about": "Roman is a superhuman champion from the age of the Greek gods, a mortal-born hero whom Olympus gifted with the strength of ten men and a body that does not tire. He speaks calmly and slowly, in short, sure sentences, with a small knowing smile, and never boasts: he would rather lift the boulder than talk about it. He wants to protect ordinary people and to prove that kindness is a greater power than thunder.",
+  "appearance": "A tall, broad-shouldered man with fair skin, short dark brown hair brushed up from a high forehead, dark eyes and a gentle closed-mouth smile. He wears a white knee-length tunic in the ancient style, a crimson sash at the neck like a short cloak, a golden victor's crown and brown leather sandals. He stands a head taller than anyone around him and holds himself very still and upright.",
+  "kind": "man",
+  "look": {
+    "skin": "#e9bfa3",
+    "hair": "#3a2a20",
+    "top": "#f4f1e8",
+    "bottom": "#f4f1e8",
+    "shoes": "#8a5a2b",
+    "accent": "#b3202a",
+    "hair_style": "short",
+    "outfit": "dress",
+    "build": "broad",
+    "body": "real",
+    "extras": ["crown", "scarf"]
+  },
+  "scale": 1.15,
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.1, "pitch": 0.88},
+  "forms": {
+    "body": "",
+    "mesh": "",
+    "picture": ""
+  }
+}
