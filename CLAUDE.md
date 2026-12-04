@@ -13,12 +13,12 @@ When asked to set up, deploy or start this project on a machine:
 3. Blender is not installed by setup. If it is missing, ask the person how they want it installed (their package
    manager, snap, or a download from blender.org into their home folder) and do that with their agreement.
 4. Confirm with `uv run storyforge doctor`, then build something small to prove it works:
-   `uv run storyforge stills luna_and_the_lost_kitten 60` and look at the PNG.
+   `uv run storyforge stills pip_and_the_cookie_shop 60` and look at the PNG.
 5. Start the studio with `uv run storyforge studio` (run it in the background) and give them the address
    http://127.0.0.1:8765. It listens only on that machine.
 6. The studio's chat needs Claude Code signed in. Do not sign in for the person; tell them to run `claude` and sign in.
 
-Never commit `build/`, `.venv/` or anything from the person's home folder.
+Never commit `build/`, `.venv/`, the folders inside `library/characters/` or anything from the person's home folder.
 
 ## The loop
 
@@ -81,12 +81,95 @@ Start a story with `python3 -m storyforge new <name>` and edit the template.
   `scene.py`, remove their entry so the shift is not applied twice.
 - Adding someone to `"cast"` does not put them in the film: `scene.py` must also call `story.cast(...)` and direct them.
 
+## The character library
+
+Characters made once and reused in any kind of story. `storyforge/charfiles.py` is the source of truth (read its docstring) and
+`.claude/skills/character/SKILL.md` is the recipe; the studio's Characters page (`/characters`, `storyforge/characters.html`) is where a person
+makes them by chat, from pictures or a video, or from the web, gives them a voice and sees them in 3D (`character_view.html`).
+
+- A character is `library/characters/<id>.json` (name, about, appearance, the film body as `kind`/`look`/`scale`, `voice`, `source`) with its portrait
+  `<id>.png`. Its folder `library/characters/<id>/` holds reference pictures (`refs/`), a supplied mesh (`model.glb`) or 2D picture (`art.png`), what
+  Blender builds (`view.glb`, `sprite.png`) and its chat. That folder can hold people's photos: it is never committed.
+- `python3 -m storyforge character list | show <id> | new "<name>" | picture <id> | use <id> <story> | web "<who>" [--pull [--into <id>]] | pull <id> <link> | delete <id>`.
+  After changing a character run `character picture <id>` and **look at** `library/characters/<id>.png` before saying how it looks.
+- `character use` gives each kind of story the form it can take: a film gets the cast entry (a mesh comes in as `"kind": "file"`, a picture as
+  `"kind": "picture"`, a standing card; both are statues), a story book gets `char_<id>.png` and `char_<id>.glb` in its page folder, a cinematic story
+  gets the words and pictures to draw from. Page and cinematic stories list them under `"characters"` in `story.json`.
+- The web is reached only through `charfiles.web_search`, `web_pull` (Wikipedia) and `pull_url` (a direct link to a picture or `.glb`, public addresses
+  only). Keep the `source` note with the credit and licence; a web picture is a reference to design from.
+- ElevenLabs beyond reading lines is in `tts.py`: `elevenlabs_design` and `elevenlabs_keep` (a voice from a description), `elevenlabs_shared` and
+  `elevenlabs_add_shared` (their voice library), `elevenlabs_clone` (a copy of a real voice from recordings). Each uses the person's credits or changes
+  their account, so only the person's own button press calls them; never call them from a chat request. Cloning needs their word that the voice is
+  theirs to copy. No key was available when these were written: they follow the published API but have not been run against the service.
+
+## The scene library
+
+Places with library characters standing in them, built once and reused in any kind of story. `storyforge/scenefiles.py` is the source of truth (read
+its docstring; `SETS` there lists each set's acting area, times of day and what stands in it) and `.claude/skills/scene/SKILL.md` is the recipe; the
+studio's Scenes page (`/scenes`, `storyforge/scenes.html`) is where a person builds them on a floor plan or by chat and sees them in 3D (`scene_view.html`).
+
+- A scene is `library/scenes/<id>.json` (name, about, `set`, `time`, `characters`: a list of `{"id": <library character id>, "at": [x, y],
+  "facing": degrees}` inside the set's acting area, `source`) with its picture `<id>.png`. Its folder `library/scenes/<id>/` holds what Blender
+  builds (`view.glb`) and its chat: it is never committed. A scene keeps only character ids, so it is built from the characters as they are now.
+- `python3 -m storyforge scene list | sets | show <id> | new "<name>" [--set park --time evening --about ".."] | add <id> <character id>
+  [--at x,y --facing deg] | picture <id> | use <id> <story> | delete <id>`. After changing a scene run `scene picture <id>` and **look at**
+  `library/scenes/<id>.png` before saying how it looks.
+- `scene use` gives each kind of story the form it can take. A film gets the characters in its cast (through `charfiles.use`) and the scene under
+  `"scenes"` in `story.json`; its `scene.py` then starts with `place = story.library_scene("<id>")`, which builds the set with its time of day and
+  returns `place.handles` (what the set's `build()` returns) and `place.actors` (each character's Actor by cast id, already `place`d at second 0).
+  (`story.scene` is the Blender scene, so the call is `library_scene`.) A story book or a skill's page gets `scene_<id>.png` and `scene_<id>.glb` in
+  its page folder; a cinematic story or one drawn in Python gets the words and the picture to draw from. All list it under `"scenes"`.
+- A scene has no props of its own: what stands in a place is what its set has. Add objects in the story's `scene.py`.
+
 ## Sets
 
 `from storyforge.bl.sets import cookie_shop, park, kitchen, street, forest, bedroom, space, stage`, then
 `handles = park.build(scene)`. Each set's docstring says where the acting area and the seats are; read it before
 blocking. `park`, `street` and `forest` take `time="evening"` for dusk or night lighting.
-The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model for a story with acting.
+The camera side is always -Y. `stories/chess_board_characters_come` is the model for a story with acting.
+
+## Cinematic stories
+
+A third kind of story, beside films and story books: a short hand-drawn 2D animation drawn in code on a canvas, with no Blender.
+Follow `.claude/skills/cinematic-story/SKILL.md`. `stories/einstein_inventions` is the model; `stories/how_ww2_was_won` (sea, weather, uniforms and
+hats in `06_people.js`, props in `08_war.js`) and `stories/bhagavad_gita` (Hindi narration and captions, a chariot and horses in `08_gita.js`, a sound
+script that reads line lengths from the voice manifest) are further examples to copy from.
+
+- `python3 -m storyforge new <name> --cinematic` copies `storyforge/template_cinematic/` into `stories/<name>/cinematic/`.
+- Edit `cinematic/src/beats.json` (title, length, cues, narration), the drawing code in `cinematic/src/*.js` and `cinematic/audio/audio.py`.
+  Never edit `page/index.html` by hand: it is built from them.
+- `python3 -m storyforge cine <name> build | audio | stills 1,4.5,9 | design | render [--draft] [--from 3 --to 8]`. Look at
+  `build/stills/sheet.jpg` before saying a shot works. Times are seconds, not frames.
+- `storyforge/cinematic.py` keeps to the standard library; `storyforge/cinetool.py` needs numpy, scipy, playwright and ffmpeg and is
+  only ever run through uv by `cinematic.tool()`.
+
+- What a person can change without code is in `beats.json` and in the studio's panel under the film: `"voice"` (voice settings as below),
+  the `"narration"` texts, `"subtitles"`, `"style"` (painted, vivid, faded, sepia, ink, dusk: the grades are `LOOKS` in `99_main.js`) and
+  `"mix": {"voice", "music", "effects"}` (volumes, 0 to 2). After changing any of them run `cine <name> audio`.
+
+## Skills that add a kind of story
+
+`storyforge/skillfiles.py`. A skill whose front matter has `makes: <Short Name>` is offered under Add story; its stories are a page,
+`stories/<name>/page/index.html` (files in that one folder), started from the skill's `template/` if it has one, with `"kind": "<skill name>"`
+in `story.json`. `python3 -m storyforge skill list | add <zip or folder> [--makes "Name"] | remove <name>` and `new <name> --kind <skill>`.
+A skill brought in is someone else's instructions: read it before following it, and never run scripts from it unasked.
+
+## Stories drawn in Python
+
+A skill can make its stories as narrated videos whose frames are drawn in Python (Pillow, numpy) instead of as a hand-written page: front
+matter `draws: python`. `pixel-story-video` (Pixel story: retro pixel art, chiptune) and `detailed-animation2` (Life story: dark cel-vector
+biography with chapter cards, maps and inserts) are the two here. `storyforge/pyfilm.py` is the source of truth (read its docstring).
+
+- The story's own code is `stories/<name>/film/`: `script.json` (the narrator and `lines`, one sentence each), `cast.py`, `video.py`, `music.py`.
+  A new story starts from the skill's `starter/` folder; the skill's engine is its `scripts/` folder, importable from the story's code, as is
+  `storyforge/pykit/sfkit.py` (`line(i)`, `word("w")`, `after`, `DUR`, `font`, `run`).
+- `python3 -m storyforge pyfilm <name> voice | cast | stills 4,12.5,30 | render [--from 10 --to 20]`. `voice` speaks the lines and writes
+  `build/film/timing.json`; run it again after any change to the lines. Look at `build/film/cast_sheet.png` and `build/film/stills.png` before
+  saying a shot works. Times are seconds. Word times are estimates from each line's length (good to about a fifth of a second).
+- `render` writes `page/film.mp4`, `page/poster.jpg` and `page/index.html` (the player). Never edit `page/` by hand.
+- Time everything from `line()` and `word()`, never typed-in seconds. Every frame must depend only on its time: frames are drawn on all cores at once.
+- `storyforge/pyfilm.py` keeps to the standard library; `pyfilmtool.py` needs Pillow, numpy and ffmpeg and is only ever run through uv by `pyfilm.tool()`.
+- The models are `stories/the_wooden_horse` and `stories/the_two_minute_rule` (pixel). There is no finished life story yet; its starter is the example.
 
 ## Voices
 
@@ -112,9 +195,14 @@ The camera side is always -Y. `stories/luna_and_the_lost_kitten` is the model fo
 - Chat messages can carry examples (the Attach button, paste or drop): pictures, videos (the page keeps up to six frames),
   sounds and PDF or text files. They are saved in `attachments/` (never committed), sounds are also copied into the story's
   `sounds/`, and the request tells the agent to open them with Read. A message sent while a job runs waits in line.
+- The animated welcome shown the first time the studio opens is `storyforge/welcome.js` (SVG scenes in `SCENES`, staged with CSS 3D). When
+  the kinds of story or the main features change, update its scenes. The guide starts after it closes.
+- The guided tour of the interface is `storyforge/guide.js` (loaded by `studio.html` and `characters.html`; steps are in `TOURS`). A step
+  whose control is hidden is skipped. When a control is added, renamed or removed, update its step.
+- Each story has its own chat (`build/chat.json`); the studio shows only the open story's, and Clear empties only that one.
 - The studio's chat goes through `storyforge/agents.py`. Each agent builds a command, reads the tool's event
   stream into progress lines and a reply, and reports metrics (tokens, cost, turns). Keep new agents sandboxed.
-- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py` must not import `bpy`; they run on the
+- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py`, `cinematic.py`, `storyfiles.py`, `skillfiles.py`, `charfiles.py`, `pyfilm.py` must not import `bpy`; they run on the
   system Python with the standard library only.
 - Never commit `build/` folders.
 - Be honest about what was checked: say which stills you looked at, and that audio cannot be listened to from here.

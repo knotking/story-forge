@@ -1,0 +1,15 @@
+{
+  "name": "Captain America",
+  "about": "A soldier from another time who never stopped believing people can be better. He is steady, polite and stubborn about doing the right thing, speaks plainly and briefly, and leads by going first. He wants his team to get home safe.",
+  "appearance": "A tall, athletic man in a blue suit with a white star on the chest and red and white stripes at the waist, a blue helmet with a letter A, red gloves and boots, and a round red, white and blue shield with a star.",
+  "kind": "hero:cap",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1,
+    "pitch": 0.95
+  },
+  "from": "The Avengers (Marvel); story-forge's own hero figures",
+  "look": {},
+  "scale": 1.0
+}

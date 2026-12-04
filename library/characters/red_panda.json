@@ -1,0 +1,28 @@
+{
+  "name": "Rusty the Red Panda",
+  "about": "Rusty is a young red panda who lives high in a misty mountain forest and wants to know what everything is and where it goes. He is gentle, a little shy for the first moment and then full of questions, with lots of 'Ooh!' and 'What is that?'. More than anything he wants to make a new friend.",
+  "source": {
+    "title": "Red panda",
+    "url": "https://en.wikipedia.org/wiki/Red_panda",
+    "site": "Wikipedia",
+    "text_license": "CC BY-SA 4.0",
+    "pulled": "2026-12-04",
+    "credit": "Mathias Appel",
+    "license": "CC0"
+  },
+  "from": "Wikipedia",
+  "kind": "cat",
+  "look": {
+    "fur": "#c8531f",
+    "belly": "#fbf3e6",
+    "eyes": "#3a2416"
+  },
+  "scale": 0.85,
+  "appearance": "A small, round, fluffy red panda about the size of a house cat: rusty orange-red fur on his back and head, black belly and legs, a long bushy tail with darker and lighter rings, a white muzzle and cheek patches, and big pointed white-edged ears.",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-amy-medium",
+    "stretch": 0.95,
+    "pitch": 1.25
+  }
+}

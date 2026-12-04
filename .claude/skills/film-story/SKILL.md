@@ -5,7 +5,7 @@ description: Template for a film story, a narrated 3D animated film made with Bl
 
 A **film story** is watched, not played. It lives in `stories/<name>/` as two files: `story.json` (the words,
 cast, voices, music, sound effects) and `scene.py` (the pictures). Follow `CLAUDE.md`. Use
-`stories/luna_and_the_lost_kitten` as the model.
+`stories/chess_board_characters_come` as the model.
 
 1. If the story does not exist yet, pick a short folder name and run `python3 -m storyforge new <name>`.
 2. Write the script in `stories/<name>/story.json`: a title, a cast using the character kinds in
@@ -22,9 +22,17 @@ cast, voices, music, sound effects) and `scene.py` (the pictures). Follow `CLAUD
    full video (`python3 -m storyforge render <name>`, in the background) only when asked.
 
 The shared library: `library/characters/<id>.json` (name, kind, look, voice) and `library/music/<id>.json` are
-the person's own, shared by every story. When they ask for a character or music "from the library", copy that
-entry into this story's `story.json` (the character under `"cast"`, its voice under `"voices"` with the same
-id) instead of inventing a new one.
+the person's own, shared by every story. When they ask for a character "from the library", run
+`python3 -m storyforge character use <id> <story>` (`character list` shows what there is): it adds the character
+to `"cast"` and its voice to `"voices"` and says what to do next. For music, copy the library entry into this
+story's `story.json`. Do not invent a new one when the library has it.
+
+Library scenes: `library/scenes/<id>.json` is a place with library characters already standing in it
+(`python3 -m storyforge scene list`). When the person asks for a scene or a place "from the library", run
+`python3 -m storyforge scene use <id> <story>`: it adds the scene's characters to `"cast"` with their voices and
+lists the scene under `"scenes"`. Then start `scene.py` with `place = story.library_scene("<id>")` instead of
+building a set and calling `story.cast()`: `place.handles` is what the set returns and `place.actors["<cast id>"]`
+is each character, already standing at their spot. Direct them and add cameras from there.
 
 ElevenLabs voices: only if `doctor` lists them and the person asks for them, use
 `{"engine": "elevenlabs", "voice": "<name>"}`. Their words are then sent to ElevenLabs and use their credits.

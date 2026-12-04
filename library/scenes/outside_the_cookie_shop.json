@@ -1,0 +1,24 @@
+{
+  "name": "Outside the Cookie Shop",
+  "about": "The little plaza in front of the cookie shop on a bright afternoon. Captain Marigold has stopped by the door for his usual, and Bolt is trying to work out how a cookie that big got onto the roof.",
+  "set": "cookie_shop",
+  "time": "day",
+  "characters": [
+    {
+      "id": "captain_marigold",
+      "at": [
+        -0.7,
+        -1.7
+      ],
+      "facing": 55.0
+    },
+    {
+      "id": "bolt",
+      "at": [
+        0.7,
+        -1.9
+      ],
+      "facing": -60.0
+    }
+  ]
+}

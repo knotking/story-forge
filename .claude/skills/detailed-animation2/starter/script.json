@@ -1,0 +1,13 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.06, "pitch": 0.92},
+  "lead": 0.8,
+  "gap": 0.45,
+  "tail": 2.0,
+  "poster": 9.0,
+  "lines": [
+    "Every life story opens on the ending: one figure, one lamp, one unanswered question.",
+    {"text": "Then it goes back to a small warm room, where somebody was once a child.", "gap": 2.6},
+    "The child grows up, and the world gets darker and more detailed.",
+    "This one has not been written yet: say whose life it is, and it will be."
+  ]
+}

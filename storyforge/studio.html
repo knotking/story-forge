@@ -68,6 +68,9 @@
   #stage.live { position:relative; aspect-ratio:auto; max-height:none; max-width:none; flex:1; min-height:0; align-self:stretch; }
   body.bookstory { grid-template-columns:minmax(0,1fr) var(--wr, minmax(300px,390px)); } body.bookstory section, body.bookstory #strip, body.bookstory #strip + div, body.bookstory #chips,
   body.bookstory #bPlay, body.bookstory #bPreview, body.bookstory #bShareTop, body.bookstory #bRender, body.bookstory #bCompare { display:none; } #liveFull { position:absolute; right:8px; bottom:8px; z-index:2; opacity:.85; font-size:12px; padding:4px 10px; }
+  #cine { display:flex; flex-direction:column; gap:8px; flex:none; } #cine[hidden] { display:none; } #cnForm { display:flex; flex-direction:column; gap:10px; max-height:38vh; overflow:auto; padding:8px 2px; }
+  #cnForm label { font-size:12px; color:var(--dim); display:flex; flex-direction:column; gap:3px; } #cnForm .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; } #cnForm textarea { min-height:44px; }
+  #cnForm label.inline { flex-direction:row; align-items:center; gap:6px; } a.btnlike.primary { background:var(--accent); color:var(--on); border-color:var(--accent); font-weight:600; } a.btnlike { flex:none; padding:6px 12px; border:1px solid var(--line); border-radius:8px; text-decoration:none; color:inherit; }
   .scard .pic .kind { position:absolute; right:8px; top:8px; background:#000b; color:#fff; padding:2px 8px; border-radius:999px; font-size:11px; } #stage .empty { color:#aab; padding:24px; text-align:center; }
   #stage .compare { display:grid; grid-template-columns:1fr 1fr; gap:2px; width:100%; height:100%; } #stage .compare figure { margin:0; position:relative; min-width:0; }
   #stage .compare figcaption { position:absolute; left:8px; top:8px; background:#000a; color:#fff; padding:2px 8px; border-radius:4px; font-size:12px; }
@@ -92,7 +95,15 @@
   .chip { display:inline-block; border-radius:999px; padding:1px 9px; font-size:11px; border:1px solid var(--line); margin-left:6px; white-space:nowrap; } .chip.fits { color:#4fd1a1; border-color:#4fd1a1; } .chip.tight { color:#f0b354; border-color:#f0b354; } .chip.too_big { color:#f0609e; border-color:#f0609e; }
   .chip.on { background:var(--accent); color:var(--on); border-color:var(--accent); } .mbar { height:6px; border-radius:3px; background:var(--field); overflow:hidden; margin-top:5px; } .mbar i { display:block; height:100%; background:var(--accent); }
   @media (max-width:800px) { .mrow { grid-template-columns:1fr; } .mrow .acts { justify-content:flex-start; } }
-  #homeLib h3 { margin:22px 0 10px; font-size:16px; } .libgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; } .liblist { display:flex; flex-direction:column; gap:8px; max-width:760px; }
+  #homeLib h3, #homeModels h3 { margin:0; font-size:16px; } #homeModels .setpane > h3 { margin:0 0 8px; font-size:20px; } #homeModels .setpane > .hint { margin:0 0 14px; }
+  .setwrap { display:grid; grid-template-columns:240px minmax(0,1fr); gap:28px; align-items:start; margin-top:6px; } .setbody { min-width:0; max-width:980px; }
+  .setside { display:flex; flex-direction:column; gap:6px; position:sticky; top:0; } .setside button { text-align:left; display:flex; flex-direction:column; gap:2px; padding:10px 14px; border-radius:12px; background:transparent; border:1px solid transparent; }
+  .setside button small { color:var(--dim); font-size:12px; font-weight:400; } .setside button:hover { background:var(--raised); } .setside button[aria-selected=true] { background:var(--panel); border-color:var(--line); box-shadow:inset 3px 0 var(--accent); }
+  @media (max-width:860px) { .setwrap { grid-template-columns:1fr; gap:14px; } .setside { flex-direction:row; flex-wrap:wrap; position:static; } .setside button small { display:none; } } .libhead { display:flex; align-items:center; gap:10px; margin:0 0 6px; flex-wrap:wrap; } .libhead h3 { flex:1; font-size:20px !important; } .libhead + .hint { margin:0 0 14px; max-width:760px; } #homeLib .setbody { max-width:none; }
+  .libfind { width:210px; background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font:inherit; font-size:13px; } .setside .count { display:inline-block; min-width:1.4em; text-align:center; margin-left:4px; padding:0 7px; border-radius:999px; background:var(--raised); color:var(--dim); font-size:11px; font-weight:600; vertical-align:1px; } .setside .count:empty { display:none; }
+  .libcard { transition:transform .15s, border-color .15s, box-shadow .15s; } .libcard:hover, .libcard:focus-within { transform:translateY(-3px); border-color:var(--accent); box-shadow:0 10px 26px rgba(0,0,0,.35); } .libcard[hidden], .librow[hidden] { display:none; } .librow b { min-width:150px; } .librow small { flex:1 1 320px; }
+  @media (prefers-reduced-motion: reduce) { .libcard { transition:none; } .libcard:hover, .libcard:focus-within { transform:none; } }
+  .setnav { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 6px; } .setnav a { font-size:12px; color:var(--dim); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:3px 12px; } .setnav a:hover { color:var(--text); border-color:var(--dim); } .libgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; } .libgrid.wide { grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); } .libgrid.wide .libcard .pic { aspect-ratio:16/9; } .libgrid.wide .libcard .pic img { object-position:center; } .liblist { display:flex; flex-direction:column; gap:8px; max-width:760px; }
   .libcard { border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden; display:flex; flex-direction:column; } .libcard .pic { aspect-ratio:1; background:var(--field); display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:12px; }
   .libcard .pic img { width:100%; height:100%; object-fit:cover; object-position:top; } .libcard .txt { padding:8px 10px 10px; display:flex; flex-direction:column; gap:3px; } .libcard small, .librow small { color:var(--dim); }
   .libcard button, .librow button { font-size:12px; padding:3px 9px; align-self:flex-start; } .librow { border:1px solid var(--line); border-radius:10px; background:var(--panel); padding:8px 12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -133,7 +144,7 @@
   #verMenu { position:fixed; top:56px; right:10px; z-index:70; width:min(400px,94vw); max-height:70vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px 14px; box-shadow:0 12px 34px rgba(0,0,0,.4); display:flex; flex-direction:column; gap:10px; } #verMenu[hidden] { display:none; }
   #verMenu .vrow { display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:center; border-top:1px solid var(--line); padding-top:8px; } #verMenu .vrow small { display:block; color:var(--dim); font-size:12px; } #verMenu .vrow b { overflow-wrap:anywhere; }
   #verMenu input { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; flex:1; min-width:0; } #verMenu button { font-size:13px; padding:5px 10px; }
-  #lookMenu .swatchrow button { font-size:13px; padding:5px 10px; }
+  #homeModels .swatchrow button { font-size:13px; padding:5px 10px; }
   .swatchrow { display:flex; gap:8px; flex-wrap:wrap; } .swatchrow button { display:flex; align-items:center; gap:6px; } .dot { width:14px; height:14px; border-radius:50%; display:inline-block; border:1px solid #0003; }
   #code { flex:1; min-height:320px; font:12px/1.45 ui-monospace,Menlo,monospace; white-space:pre; tab-size:4; }
   .grip { position:absolute; top:0; bottom:0; width:7px; cursor:col-resize; z-index:6; touch-action:none; } .grip:hover, .grip.on, .grip:focus-visible { background:var(--accent); opacity:.55; outline:none; }
@@ -155,7 +166,7 @@
   <button class="instoryonly" id="bPreview" title="Rebuild voices, music, the scene, preview frames and the draft video">⟳ Rebuild preview</button>
   <button class="instoryonly" id="bShareTop" title="Make versions for YouTube and Instagram">Share</button>
   <button id="bRender" class="primary instoryonly" title="Render the full-quality video with sound">● Render video</button>
-  <button id="bLook" aria-haspopup="true" aria-expanded="false" aria-controls="lookMenu" title="Choose the studio's background and highlight colour">🎨 Colours</button>
+  <button id="bSettings" title="Settings: the studio's colours, the AI models on this computer, the guide and the welcome">⚙ Settings</button>
 </header>
 <div id="verMenu" hidden role="group" aria-label="Versions of this story">
   <div class="label">Save the story as it is now</div>
@@ -163,11 +174,6 @@
   <div class="hint" id="verNote" role="status"></div>
   <div id="verList"></div>
 </div>
-<div id="lookMenu" hidden role="group" aria-label="Colours">
-  <div class="label">Background</div><div class="swatchrow" id="themes"></div>
-  <div class="label" style="margin-top:10px">Highlight colour</div><div class="swatchrow" id="accents"></div>
-</div>
-
 <div id="chatcol">
   <div class="grip" id="gripR" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the chat" title="Drag to make the chat wider or narrower. Double-click to reset."></div>
   <div id="chathead"><b>Chat</b><select id="agent" aria-label="Which AI agent does the work" title="Which AI agent does the work"></select></div>
@@ -178,33 +184,71 @@
     <div id="atts"></div>
     <textarea id="prompt" aria-label="Message" placeholder="Say what you want to change, in your own words. Attach, paste or drop a picture, video, sound or document as an example."></textarea>
     <input type="file" id="attFile" multiple hidden accept="image/*,video/*,audio/*,.txt,.md,.json,.pdf">
-    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><button id="bAttach" title="Attach a picture, video, sound or document as an example of what you want">📎 Attach</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Clear the conversation">Clear</button><button id="bAsk" class="primary">Send</button></div>
+    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><button id="bAttach" title="Attach a picture, video, sound or document as an example of what you want">📎 Attach</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Clear this story's conversation. Other stories keep theirs.">Clear</button><button id="bAsk" class="primary">Send</button></div>
     <p class="hint" id="claudeNote"></p>
   </div>
 </div>
 
 <div id="home">
-  <div class="hometabs" role="tablist"><button id="hStories" class="on" role="tab">Stories</button><button id="hLibrary" role="tab" title="Characters, music and skills you can reuse in any story">Library</button><button id="hModels" role="tab" title="Open AI models that run on this computer's graphics card">Models</button></div>
+  <div class="hometabs" role="tablist"><button id="hStories" class="on" role="tab">Stories</button><button id="hLibrary" role="tab" title="Characters, music and skills you can reuse in any story">Library</button></div>
   <div id="homeModels" hidden>
+    <div class="homehead"><h2>Settings</h2><button id="bSetDone">← Back to stories</button></div>
+    <div class="setwrap">
+    <div class="setside" role="tablist" aria-label="Sections of the settings" aria-orientation="vertical">
+      <button role="tab" id="stLook" data-s="setLook" aria-controls="setLook" aria-selected="true"><b>🎨 Appearance</b><small>Background and highlight colour</small></button>
+      <button role="tab" id="stModels" data-s="setModels" aria-controls="setModels" aria-selected="false" tabindex="-1"><b>🧠 AI models</b><small>Models that run on this computer</small></button>
+      <button role="tab" id="stHelp" data-s="setHelp" aria-controls="setHelp" aria-selected="false" tabindex="-1"><b>🧭 Guide and welcome</b><small>See the tour or the opening again</small></button>
+    </div>
+    <div class="setbody">
+    <div class="setpane" id="setLook" role="tabpanel" aria-labelledby="stLook"><h3>Appearance</h3>
+    <p class="hint">How the studio looks. It changes straight away and is remembered on this computer.</p>
+    <div class="mgcard"><div class="label">Background</div><div class="swatchrow" id="themes"></div>
+      <div class="label" style="margin-top:12px">Highlight colour</div><div class="swatchrow" id="accents"></div></div></div>
+    <div class="setpane" id="setHelp" role="tabpanel" aria-labelledby="stHelp" hidden><h3>Guide and welcome</h3>
+    <div class="mgcard"><p class="hint" style="margin:0 0 10px">The guide lights up each part of the screen and says what it is for. The welcome is the short animation shown the first time the studio opens.</p>
+      <div class="row"><button id="bSetGuide">? Take the guide</button><button id="bSetWelcome">▶ Play the welcome</button></div></div></div>
+    <div class="setpane" id="setModels" role="tabpanel" aria-labelledby="stModels" hidden><h3>AI models on this computer</h3>
     <p class="hint" style="max-width:820px">Open models that run on this computer's graphics card, so they are free to use and nothing they read leaves this machine. The list shows what fits; download one to use it.</p>
     <div id="mgGpu" class="mgcard"></div>
     <div id="mgTry" class="mgcard" hidden><b>Try the helper</b> <span class="hint" id="mgHelper"></span>
       <div class="row" style="margin-top:8px"><input id="mgPrompt" placeholder="Ask something, for example: three titles for a story about a brave little kite" aria-label="Question for the local model" style="flex:1"><button id="mgAsk">Ask</button></div>
       <div id="mgAnswer" class="msg claude md" style="margin-top:8px;max-width:100%" hidden></div></div>
-    <div id="mgList"></div>
+    <div id="mgList"></div></div>
+    </div></div>
   </div>
   <div id="homeLib" hidden>
-    <p class="hint" style="max-width:760px">Everything here can be reused in any story. Save a character from a story's Characters tab or music from its Sound tab; bring them into another story from the same tabs, or ask in the chat ("add Santa from the library").</p>
-    <h3>Characters <span class="hint" id="libCN"></span></h3><div id="libChars" class="libgrid"></div>
-    <h3>Music <span class="hint" id="libMN"></span></h3><div id="libMusicList" class="liblist"></div>
-    <h3>Skills <span class="hint" id="libSN"></span></h3><div id="libSkills" class="liblist"></div>
-    <p class="hint">Skills are your house styles and recipes; the chat uses them by itself in every story. Add or edit them under Skills inside any story. People built from a photo or video are under People there.</p>
+    <div class="homehead"><h2>Library</h2><span class="hint">Made once, used in any story: bring things in from a story's own tabs, or ask in the chat ("add Santa from the library").</span></div>
+    <div class="setwrap">
+    <div class="setside" id="libSide" role="tablist" aria-label="Sections of the library" aria-orientation="vertical">
+      <button role="tab" id="ltChars" data-s="libSecC" aria-controls="libSecC" aria-selected="true"><b>🧑‍🎤 Characters <span class="count" id="libCN"></span></b><small>People, animals, robots and heroes with a look and a voice</small></button>
+      <button role="tab" id="ltScenes" data-s="libSecSc" aria-controls="libSecSc" aria-selected="false" tabindex="-1"><b>🏞 Scenes <span class="count" id="libScN"></span></b><small>Places with characters already standing in them</small></button>
+      <button role="tab" id="ltMusic" data-s="libSecM" aria-controls="libSecM" aria-selected="false" tabindex="-1"><b>🎵 Music <span class="count" id="libMN"></span></b><small>Tunes saved from your stories</small></button>
+      <button role="tab" id="ltSkills" data-s="libSecS" aria-controls="libSecS" aria-selected="false" tabindex="-1"><b>✨ Skills <span class="count" id="libSN"></span></b><small>House styles, recipes and kinds of story</small></button>
+    </div>
+    <div class="setbody">
+    <div class="libpane" id="libSecC" role="tabpanel" aria-labelledby="ltChars">
+      <div class="libhead"><h3>Characters</h3><input class="libfind" type="search" placeholder="Find a character" aria-label="Find a character"><a class="btnlike primary" href="/characters" title="Make characters by chat, from pictures, a video or the web, give them a voice and see them in 3D">＋ Make or edit characters</a></div>
+      <p class="hint">Open one to change its look or voice, see it in 3D, or put it into a story.</p>
+      <div id="libChars" class="libgrid"></div></div>
+    <div class="libpane" id="libSecSc" role="tabpanel" aria-labelledby="ltScenes" hidden>
+      <div class="libhead"><h3>Scenes</h3><input class="libfind" type="search" placeholder="Find a scene" aria-label="Find a scene"><a class="btnlike primary" href="/scenes" title="Build a place with your characters standing in it, see it in 3D, and start any story from it">＋ Build or edit scenes</a></div>
+      <p class="hint">A scene is a place with characters from your library standing in it. Open one to move people around, change the place or the time of day, or put it into a story.</p>
+      <div id="libScenes" class="libgrid wide"></div></div>
+    <div class="libpane" id="libSecM" role="tabpanel" aria-labelledby="ltMusic" hidden>
+      <div class="libhead"><h3>Music</h3><input class="libfind" type="search" placeholder="Find a tune" aria-label="Find a tune"></div>
+      <p class="hint">Save music from a story's Sound tab ("Music to library"); bring it into another story from the same tab.</p>
+      <div id="libMusicList" class="liblist"></div></div>
+    <div class="libpane" id="libSecS" role="tabpanel" aria-labelledby="ltSkills" hidden>
+      <div class="libhead"><h3>Skills</h3><input class="libfind" type="search" placeholder="Find a skill" aria-label="Find a skill"></div>
+      <p class="hint">The chat uses these by itself. A skill marked "adds a kind of story" appears under Add story. Add or edit skills under Skills inside any story; people built from a photo or video are under People there.</p>
+      <div id="libSkills" class="liblist"></div></div>
+    </div></div>
   </div>
   <div class="homehead" id="homeStories"><h2>Your stories</h2><span class="hint" id="homeCount"></span><button id="bAddStory" class="primary">＋ Add story</button></div>
   <form id="addForm" hidden autocomplete="off">
     <h3>Add a story</h3>
     <p class="hint">Give the basics; the studio writes the script, picks the characters, voices and music, and builds the first preview. You can change everything afterwards on the story board.</p>
-    <label>What kind of story <select id="nsKind"><option value="film">Film: a narrated 3D animated film to watch (film-story template)</option><option value="book">Story book: an interactive 3D story to play and explore (story-book template)</option></select></label>
+    <label>What kind of story <select id="nsKind"><option value="film">Film: a narrated 3D animated film to watch (film-story template)</option><option value="book">Story book: an interactive 3D story to play and explore (story-book template)</option><option value="cinematic">Cinematic: a hand-drawn 2D animated film moment, with sound (cinematic-story template)</option></select></label>
     <label>Title<input id="nsTitle" maxlength="80" placeholder="For example: Luna and the Lost Kitten"></label>
     <label>What happens <span class="hint">(needed)</span><textarea id="nsIdea" rows="3" maxlength="4000" placeholder="A few sentences: who it is about, what they want, how it ends."></textarea></label>
     <div class="two"><label>Main characters<input id="nsChars" maxlength="300" placeholder="A girl called Luna, a small grey kitten"></label>
@@ -221,6 +265,10 @@
 <main>
   <div id="flow" hidden role="status" aria-live="polite"></div>
   <div id="stage"><div class="empty">No preview yet.</div></div>
+  <div id="cine" hidden>
+    <div class="row"><button id="cnRender" title="Make the MP4 video file of this film, with its sound. It takes about a minute.">● Render video</button><a id="cnDown" class="btnlike" download hidden>⬇ Download video</a><span class="hint" id="cnNote" style="flex:3"></span></div>
+    <details id="cnSet"><summary>Voice-over, look and sound</summary><div id="cnForm"></div></details>
+  </div>
   <div id="strip"></div>
   <div><div class="label">Timeline (click a line to jump there and point at it)</div><div id="tl"></div></div>
   <details id="det"><summary>Details</summary><pre id="log">Ready.</pre></details>
@@ -323,8 +371,10 @@
       <b id="skillFormTitle">New skill</b>
       <label>Name<input id="skName" placeholder="e.g. funny-animal-stories"></label>
       <label>When should it be used?<input id="skDesc" placeholder="e.g. Use when the person asks for a funny story about animals"></label>
+      <label>Does it make a new kind of story? <span class="hint">(optional: a short name such as Comic strip. It then appears under “What kind of story” when you add a story, and its result is a web page the studio plays.)</span><input id="skMakes" maxlength="60" placeholder="Leave empty for a house style or recipe"></label>
       <label>What should the assistant do?<textarea id="skBody" style="min-height:140px" placeholder="Write the instructions in plain words, one per line."></textarea></label>
       <div class="row"><button id="bSkillNew">Clear</button><button id="bSkillSave" class="primary">Save skill</button></div>
+      <label>Or bring in a skill someone packaged <span class="hint">(a .zip holding SKILL.md and its files. Fill in the kind-of-story box above first if it should add one. Only bring in skills you trust: the assistant follows what they say.)</span><input type="file" id="skZip" accept=".zip"></label>
       <p class="hint" id="skNote"></p>
     </div>
   </div>
@@ -340,7 +390,7 @@ const $ = id => document.getElementById(id), api = async (u, body) => {
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return r.json(); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0, comparing = false, focus = '', lastWorking = '';
-let AV = [], ALLCHAT = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], eleven_voices:[], eleven:{}, kinds:{}, platforms:{}, shapes:{}, agents:[]};
+let AV = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], eleven_voices:[], eleven:{}, kinds:{}, platforms:{}, shapes:{}, agents:[]};
 const COLORS = ['--v0','--v1','--v2','--v3','--v4'];
 const color = v => `var(${COLORS[Object.keys(S.cfg.voices||{}).indexOf(v) % COLORS.length] || '--v0'})`;
 const agentLabel = id => (META.agents.find(a => a.id === id) || {label:id || 'Assistant'}).label;
@@ -367,28 +417,47 @@ async function loadStories() {
   if (cur && !r.stories.includes(cur)) cur = null;
   if (cur && !atHome()) open(cur, true).then(() => { if (S && !document.querySelector('.pane.on')) showTab('script'); }); else if (!atHome()) goHome(true);
 }
-/* ---- the shared library: characters and music saved once and reused in any story; skills are shared already */
-let LIBR = {characters:[], music:[]};
+/* ---- the shared library: characters, scenes and music saved once and reused in any story; skills are shared already */
+let LIBR = {characters:[], scenes:[], music:[]};
 async function loadLib() { const r = await api('/api/library'); if (r.characters) LIBR = r; drawLib(); }
-function drawLib() { const kindName = k => (META.kinds && META.kinds[k] || {}).label || k, C = LIBR.characters, M = LIBR.music, SKS = SK;
-  $('libCN').textContent = C.length ? `· ${C.length}` : ''; $('libMN').textContent = M.length ? `· ${M.length}` : ''; $('libSN').textContent = SKS.length ? `· ${SKS.length}` : '';
+function drawLib() { const kindName = k => (META.kinds && META.kinds[k] || {}).label || k, C = LIBR.characters, SC = LIBR.scenes || [], M = LIBR.music, SKS = SK;
+  $('libCN').textContent = C.length; $('libScN').textContent = SC.length; $('libMN').textContent = M.length; $('libSN').textContent = SKS.length;
   $('libChars').innerHTML = C.map(c => `<div class="libcard"><div class="pic">${c.picture ? `<img src="${c.picture}?t=${Date.now()}" alt="${esc(c.name)}" loading="lazy">` : 'no picture'}</div>
-    <div class="txt"><b>${esc(c.name)}</b><small>${esc(kindName(c.kind))}${c.voice ? ' · has a voice' : ''}${c.from ? ' · from ' + esc(c.from) : ''}</small><button data-t="character" data-id="${c.id}">Remove</button></div></div>`).join('')
-    || '<p class="hint">Nothing yet. Open a story, go to Characters and press "To library" on a character.</p>';
+    <div class="txt"><b>${esc(c.name)}</b><small>${esc(c.kind ? kindName(c.kind) : c.forms && c.forms.mesh ? '3D model' : c.forms && c.forms.picture ? '2D picture' : 'a description so far')}${c.voice ? ' · has a voice' : ''}${c.from ? ' · from ' + esc(c.from) : ''}</small><span class="row"><a class="btnlike" style="font-size:12px;padding:3px 9px" href="/characters?c=${c.id}">Open</a><button data-t="character" data-id="${c.id}">Remove</button></span></div></div>`).join('')
+    || '<p class="hint">Nothing yet. Make one on the <a href="/characters">Characters</a> page, or open a story, go to Characters and press "To library" on a character.</p>';
+  $('libScenes').innerHTML = SC.map(c => `<div class="libcard"><a class="pic" href="/scenes?s=${c.id}" tabindex="-1" aria-hidden="true">${c.picture ? `<img src="${c.picture}" alt="" loading="lazy">` : 'no picture yet'}</a>
+    <div class="txt"><b>${esc(c.name)}</b><small>${esc(c.set_label || c.set)}${c.time && c.time !== 'day' ? ', ' + esc(c.time) : ''} · ${c.characters.length ? esc(c.characters.map(x => x.name).join(', ')) : 'nobody in it yet'}</small><span class="row"><a class="btnlike" style="font-size:12px;padding:3px 9px" href="/scenes?s=${c.id}" aria-label="Open the scene ${esc(c.name)}">Open</a><button data-t="scene" data-id="${c.id}" aria-label="Remove the scene ${esc(c.name)}">Remove</button></span></div></div>`).join('')
+    || '<p class="hint">No scenes yet. Build the first one on the <a href="/scenes">Scenes</a> page: choose a place and stand your characters in it.</p>';
   const what = m => { const x = m.music || {}; return m.file ? 'your own track' : `${(x.style || 'tune').replace(/_/g, ' ')}, key ${x.key || 'C'}${x.tempo ? ', tempo ' + x.tempo : ''}`; };
   $('libMusicList').innerHTML = M.map(m => `<div class="librow"><b>${esc(m.name)}</b><small>${esc(what(m))}${m.from ? ' · from ' + esc(m.from) : ''}</small>${m.url ? `<audio controls preload="none" src="${m.url}"></audio>` : ''}<button data-t="music" data-id="${m.id}">Remove</button></div>`).join('')
     || '<p class="hint">Nothing yet. Open a story, go to Sound and press "Music to library".</p>';
-  $('libSkills').innerHTML = SKS.map(k => `<div class="librow"><b>${esc(k.name)}</b><small>${esc(k.description)}</small></div>`).join('') || '<p class="hint">No skills yet.</p>';
+  $('libSkills').innerHTML = SKS.map(k => `<div class="librow"><b>${esc(k.name)}</b>${k.makes ? `<span class="chip">adds a kind of story: ${esc(k.makes)}</span>` : ''}<small>${esc(k.description)}</small></div>`).join('') || '<p class="hint">No skills yet.</p>';
   $('homeLib').querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to remove'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Remove'; }, 4000); return; }
     await api('/api/library/delete', {type:b.dataset.t, id:b.dataset.id}); loadLib(); });
-  $('libCast').innerHTML = `<option value="">${C.length ? '＋ From library…' : 'Library is empty'}</option>` + C.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(kindName(c.kind))})</option>`).join(''); $('libCast').disabled = !C.length;
+  document.querySelectorAll('#homeLib .libfind').forEach(libFind);
+  $('libCast').innerHTML = `<option value="">${C.length ? '＋ From library…' : 'Library is empty'}</option>` + C.map(c => `<option value="${c.id}">${esc(c.name)}${c.kind ? ' (' + esc(kindName(c.kind)) + ')' : ''}</option>`).join(''); $('libCast').disabled = !C.length;
   $('libMusic').innerHTML = `<option value="">${M.length ? 'Music from library…' : 'No music in the library yet'}</option>` + M.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join(''); $('libMusic').disabled = !M.length; }
 let HOMETAB = 'stories';
 function homeTab(t) { if (t === true) t = 'library'; if (!t) t = 'stories'; HOMETAB = t; const lib = t === 'library', mod = t === 'models';
-  $('hStories').classList.toggle('on', t === 'stories'); $('hLibrary').classList.toggle('on', lib); $('hModels').classList.toggle('on', mod);
+  $('hStories').classList.toggle('on', t === 'stories'); $('hLibrary').classList.toggle('on', lib); document.querySelector('.hometabs').hidden = mod;          /* 'models' is the Settings view */
   $('homeLib').hidden = !lib; $('homeModels').hidden = !mod; $('homeStories').hidden = t !== 'stories'; $('homeGrid').hidden = t !== 'stories'; if (t !== 'stories') { $('homeNote').hidden = true; $('homeTrash').hidden = true; } else drawHome();
   if (t !== 'stories') { addForm(false); $('bAddStory').hidden = false; } if (lib) { loadLib(); loadSkills().then(drawLib); } if (mod) loadModels(); }
-$('hStories').onclick = () => homeTab('stories'); $('hLibrary').onclick = () => homeTab('library'); $('hModels').onclick = () => homeTab('models');
+$('hStories').onclick = () => homeTab('stories'); $('hLibrary').onclick = () => homeTab('library'); $('bSettings').onclick = () => { if (!atHome()) goHome(); homeTab(HOMETAB === 'models' ? 'stories' : 'models'); };
+$('bSetDone').onclick = () => homeTab('stories'); $('bSetGuide').onclick = () => { homeTab('stories'); window.sfGuide && window.sfGuide.start('home'); }; $('bSetWelcome').onclick = () => window.sfWelcome && window.sfWelcome.start();
+const setTabs = [...document.querySelectorAll('#homeModels .setside button')];
+function setTab(id, focus) { setTabs.forEach(b => { const on = b.dataset.s === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $(b.dataset.s).hidden = !on; if (on && focus) b.focus(); }); try { localStorage.setItem('sf-settings', id); } catch (e) {} }
+setTabs.forEach((b, i) => { b.onclick = () => setTab(b.dataset.s); b.onkeydown = e => { const d = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key]; if (d) { e.preventDefault(); setTab(setTabs[(i + d + setTabs.length) % setTabs.length].dataset.s, true); } }; });
+setTab(setTabs.some(b => b.dataset.s === localStorage.getItem('sf-settings')) ? localStorage.getItem('sf-settings') : 'setLook');
+/* The library: one section at a time, chosen on the left; the box in each section's heading narrows what it shows. A new section is a button in #libSide and a .libpane with the id it names. */
+function libTab(id, focus) { const tabs = [...document.querySelectorAll('#libSide button')]; if (!tabs.some(b => b.dataset.s === id)) id = tabs[0].dataset.s;
+  tabs.forEach(b => { const on = b.dataset.s === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $(b.dataset.s).hidden = !on; if (on && focus) b.focus(); }); try { localStorage.setItem('sf-library', id); } catch (e) {} }
+$('libSide').onclick = e => { const b = e.target.closest('button[data-s]'); if (b) libTab(b.dataset.s); };
+$('libSide').onkeydown = e => { const d = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key], tabs = [...document.querySelectorAll('#libSide button')], i = tabs.indexOf(document.activeElement); if (d && i >= 0) { e.preventDefault(); libTab(tabs[(i + d + tabs.length) % tabs.length].dataset.s, true); } };
+function libFind(box) { const q = box.value.trim().toLowerCase(), pane = box.closest('.libpane'); let n = 0; pane.querySelectorAll('.libcard, .librow').forEach(c => { const hit = !q || c.textContent.toLowerCase().includes(q); c.hidden = !hit; n += hit; });
+  let none = pane.querySelector('.libnone'); if (!none) { none = Object.assign(document.createElement('p'), {className: 'hint libnone'}); none.setAttribute('role', 'status'); pane.appendChild(none); } none.textContent = q && !n ? `Nothing here matches “${box.value.trim()}”.` : ''; }
+$('homeLib').addEventListener('input', e => { if (e.target.classList.contains('libfind')) libFind(e.target); });
+libTab(localStorage.getItem('sf-library') || 'libSecC');
+document.querySelectorAll('.setnav a').forEach(a => a.onclick = e => { e.preventDefault(); const t = $(a.getAttribute('href').slice(1)); if (t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); });
 /* ---- the local model garden: what fits on this graphics card, what is downloaded, what is in use */
 let MG = null, mgTimer = null;
 async function loadModels() { const r = await api('/api/models'); if (r.models) { MG = r; drawModels(); }
@@ -431,8 +500,8 @@ let HOMEJOB = null;
 function drawHome() { const cards = META.cards || [];
   $('homeCount').textContent = cards.length ? `${cards.length} ${cards.length === 1 ? 'story' : 'stories'} · click one to open its story board` : '';
   $('homeGrid').innerHTML = cards.map(c => { const busy = HOMEJOB && HOMEJOB.running && HOMEJOB.story === c.name, waiting = !busy && HOMEJOB && (HOMEJOB.queue || []).some(q => q.story === c.name);
-    return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}${c.page ? '<span class="kind">📖 Story book</span>' : ''}${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
-      <span class="txt"><b>${esc(c.title)}</b><small>${c.page ? 'Story book · play it as it is' : `${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}`}</small>${busy ? '' : '<span class="del" role="button" tabindex="0" title="Delete this story. It goes to Recently deleted and can be brought back.">Delete</span>'}</span></button>`; }).join('')
+    return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}<span class="kind">${c.made ? ({'Pixel story': '👾 ', 'Life story': '🕯 '}[c.made] || '✨ ') + esc(c.made) : c.cinematic ? '🎞 Cinematic' : c.page ? '📖 Story book' : '🎬 Film'}</span>${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
+      <span class="txt"><b>${esc(c.title)}</b><small>${c.made ? `${esc(c.made)} · play it as it is` : c.cinematic ? `Cinematic · hand-drawn animation${c.video ? ' · video ready' : ''}` : c.page ? 'Story book · play it as it is' : `Film · 3D animation · ${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}`}</small>${busy ? '' : '<span class="del" role="button" tabindex="0" title="Delete this story. It goes to Recently deleted and can be brought back.">Delete</span>'}</span></button>`; }).join('')
     || '<p class="hint">No stories yet. Press ＋ Add story to make your first one.</p>';
   $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = async e => { const del = e.target.closest('.del');
     if (del) { if (sure(del, 'Press again to delete')) deleteStory(b.dataset.n); return; }
@@ -476,10 +545,9 @@ $('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
 async function open(n, keep) {
   cur = n; localStorage.setItem('sf-story', n); if (!keep) picked = null;
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
-  ALLCHAT = (await api('/api/chat')).messages || [];
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   if (!atHome()) $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
-  storyTabs(); drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
+  drawCine(); storyTabs(); drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
 async function newStory(idea) {
@@ -574,11 +642,10 @@ function exHtml(list) { return list && list.length ? '<div class="ex">' + list.m
     : `<a href="${u}" target="_blank" rel="noopener" title="${t}"><img src="${u}" alt="${t}" loading="lazy"></a>`; }).join('') + '</div>' : ''; }
 function drawChat(working) {
   if (working === undefined) working = wasRunning ? lastWorking : '';
-  const c = $('chat'), mine = (S && S.chat) || [], msgs = ALLCHAT.length ? ALLCHAT : mine; let lastStory = null;
-  const head = m => { if (!m.story || m.story === lastStory) return ''; lastStory = m.story; return `<div class="msg note">— ${esc(m.story.replace(/_/g, ' '))} —</div>`; };
-  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">This is the one place to talk to story-forge. Say what you want, typed or dictated: start a new story, change the script, characters, voices, music or scenes. Results and problems are reported back here. Click a line on the timeline, a frame or a character to point at it.</div>')
-    + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1 && (!m.story || m.story === cur), canUndo = mine.some(x => x.snapshot && !x.undone);
-        return head(m) + `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude md'}">${m.role === 'claude' ? md(m.text) : esc(m.text)}${exHtml(m.attachments)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
+  const c = $('chat'), mine = (S && S.chat) || [], msgs = mine;       // each story has its own conversation
+  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">This is this story’s own chat. Say what you want, typed or dictated: start a new story, change the script, characters, voices, music or scenes. Results and problems are reported back here. Click a line on the timeline, a frame or a character to point at it.</div>')
+    + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1, canUndo = mine.some(x => x.snapshot && !x.undone);
+        return `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude md'}">${m.role === 'claude' ? md(m.text) : esc(m.text)}${exHtml(m.attachments)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
     + (working ? `<div class="msg claude working">${esc(working)}</div>` : '')
     + QUEUED.map((q, i) => `<div class="msg you queued">${esc(q.text)}${exHtml(q.attachments)}<span class="meta">Waiting${q.story !== cur ? ' · ' + esc(q.story.replace(/_/g, ' ')) : ''} · ${i ? 'number ' + (i + 1) + ' in line' : 'runs next'} <button class="unq" data-id="${q.id}">Remove</button></span></div>`).join('');
   lastWorking = working || ''; c.scrollTop = c.scrollHeight;
@@ -597,7 +664,7 @@ $('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!te
   clearAtt(); $('prompt').value = ''; $('claudeNote').textContent = r.queued ? 'Added to the line: it starts when the current work is done.' : '';
   if (r.queued) return poll(); await open(cur, true); poll(); };
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
-$('bNewChat').onclick = async () => { await api(`/api/story/${cur}/newchat`, {}); open(cur, true); };
+$('bNewChat').onclick = async () => { if (!cur) return; const r = await api(`/api/story/${cur}/newchat`, {}); if (r.error) $('claudeNote').textContent = r.error; open(cur, true); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
 if (!SR) { $('bMic').disabled = true; $('micNote').textContent = 'Dictation needs Chrome or Edge.'; }
 $('bMic').onclick = () => {
@@ -620,7 +687,7 @@ function drawStage() {
   $('bCompare').hidden = !(S.stills_before || []).length;
   const live = !!S.book; document.body.classList.toggle('bookstory', live); $('stage').classList.toggle('live', live);
   if (live) { const src = `http://${location.hostname}:${S.page_port}/${S.page}?t=${S.page_mtime}`, f = $('stage').querySelector('iframe');
-    if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="The story book" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>`;
+    if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="The story book" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>`;
       $('liveFull').onclick = () => { const x = $('stage').querySelector('iframe'); if (x && x.requestFullscreen) x.requestFullscreen(); }; } }
   else if (picked && S.stills.includes(picked) && comparing && before) $('stage').innerHTML = `<div class="compare">
       <figure><img src="${base}stills_before/${before}?t=${Date.now()}" alt="before the last change"><figcaption>Before</figcaption></figure>
@@ -654,6 +721,32 @@ $('bShareTop').onclick = () => showTab('share');
 $('bUndoTop').onclick = doUndo;
 $('bCompare').onclick = () => { comparing = !comparing; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };
 $('bPlay').onclick = () => { picked = null; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
+/* ---- a cinematic story: render and download its video; change its voice-over, look and sound levels */
+let CNFOR = null, CNDIRTY = false;
+function drawCine() { const c = S && S.cinematic; $('cine').hidden = !c; if (!c) { CNFOR = null; return; }
+  const stale = S.video && S.video_mtime < S.page_mtime - 1; $('cnDown').hidden = !S.video; $('cnDown').href = `/file/${cur}/${cur}.mp4?t=${S.video_mtime}`; $('cnDown').setAttribute('download', cur + '.mp4');
+  if (!$('cnNote').dataset.busy) $('cnNote').textContent = !S.video ? 'No video file yet: press Render video to make one you can download.' : stale ? 'The film changed after this video was made. Render again for an up-to-date file.' : 'The video is up to date.';
+  if (CNFOR === cur && CNDIRTY) return; CNFOR = cur; CNDIRTY = false;
+  const v = c.voice || {}, pre = Object.entries(META.presets || {}), match = pre.find(([, p]) => p.engine === v.engine && p.voice === v.voice && Math.abs((p.pitch || 1) - (v.pitch || 1)) < 0.01);
+  const sl = (id, label, val, lo, hi, tip) => `<label title="${tip}">${label} <output>${(+val).toFixed(2)}</output><input type="range" id="${id}" min="${lo}" max="${hi}" step="0.05" value="${val}"></label>`;
+  $('cnForm').innerHTML = `<div class="grid">
+      <label>Narrator's voice<select id="cnVoice"><option value="">${esc(v.voice || 'Current voice')} (as it is)</option>${pre.map(([k]) => `<option ${match && match[0] === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      ${sl('cnStretch', 'Speaking pace (higher is slower)', v.stretch || 1, 0.7, 1.5, 'How slowly the narrator speaks')}${sl('cnPitch', 'Voice pitch', v.pitch || 1, 0.6, 1.6, 'Higher or lower voice')}
+      <label>Look of the film<select id="cnStyle">${Object.entries(c.looks).map(([k, l]) => `<option value="${k}" ${k === c.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+    <div class="grid">${sl('cnMixVoice', 'Voice volume', c.mix.voice, 0, 2, 'How loud the narrator is')}${sl('cnMixMusic', 'Music volume', c.mix.music, 0, 2, 'How loud the music is; 0 turns it off')}${sl('cnMixFx', 'Sound effects volume', c.mix.effects, 0, 2, 'How loud the sound effects are; 0 turns them off')}
+      <label class="inline"><input type="checkbox" id="cnSubs" ${c.subtitles ? 'checked' : ''}> Show the words on screen</label></div>
+    ${c.narration.length ? '<b>What the narrator says</b><span class="hint">Each line starts at its own moment in the film, so keep a line about as long as it was. Empty a line to remove it.</span>' : '<span class="hint">This film has no narration yet. Ask for one in the chat.</span>'}
+    ${c.narration.map((n, i) => `<label>At ${n.t.toFixed(1)} s · ${n.d.toFixed(1)} s long${n.own_voice ? ' · has its own voice' : ''}<textarea class="cnLine" maxlength="400">${esc(n.text)}</textarea></label>`).join('')}
+    <div class="row"><button id="cnListen" title="Hear the chosen voice say the first line">Listen to the voice</button><button id="cnSave" class="primary">Save and rebuild the film</button></div>`;
+  $('cnForm').oninput = e => { CNDIRTY = true; const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = (+e.target.value).toFixed(2); };
+  const voiceNow = () => { const p = META.presets[$('cnVoice').value]; return {...(p || v), stretch:+$('cnStretch').value, pitch:+$('cnPitch').value}; };
+  $('cnVoice').onchange = e => { const p = META.presets[e.target.value]; if (p) { $('cnStretch').value = p.stretch || 1; $('cnPitch').value = p.pitch || 1; $('cnForm').querySelectorAll('output').forEach(o => o.textContent = (+o.parentElement.querySelector('input').value).toFixed(2)); } CNDIRTY = true; };
+  $('cnListen').onclick = async () => { const first = $('cnForm').querySelector('.cnLine'), r = await api(`/api/story/${cur}/sample`, {voice:voiceNow(), text:first && first.value.trim() || undefined}); if (r.url) new Audio(r.url).play(); else cnSay(r.error || 'The voice could not be played.'); };
+  $('cnSave').onclick = async () => { cnSay('Saving…');
+    const r = await api(`/api/story/${cur}/cinematic`, {voice:voiceNow(), style:$('cnStyle').value, subtitles:$('cnSubs').checked, mix:{voice:+$('cnMixVoice').value, music:+$('cnMixMusic').value, effects:+$('cnMixFx').value}, narration:[...$('cnForm').querySelectorAll('.cnLine')].map(t => t.value)});
+    if (r.error || !r.ok) { cnSay(r.error || 'Another job is still running; try again when it finishes.'); return; } CNDIRTY = false; cnSay('Saved. The sound and the film are being made again; the film reloads when that is done. Undo brings the old one back.'); poll(); }; }
+function cnSay(t) { $('cnNote').dataset.busy = t ? '1' : ''; $('cnNote').textContent = t; if (t) setTimeout(() => { $('cnNote').dataset.busy = ''; }, 8000); }
+$('cnRender').onclick = async () => { const r = await api(`/api/story/${cur}/run`, {cmd:'render'}); cnSay(r.ok ? 'Rendering the video. The Download button appears when it is ready.' : (r.error || 'Another job is still running; try again when it finishes.')); poll(); };
 const run = async cmd => { const r = await api(`/api/story/${cur}/run`, {cmd}); if (!r.ok) { $('log').textContent = r.error || 'Another job is still running.'; $('det').open = true; } poll(); };
 $('bPreview').onclick = () => run('preview'); $('bRender').onclick = () => run('render');
 async function save(what, body, okMsg) {
@@ -917,15 +1010,22 @@ $('bSnap').onclick = async () => { const lm = lastFace; if (!lm) return; const f
 
 /* ---- skills */
 let SK = [];
-async function loadSkills() { SK = (await api('/api/skills')).skills || [];
-  $('skillList').innerHTML = SK.map((s, i) => `<div class="card" data-i="${i}"><b>${esc(s.name)}</b><p class="hint">${esc(s.description)}</p>
+async function loadSkills() { const sr = await api('/api/skills'); SK = sr.skills || []; drawKinds(sr.kinds || []);
+  $('skillList').innerHTML = SK.map((s, i) => `<div class="card" data-i="${i}"><b>${esc(s.name)}</b>${s.makes ? ` <span class="hint">· adds a kind of story: ${esc(s.makes)}</span>` : ''}<p class="hint">${esc(s.description)}</p>
     <div class="row"><button class="skEdit">Edit</button><button class="skUse" title="Ask the chat to use this skill">Use in chat</button><button class="skDel">Remove</button></div></div>`).join('') || '<p class="hint">No skills yet.</p>';
   $('skillList').querySelectorAll('.card').forEach(c => { const s = SK[+c.dataset.i];
-    c.querySelector('.skEdit').onclick = () => { $('skName').value = s.name; $('skDesc').value = s.description; $('skBody').value = s.body; $('skillFormTitle').textContent = 'Edit skill'; $('skName').focus(); };
+    c.querySelector('.skEdit').onclick = () => { $('skName').value = s.name; $('skDesc').value = s.description; $('skMakes').value = s.makes || ''; $('skBody').value = s.body; $('skillFormTitle').textContent = 'Edit skill'; $('skName').focus(); };
     c.querySelector('.skUse').onclick = () => { $('prompt').value = `Using the ${s.name} skill: `; $('prompt').focus(); };
     c.querySelector('.skDel').onclick = async () => { await api(`/api/skill/${s.name}/delete`, {}); loadSkills(); }; }); }
-$('bSkillNew').onclick = () => { $('skName').value = $('skDesc').value = $('skBody').value = ''; $('skillFormTitle').textContent = 'New skill'; $('skNote').textContent = ''; };
-$('bSkillSave').onclick = async () => { const r = await api('/api/skill', {name:$('skName').value, description:$('skDesc').value, body:$('skBody').value});
+$('bSkillNew').onclick = () => { $('skName').value = $('skDesc').value = $('skMakes').value = $('skBody').value = ''; $('skZip').value = ''; $('skillFormTitle').textContent = 'New skill'; $('skNote').textContent = ''; };
+/* the kinds of story that skills add, in the Add story form */
+const BUILT_KINDS = $('nsKind').innerHTML;
+function drawKinds(ks) { const keep = $('nsKind').value; $('nsKind').innerHTML = BUILT_KINDS + ks.map(k => `<option value="${esc(k.id)}">${esc(k.label)}: made with your ${esc(k.id)} skill</option>`).join(''); if ([...$('nsKind').options].some(o => o.value === keep)) $('nsKind').value = keep; }
+$('skZip').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('skNote').textContent = 'Bringing the skill in…';
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+  const r = await api('/api/skill-import', {file:f.name, data, makes:$('skMakes').value, name:$('skName').value}); e.target.value = '';
+  $('skNote').textContent = r.error ? 'Not brought in: ' + r.error : `Brought in "${r.name}" (${r.kept} files${(r.left || []).length ? ', ' + r.left.length + ' left out' : ''}).`; if (!r.error) loadSkills(); };
+$('bSkillSave').onclick = async () => { const r = await api('/api/skill', {name:$('skName').value, description:$('skDesc').value, makes:$('skMakes').value, body:$('skBody').value});
   $('skNote').textContent = r.error ? 'Not saved: ' + r.error : `Saved "${r.name}". The assistant will use it whenever it fits.`; if (!r.error) { $('bSkillNew').click(); $('skNote').textContent = `Saved "${r.name}". The assistant will use it whenever it fits.`; loadSkills(); } };
 
 /* ---- share */
@@ -1035,8 +1135,10 @@ function drawVersions() { const V = (S && S.versions) || [];
 $('verSave').onclick = async () => { if (!S) return; const j = await api(`/api/story/${cur}/version`, {label:$('verName').value.trim()});
   if (j.error || !j.ok) { $('verNote').textContent = j.error || 'The version could not be saved.'; return; } S.versions = j.versions; $('verName').value = ''; $('verNote').textContent = 'Saved.'; drawVersions(); };
 $('verName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('verSave').click(); } });
-menu($('bVer'), $('verMenu'), () => { $('verNote').textContent = ''; drawVersions(); $('verName').focus(); }); menu($('bLook'), $('lookMenu'));
+menu($('bVer'), $('verMenu'), () => { $('verNote').textContent = ''; drawVersions(); $('verName').focus(); });
 applyLook(); setInterval(poll, 1500); loadLib(); loadModels(); loadSkills(); loadAvatars().then(loadStories); poll();
 </script>
+<script src="/welcome.js"></script>
+<script src="/guide.js"></script>
 </body>
 </html>

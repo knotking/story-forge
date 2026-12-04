@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensei Champs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the 3D dojo fills the screen; lesson plan sits on the left wall, the origin story on the right wall, voice captions and transport along the floor. One committed night-dojo theme. */
+:root{
+  color-scheme: dark;
+  --ink:#120f0d;
+  --panel:rgba(22,17,14,.84);
+  --paper:#f0e7d8;
+  --muted:#ab9d89;
+  --line:rgba(240,231,216,.14);
+  --accent:#e39a2d;
+  --accent-ink:#1a1206;
+  --doc:#6fbf8b; --trad:#d6a54a; --legend:#b08be0; --myth:#e8695c;
+  --display:"Shippori Mincho B1","Hiragino Mincho ProN","Songti SC","Noto Serif CJK SC",Georgia,serif;
+  --body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+}
+:root[data-style="karate"]{--accent:#e2524a;--accent-ink:#fff5f0}
+:root[data-style="taekwondo"]{--accent:#5a96ee;--accent-ink:#06101f}
+:root[data-style="muaythai"]{--accent:#f0564a;--accent-ink:#fff5f0}
+:root[data-style="boxing"]{--accent:#f2c23e;--accent-ink:#1a1303}
+:root[data-style="capoeira"]{--accent:#49c97f;--accent-ink:#04140a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--paper);font-family:var(--body);font-size:15px;line-height:1.5;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#app{position:relative;height:100%}
+.stagewrap{position:absolute;inset:0}
+#stage{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+
+.top{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 18px 10px;background:linear-gradient(rgba(18,15,13,.92),rgba(18,15,13,0));pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.02em;margin:0;white-space:nowrap}
+.brand span{color:var(--accent)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{display:flex;align-items:baseline;gap:6px;padding:6px 12px;font-size:14px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.tab b{font-weight:700}
+.tab i{font-style:normal;font-family:var(--display);color:var(--muted);font-size:12.5px}
+@media (max-width:1500px){.tab i{display:none}}
+.tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tab[aria-pressed="true"] i{color:inherit;opacity:.8}
+.sound{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:13px;white-space:nowrap}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.sound select{font:inherit;font-size:13px;color:inherit;max-width:210px}
+.sound select option{color:#111}
+.vol{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.vol input{width:70px;accent-color:var(--accent)}
+
+.side{position:absolute;top:calc(var(--topH,78px) + 6px);bottom:calc(var(--dockH,190px) + 6px);width:264px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;backdrop-filter:blur(6px)}
+.left{left:18px}
+.right{right:18px;width:340px}
+.set{position:relative}
+.set summary,.teach summary,.about summary{list-style:none;cursor:pointer}
+.set summary::-webkit-details-marker,.teach summary::-webkit-details-marker,.about summary::-webkit-details-marker{display:none}
+.set summary{display:grid;place-items:center;width:38px;height:34px;padding:0}
+.set summary svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.set[open] summary{border-color:var(--accent);color:var(--accent)}
+.setpanel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:268px;background:#17120f;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.setpanel .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.setpanel select{width:100%;max-width:none}
+.setnote{margin:0;font-size:12px;color:var(--muted)}
+.setnote:empty{display:none}
+.teach summary{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04)}
+.teach summary .face{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--accent)}
+.teach .who2{flex:1;min-width:0}
+.teach .who2 small{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.teach .who2 b{display:block;font-size:15px;line-height:1.2}
+.teach .chg{font-size:12.5px;color:var(--accent)}
+.teach .avatars{margin-top:8px}
+.teach,.about{margin:0 0 16px}
+.about{margin:16px 0 0}
+.about summary{margin:0}
+.about summary::after{content:" +"}
+.about[open] summary::after{content:" −"}
+.about .blurb{margin-top:8px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.side section+section{margin-top:18px}
+.blurb{margin:0;color:var(--muted);font-size:13.5px}
+.avatars{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.av{display:flex;align-items:center;gap:8px;padding:8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);text-align:left;min-width:0}
+.av[aria-pressed="true"]{border-color:var(--accent);background:rgba(255,255,255,.07)}
+.av .face{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}
+.av[aria-pressed="true"] .face{border-color:var(--accent)}
+.av span{min-width:0}
+.av b{display:block;font-size:13px;line-height:1.2;overflow-wrap:break-word}
+.av small{overflow-wrap:break-word}
+.av small{display:block;color:var(--muted);font-size:11.5px;line-height:1.25}
+.av small{display:none}
+.av[aria-pressed="true"] small{display:block;color:var(--paper)}
+.av{padding:6px 8px}
+.moves{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mv{width:100%;display:grid;grid-template-columns:26px 1fr;gap:2px 8px;align-items:baseline;text-align:left;padding:9px 10px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.03)}
+.mv .n{font-family:var(--display);color:var(--muted);font-variant-numeric:tabular-nums}
+.mv b{font-weight:700}
+.mv small{grid-column:2;color:var(--muted);font-size:12.5px}
+.mv[aria-current="true"]{border-color:var(--accent);background:rgba(255,255,255,.08)}
+.mv[aria-current="true"] .n{color:var(--accent)}
+
+.kicker{color:var(--accent);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 4px}
+.right h2{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.15;margin:0;text-wrap:balance}
+.native{font-family:var(--display);font-size:24px;margin:6px 0 0}
+.roman{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.origin{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0;font-size:12.5px;color:var(--muted)}
+.pill{padding:3px 10px;border-radius:999px;border:1px solid currentColor;font-weight:700;font-size:12px}
+.pill.doc{color:var(--doc)}.pill.trad{color:var(--trad)}.pill.legend{color:var(--legend)}.pill.myth{color:var(--myth)}
+.right h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:18px 0 6px;font-weight:700}
+.story{margin:0;font-size:14.5px}
+.cues{margin:0;padding-left:20px}
+.cues li{margin:0 0 4px}
+.cues li::marker{color:var(--accent);font-weight:700}
+
+.dock{position:absolute;left:0;right:0;bottom:0;padding:14px 18px 14px;display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(rgba(18,15,13,0),rgba(18,15,13,.94) 45%);pointer-events:none}
+.dock>*{pointer-events:auto}
+.caption{max-width:760px;width:100%;min-height:58px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.caption .who{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.caption .line{font-size:16px;font-weight:500}
+.caption .note{display:block;font-size:12px;color:var(--muted)}
+.caption #stopBtn{margin-top:6px;padding:3px 12px;font-size:12px}
+.transport{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+.btn{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:500}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.ico{position:relative;width:46px;height:46px;padding:0;display:grid;place-items:center;border-radius:12px}
+.ico.primary{width:58px;height:58px;border-radius:50%}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico.primary svg{width:26px;height:26px}
+.ico .i-on{display:none}.ico[aria-pressed="true"] .i-on{display:block}.ico[aria-pressed="true"] .i-off{display:none}
+.ico::after{content:attr(data-label);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#0b0908;border:1px solid var(--line);color:var(--paper);padding:4px 10px;border-radius:7px;font-size:12.5px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}
+.ico:hover::after,.ico:focus-visible::after{opacity:1}
+.step{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:220px;text-align:center}
+.step b{color:var(--paper)}
+.hint{position:absolute;left:50%;top:calc(var(--topH,78px) + 10px);transform:translateX(-50%);font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:4px 12px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.kiai{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);font-family:var(--display);font-weight:800;font-size:64px;color:var(--accent);opacity:0;pointer-events:none;text-shadow:0 4px 24px rgba(0,0,0,.7)}
+.kiai.go{animation:kiai .7s ease-out}
+@keyframes kiai{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-70%) scale(1.25)}}
+.tour{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:20;width:min(400px,calc(100% - 32px));background:#17120f;border:1px solid var(--accent);border-radius:14px;padding:16px 18px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+.tour[hidden]{display:none}
+.tour-text{margin:0 0 14px;font-size:16px;font-weight:500;text-wrap:balance}
+.tour .btn{padding:7px 14px}
+.tourHi{outline:2px solid var(--accent);outline-offset:4px;box-shadow:0 0 0 8px rgba(255,255,255,.06);border-radius:14px}
+#helpBtn{width:32px;padding:6px 0;font-weight:700}
+.promo{position:absolute;inset:0;z-index:25;background:#000}
+.promo[hidden]{display:none}
+.promo canvas{width:100%;height:100%;object-fit:contain;display:block}
+.promo .btn{position:absolute;top:14px;right:14px}
+.promo .rec{position:absolute;top:20px;left:18px;font-size:13px;font-weight:700;color:#ff6a5c;font-variant-numeric:tabular-nums}
+.promoOn .top,.promoOn .dock,.promoOn .side,.promoOn .kiai,.promoOn #tour{display:none}
+.intro{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;padding:0 16px 34px;pointer-events:none;background:linear-gradient(rgba(18,15,13,.35),rgba(18,15,13,0) 30%,rgba(18,15,13,0) 55%,rgba(18,15,13,.92))}
+.introOn .intro{display:flex}
+.introOn .top,.introOn .dock,.introOn .hint,.introOn .side,.introOn .kiai{display:none}
+.intro-card{pointer-events:auto;text-align:center;max-width:720px;width:100%}
+.intro-title{font-family:var(--display);font-weight:800;font-size:clamp(40px,8vw,84px);line-height:1;margin:0 0 10px;text-shadow:0 6px 30px rgba(0,0,0,.7)}
+.intro-title span{color:var(--accent)}
+.lyric{min-height:30px;margin:0 0 12px;font-size:19px;font-weight:700;text-wrap:balance}
+.ibar{height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px;max-width:420px;overflow:hidden}
+.tap{margin:0 0 12px;font-size:13.5px;color:var(--accent);animation:tap 1.4s ease-in-out infinite}
+.tap[hidden]{display:none}
+@keyframes tap{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.tap{animation:none}}
+.ibar i{display:block;height:100%;width:0;background:var(--accent)}
+.fail{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:var(--muted)}
+
+@media (max-width:1020px){
+  body{overflow:auto}
+  #app{height:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+  .stagewrap{position:relative;inset:auto;display:flex;flex-direction:column}
+  #stage{height:54vh;min-height:340px}
+  .top{position:static;background:none;padding:14px 16px 8px}
+  .dock{position:static;background:none;padding:10px 16px 0}
+  .kiai{top:38%}
+  .introOn .stagewrap{min-height:78vh}
+  .side{position:static;width:auto;margin:0 16px;max-height:none}
+  .right{order:2;width:auto}.left{order:3}
+  .hint{display:none}
+  .brand{font-size:19px}
+  .sound{margin-left:0}
+  .kiai{font-size:44px}
+  .step{min-width:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){.kiai.go{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="stagewrap" id="stagewrap">
+    <canvas id="stage" aria-label="3D dojo. Drag to look around the sensei, scroll or pinch to zoom."></canvas>
+    <div class="fail" id="fail" data-i="fail">The 3D view could not start in this browser. The lessons on this page still work as text.</div>
+    <header class="top">
+      <h1 class="brand">Sensei <span>Champs</span></h1>
+      <div class="tabs" id="tabs" role="group" aria-label="Choose a martial art"></div>
+      <div class="sound">
+        <details class="set" id="setBox">
+          <summary class="chip" id="setSum"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary>
+          <div class="setpanel">
+            <select class="chip" id="langSel" aria-label="Language"></select>
+            <div class="row"><button class="chip" id="musicBtn" aria-pressed="true">Music on</button>
+              <label class="vol" for="musicVol"><span data-i="vol">Vol</span> <input id="musicVol" type="range" min="0" max="100" value="55"></label></div>
+            <div class="row"><button class="chip" id="voiceBtn" aria-pressed="true">Voice on</button></div>
+            <select class="chip" id="voiceSel" aria-label="Choose the teacher voice"></select>
+            <p class="setnote" id="voiceNote"></p>
+            <button class="chip" id="promoBtn" data-i="promo">Record a promo video</button>
+          </div>
+        </details>
+        <button class="chip" id="helpBtn">?</button>
+      </div>
+    </header>
+    <div class="kiai" id="kiai" aria-hidden="true"></div>
+    <div class="tour" id="tour" role="dialog" aria-live="polite" hidden>
+      <p class="eyebrow" id="tourCount"></p>
+      <p class="tour-text" id="tourText"></p>
+      <div class="transport">
+        <button class="btn" id="tourBack"></button>
+        <button class="btn" id="tourSkip"></button>
+        <button class="btn primary" id="tourNext"></button>
+      </div>
+    </div>
+    <div class="promo" id="promo" hidden>
+      <canvas id="promoCv" width="1280" height="720"></canvas>
+      <span class="rec" id="promoRec"></span>
+      <button class="btn" id="promoStopBtn" data-i="promoStop">Stop</button>
+    </div>
+    <div class="tour" id="promoDone" role="dialog" hidden>
+      <p class="tour-text" id="promoMsg"></p>
+      <div class="transport">
+        <button class="btn primary" id="promoSaveBtn" data-i="promoSave">Save video</button>
+        <button class="btn" id="promoCloseBtn" data-i="promoClose">Close</button>
+      </div>
+    </div>
+    <div class="intro" id="intro">
+      <div class="intro-card">
+        <p class="eyebrow" data-i="tagline">Six arts. One dojo.</p>
+        <p class="intro-title">Sensei <span>Champs</span></p>
+        <p class="lyric" id="lyric" aria-live="polite"></p>
+        <div class="ibar"><i id="introBar"></i></div>
+        <p class="tap" id="tapHint" data-i="tapSound" hidden>Tap anywhere for sound</p>
+        <div class="transport">
+          <button class="btn primary" id="enterBtn" data-i="enterNow">Skip and enter</button>
+        </div>
+      </div>
+    </div>
+    <div class="dock">
+      <div class="caption" aria-live="polite">
+        <span class="who" id="capWho"></span>
+        <span class="line" id="capLine"></span>
+        <span class="note" id="capNote"></span>
+        <button class="chip" id="stopBtn" data-i="stopVoice" hidden>Stop voice</button>
+      </div>
+      <div class="step" id="step"></div>
+      <div class="transport">
+        <button class="btn ico" id="prevBtn" data-tip="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button>
+        <button class="btn ico primary" id="teachBtn" data-tip="teach"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8 5 19 12 8 19" fill="currentColor"/></svg></button>
+        <button class="btn ico" id="slowBtn" aria-pressed="false" data-tip="slow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l-3 2M9 2h6"/></svg></button>
+        <button class="btn ico" id="classBtn" aria-pressed="false" data-tip="classRun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h8M4 18h6"/><polygon points="15 13 21 16.5 15 20" fill="currentColor"/></svg></button>
+        <button class="btn ico" id="practiceBtn" aria-pressed="false" data-tip="practise"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="i-off"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></g><rect class="i-on" x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
+        <button class="btn ico" id="partnerBtn" aria-pressed="false" data-tip="partner"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.3c3-.5 6 1.7 6 5.7"/></svg></button>
+        <button class="btn ico" id="nextBtn" data-tip="next"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="side left" aria-label="Teacher and lesson plan">
+    <details class="teach" id="teachBox">
+      <summary><span class="face" id="curFace"></span><span class="who2"><small data-i="sensei">Your teacher</small><b id="curName"></b></span><span class="chg" data-i="change">Change</span></summary>
+      <div class="avatars" id="avatars"></div>
+    </details>
+    <section>
+      <p class="eyebrow" data-i="plan">Lesson plan</p>
+      <ol class="moves" id="moves"></ol>
+    </section>
+    <details class="about">
+      <summary class="eyebrow" id="artName"></summary>
+      <p class="blurb" id="artBlurb"></p>
+    </details>
+  </aside>
+
+  <aside class="side right" aria-label="Current lesson">
+    <p class="kicker" id="lkick"></p>
+    <h2 id="lname"></h2>
+    <p class="native" id="lnative"></p>
+    <p class="roman" id="lroman"></p>
+    <p class="origin"><span class="pill" id="lpill"></span><span id="lwhere"></span></p>
+    <h3 data-i="howCame">How this move came about</h3>
+    <p class="story" id="lstory"></p>
+    <h3 data-i="howTo">How to do it</h3>
+    <ol class="cues" id="lcues"></ol>
+  </aside>
+</div>
+
+<script>window.I18N={};</script>
+<script src="i18n-zh.js"></script>
+<script src="i18n-ja.js"></script>
+<script src="i18n-ru.js"></script>
+<script src="i18n-hi.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/*POSE_DATA_START*/
+// Joint angles in degrees, Euler XYZ. Character faces +Z, its left is +X. Limbs hang along -Y.
+const BASE={root:[0,0,0],lift:0,tx:0,sp:[0,0,0],ch:[0,0,0],hd:[0,0,0],
+  sL:[0,0,7],eL:[-14,0,0],sR:[0,0,-7],eR:[-14,0,0],
+  hL:[0,0,4],kL:[0,0,0],hR:[0,0,-4],kR:[0,0,0],
+  fL:null,fR:null,yawL:0,yawR:0,handL:'fist',handR:'fist'};
+const P=(...parts)=>Object.assign({},BASE,...parts);
+function MIR(p){
+  const o=Object.assign({},p), neg=a=>a?[a[0],-a[1],-a[2]]:a;
+  [['sL','sR'],['eL','eR'],['hL','hR'],['kL','kR'],['fL','fR']].forEach(([a,b])=>{o[a]=neg(p[b]);o[b]=neg(p[a]);});
+  ['root','sp','ch','hd'].forEach(n=>o[n]=neg(p[n]));
+  o.yawL=-p.yawR;o.yawR=-p.yawL;o.handL=p.handR;o.handR=p.handL;o.tx=-p.tx;return o;
+}
+// arms
+const chamL={sL:[40,0,8],eL:[-115,0,0]}, chamR={sR:[40,0,-8],eR:[-115,0,0]};
+const punchL={sL:[-88,0,-10],eL:[-4,0,0]}, punchR={sR:[-88,0,10],eR:[-4,0,0]};
+const guard={sL:[-45,0,-8],eL:[-105,0,0],sR:[-40,0,8],eR:[-110,0,0]};
+// legs
+const natural={hL:[0,0,7],hR:[0,0,-7]};
+const horse={hL:[-12,0,48],kL:[14,0,-48],hR:[-12,0,-48],kR:[14,0,48]};
+const bowL={hL:[-48,0,6],kL:[48,0,0],hR:[32,0,-6],kR:[2,0,0],yawR:-30};
+const zen={hL:[-50,0,6],kL:[50,0,0],hR:[34,0,-6],kR:[0,0,0],yawR:-30};
+const fs={hL:[-28,0,6],kL:[32,0,0],hR:[16,0,-8],kR:[5,0,0],yawR:-35};
+const wc={hL:[-12,0,5],kL:[24,0,0],hR:[-12,0,-5],kR:[24,0,0]};
+const koku={hL:[-40,0,4],kL:[22,0,0],hR:[6,0,-26],kR:[30,0,18],yawR:-80,ch:[0,-35,0]};
+const cat={hL:[-30,0,4],kL:[48,0,0],hR:[-20,0,-14],kR:[45,0,0],yawR:-45};
+const drop={hL:[0,0,66],kL:[0,0,0],hR:[-85,0,-35],kR:[128,0,0],yawR:-45};
+const sanchin={hL:[-18,0,6],kL:[26,0,-4],hR:[-6,0,-6],kR:[25,0,4],yawL:-18,yawR:18};
+const walk={hL:[-16,0,5],kL:[14,0,0],hR:[12,0,-5],kR:[0,0,0],yawR:-20};
+const crouch={hL:[-55,0,6],kL:[95,0,0],hR:[-55,0,-6],kR:[95,0,0],sp:[22,0,0]};
+const crouchLite={hL:[-40,0,6],kL:[50,0,0],hR:[8,0,-8],kR:[30,0,0],yawR:-35};
+const mtG={sL:[-60,0,-6],eL:[-115,0,0],sR:[-55,0,6],eR:[-120,0,0]}, bxG={sL:[-50,0,-10],eL:[-120,0,0],sR:[-40,0,10],eR:[-130,0,0],ch:[0,-18,0]};
+const gaB={sL:[-35,0,20],eL:[-70,0,0],sR:[-35,0,-20],eR:[-70,0,0]}, gaR={sR:[-65,0,25],eR:[-85,0,0],sL:[15,0,30],eL:[-25,0,0],sp:[8,0,0]};
+const clawH={handL:'claw',handR:'claw'}, openH={handL:'open',handR:'open'}, beakH={handL:'beak',handR:'beak'};
+const waiP={hL:[0,0,2],hR:[0,0,-2],sL:[-72,0,-24],eL:[-100,0,0],sR:[-72,0,24],eR:[-100,0,0],handL:'open',handR:'open'};
+const crane=Object.assign({hL:[0,0,2],kL:[4,0,0],hR:[-95,0,-5],kR:[115,0,0],fR:[55,0,0]},beakH);
+const wuL={sL:[-25,0,-22],eL:[-115,0,0]}, wuR={sR:[-25,0,22],eR:[-115,0,0]};
+const pcL={sL:[-82,0,-24],eL:[-6,0,0]}, pcR={sR:[-82,0,24],eR:[-6,0,0]};
+const ageL={sL:[-135,-70,10],eL:[-85,0,0]}, ageR={sR:[-135,70,-10],eR:[-85,0,0]};
+const kickGuard={sL:[-45,0,-8],eL:[-105,0,0],sR:[-30,0,-4],eR:[-95,0,0]};
+const chamberFront={hL:[-6,0,4],kL:[14,0,0],hR:[-95,0,-4],kR:[115,0,0],fR:[20,0,0]};
+
+const FRAMES={
+ kf1:[
+  {p:P(natural),d:.6,h:.3,l:'Stand tall'},
+  {p:P(horse,chamL,chamR),d:.9,h:.8,l:'Sink into the saddle'},
+  {p:P(horse,punchL,chamR),d:.2,h:.5,hit:'handL',l:'Left punch'},
+  {p:P(horse,chamL,punchR),d:.2,h:.5,hit:'handR',l:'Right punch'},
+  {p:P(horse,punchL,chamR),d:.2,h:.5,hit:'handL',l:'Left punch'},
+  {p:P(horse,chamL,chamR),d:.5,h:.7,l:'Hold your root'}],
+ kf2:[
+  {p:P(horse,chamL,chamR),d:.7,h:.6,l:'Start in horse stance'},
+  {p:P(bowL,chamL,punchR,{ch:[0,22,0]}),d:.24,h:.9,hit:'handR',l:'Bend the bow, loose the arrow'},
+  {p:P(horse,chamL,chamR),d:.6,h:.4,l:'Back to horse'},
+  {p:MIR(P(bowL,chamL,punchR,{ch:[0,22,0]})),d:.24,h:.9,hit:'handL',l:'Other side'}],
+ kf3:[
+  {p:P(natural),d:.6,h:.3,l:'Feet together, breathe'},
+  {p:P(crane,{sL:[0,0,112],eL:[-12,0,0],sR:[0,0,-112],eR:[-12,0,0]}),d:.9,h:1.3,l:'Rise on one leg, spread the wings'},
+  {p:P(crane,{sR:[-95,0,16],eR:[-5,0,0],sL:[30,0,45],eL:[-20,0,0]}),d:.2,h:.7,hit:'handR',l:'Beak strike'},
+  {p:P(crane,{sL:[0,0,112],eL:[-12,0,0],sR:[0,0,-112],eR:[-12,0,0]}),d:.5,h:.6,l:'Wings out, stay balanced'}],
+ kf4:[
+  {p:P(horse,chamL,chamR,clawH),d:.7,h:.6,l:'Load the claws at your hips'},
+  {p:P(bowL,clawH,{sR:[-112,0,14],eR:[-25,0,0],sL:[-62,0,-12],eL:[-30,0,0],sp:[12,0,0]}),d:.22,h:.6,hit:'handR',l:'Pounce: high claw, low claw'},
+  {p:P(bowL,clawH,{sR:[-58,0,12],eR:[-35,0,0],sL:[-110,0,-14],eL:[-25,0,0],sp:[14,0,0]}),d:.22,h:.8,hit:'handL',l:'Rake down and switch'},
+  {p:P(horse,chamL,chamR,clawH),d:.6,h:.4,l:'Recoil'}],
+ kf5:[
+  {p:P(wc,wuL,wuR,{sR:[-35,0,22]}),d:.6,h:.6,l:'Guard the centreline'},
+  {p:P(wc,wuL,pcR),d:.13,h:.12,hit:'handR',l:'Punch one'},
+  {p:P(wc,pcL,wuR),d:.13,h:.12,hit:'handL',l:'Punch two'},
+  {p:P(wc,wuL,pcR),d:.13,h:.12,hit:'handR',l:'Punch three'},
+  {p:P(wc,pcL,wuR),d:.13,h:.12,hit:'handL',l:'Punch four'},
+  {p:P(wc,wuL,pcR),d:.13,h:.7,hit:'handR',l:'Punch five, hold'}],
+ ka1:[
+  {p:P(natural,punchL,chamR),d:.7,h:.7,l:'Left fist out, right at the hip'},
+  {p:P(natural,chamL,punchR),d:.2,h:.7,hit:'handR',l:'Pull and punch'},
+  {p:P(natural,punchL,chamR),d:.2,h:.7,hit:'handL',l:'Pull and punch'},
+  {p:P(natural,chamL,punchR),d:.2,h:.7,hit:'handR',l:'Pull and punch'}],
+ ka2:[
+  {p:P(natural,{sL:[-75,0,-55],eL:[-125,0,0],sR:[-55,0,12],eR:[-10,0,0]}),d:.7,h:.6,l:'Left fist to right ear'},
+  {p:P(zen,chamR,{sL:[-28,0,4],eL:[-4,0,0],ch:[0,-20,0]}),d:.25,h:1.1,hit:'handL',l:'Step and sweep down'},
+  {p:P(natural),d:.7,h:.4,l:'Return'}],
+ ka3:[
+  {p:P(zen,chamR,{sL:[-28,0,4],eL:[-4,0,0]}),d:.7,h:.5,l:'Front stance, low guard'},
+  {p:P(zen,chamR,ageL),d:.24,h:.8,hit:'handL',l:'Left arm rises and rolls'},
+  {p:P(zen,chamL,ageR,{ch:[0,12,0]}),d:.24,h:.8,hit:'handR',l:'Right arm rises and rolls'},
+  {p:P(zen,chamR,ageL),d:.24,h:.8,hit:'handL',l:'Receive, do not smash'}],
+ ka4:[
+  {p:P(natural,openH,{sL:[-70,0,-60],eL:[-120,0,0],sR:[-50,0,10],eR:[-15,0,0]}),d:.7,h:.6,l:'Hand to the far shoulder'},
+  {p:P(koku,openH,{sL:[-62,0,28],eL:[-48,0,0],sR:[12,50,-6],eR:[-105,0,0]}),d:.28,h:1.2,hit:'handL',l:'Sit back, cut with the hand edge'},
+  {p:P(natural,openH),d:.7,h:.3,l:'Return'}],
+ ka5:[
+  {p:P(fs,guard),d:.6,h:.6,l:'Fighting stance'},
+  {p:P(chamberFront,guard),d:.28,h:.12,l:'Knee up'},
+  {p:P(guard,{hL:[-4,0,4],kL:[10,0,0],hR:[-92,0,-4],kR:[4,0,0],fR:[35,0,0],sp:[-6,0,0]}),d:.12,h:.3,hit:'footR',l:'Snap'},
+  {p:P(chamberFront,guard),d:.16,h:.12,l:'Snap back'},
+  {p:P(fs,guard),d:.35,h:.6,l:'Land in stance'}],
+ tk1:[
+  {p:MIR(P(fs,kickGuard)),d:.6,h:.6,l:'Ready stance'},
+  {p:MIR(P(chamberFront,kickGuard)),d:.26,h:.1,l:'Knee high'},
+  {p:MIR(P(kickGuard,{hL:[2,0,3],kL:[6,0,0],hR:[-125,0,-4],kR:[3,0,0],fR:[45,0,0],sp:[-12,0,0]})),d:.12,h:.3,hit:'footL',l:'Kick up through the target'},
+  {p:MIR(P(chamberFront,kickGuard)),d:.16,h:.1,l:'Fold the knee'},
+  {p:MIR(P(fs,kickGuard)),d:.35,h:.6,l:'Set down'}],
+ tk2:[
+  {p:P(natural,{sL:[-75,0,-55],eL:[-125,0,0],sR:[-55,0,12],eR:[-10,0,0]}),d:.6,h:.5,l:'Fist to the shoulder'},
+  {p:P(zen,chamR,{sL:[-28,0,4],eL:[-4,0,0],ch:[0,-15,0]}),d:.24,h:.7,hit:'handL',l:'Low block'},
+  {p:MIR(P(zen,chamR,punchL)),d:.3,h:.9,hit:'handR',l:'Step through, middle punch'},
+  {p:P(natural),d:.6,h:.4,l:'Ready'}],
+ tk3:[
+  {p:P(fs,kickGuard),d:.6,h:.6,l:'Ready stance'},
+  {p:P(kickGuard,{hL:[0,0,4],kL:[8,0,0],yawL:80,hR:[-70,0,-55],kR:[125,0,0],fR:[70,0,0],sp:[0,0,-12]}),d:.26,h:.08,l:'Pivot, knee points at the target'},
+  {p:P({hL:[0,0,6],kL:[6,0,0],yawL:110,hR:[-18,0,-100],kR:[4,0,0],fR:[75,0,0],sp:[0,0,-28],ch:[0,-20,0],sL:[-45,0,-8],eL:[-105,0,0],sR:[20,0,-35],eR:[-40,0,0]}),d:.11,h:.3,hit:'footR',l:'Whip the instep across'},
+  {p:P(kickGuard,{hL:[0,0,4],kL:[8,0,0],yawL:80,hR:[-70,0,-55],kR:[125,0,0],fR:[70,0,0],sp:[0,0,-12]}),d:.16,h:.08,l:'Rechamber'},
+  {p:P(fs,kickGuard),d:.35,h:.6,l:'Back to stance'}],
+ tk4:[
+  {p:P(fs,kickGuard),d:.6,h:.6,l:'Ready stance'},
+  {p:P(kickGuard,{hL:[0,0,4],kL:[10,0,0],yawL:60,hR:[-85,0,-25],kR:[120,0,0],fR:[0,0,0]}),d:.3,h:.15,l:'Knee to chest, turn the hip'},
+  {p:P({hL:[0,0,7],kL:[6,0,0],yawL:100,hR:[-8,0,-95],kR:[2,0,0],fR:[0,0,0],sp:[0,0,-34],sL:[-45,0,-8],eL:[-105,0,0],sR:[0,0,-62],eR:[-12,0,0]}),d:.13,h:.45,hit:'footR',l:'Drive the heel in a straight line'},
+  {p:P(kickGuard,{hL:[0,0,4],kL:[10,0,0],yawL:60,hR:[-85,0,-25],kR:[120,0,0],fR:[0,0,0]}),d:.18,h:.1,l:'Pull it back'},
+  {p:P(fs,kickGuard),d:.35,h:.6,l:'Back to stance'}],
+ tk5:[
+  {p:P(fs,kickGuard),d:.6,h:.4,l:'Ready stance'},
+  {p:P(crouch,{sL:[35,0,12],eL:[-30,0,0],sR:[35,0,-12],eR:[-30,0,0]}),d:.35,h:.1,l:'Load the spring'},
+  {p:P({lift:.8,tx:-.45,hR:[-6,0,-95],kR:[2,0,0],fR:[0,0,0],hL:[-75,0,40],kL:[130,0,0],fL:[40,0,0],sp:[0,0,-30],sL:[-45,0,-8],eL:[-105,0,0],sR:[0,0,-62],eR:[-12,0,0]}),d:.3,h:.28,hit:'footR',l:'Fly: tuck one leg, kick with the other'},
+  {p:P(crouch,guard,{tx:-.3,sp:[14,0,0]}),d:.3,h:.25,l:'Land soft'},
+  {p:P(fs,kickGuard),d:.6,h:.7,l:'Reset'}],
+ kf6:[
+  {p:P(natural),d:.6,h:.3,l:'Stand ready'},
+  {p:P(cat,beakH,{sL:[-70,0,-10],eL:[-70,0,0],sR:[-45,0,10],eR:[-95,0,0]}),d:.7,h:.8,l:'Sit back, hook both wrists'},
+  {p:P(cat,beakH,{sL:[-40,0,-10],eL:[-105,0,0],sR:[-85,0,14],eR:[-25,0,0]}),d:.18,h:.5,hit:'handR',l:'Pluck with one hook, strike with the other'},
+  {p:P(cat,beakH,{sL:[-85,0,-14],eL:[-25,0,0],sR:[-40,0,10],eR:[-105,0,0]}),d:.18,h:.5,hit:'handL',l:'Switch hooks'},
+  {p:P(cat,beakH,{sL:[-70,0,-10],eL:[-70,0,0],sR:[-45,0,10],eR:[-95,0,0]}),d:.5,h:.5,l:'Back to guard'}],
+ kf7:[
+  {p:P(natural,openH,{sL:[-50,0,-35],eL:[-70,0,0],sR:[-60,0,-20],eR:[-60,0,0]}),d:1.1,h:.4,l:'Gather both hands at your right side'},
+  {p:P(bowL,{sR:[0,-30,-85],eR:[-8,0,0],sL:[-60,0,-30],eL:[-80,0,0],handR:'beak',handL:'open'}),d:1.3,h:.2,l:'Hook hand out, step wide'},
+  {p:P(bowL,{sR:[0,-30,-85],eR:[-8,0,0],sL:[-85,0,-4],eL:[-15,0,0],handR:'beak',handL:'open',ch:[0,8,0]}),d:1.3,h:1.4,l:'Press the palm forward, slowly'},
+  {p:P(natural,openH),d:1.1,h:.3,l:'Close and breathe out'}],
+ kf8:[
+  {p:P(fs,guard),d:.6,h:.6,l:'Ready stance'},
+  {p:P(chamberFront,guard,{fR:[-10,0,0]}),d:.28,h:.12,l:'Knee up, toes pulled back'},
+  {p:P({hL:[-4,0,4],kL:[10,0,0],hR:[-100,0,-4],kR:[4,0,0],fR:[-12,0,0],sp:[-10,0,0],sL:[-20,0,60],eL:[-15,0,0],sR:[-20,0,-60],eR:[-15,0,0]},openH),d:.13,h:.4,hit:'footR',l:'Stamp the heel straight through'},
+  {p:P(chamberFront,guard,{fR:[-10,0,0]}),d:.18,h:.12,l:'Fold back'},
+  {p:P(fs,guard),d:.35,h:.6,l:'Land in stance'}],
+ ka6:[
+  {p:P(zen,chamR,{sL:[-60,0,0],eL:[-30,0,0],ch:[0,-25,0]}),d:.7,h:.7,l:'Front stance, hips turned away'},
+  {p:P(zen,chamL,punchR,{ch:[0,18,0]}),d:.16,h:.7,hit:'handR',l:'Drive the hip, rear fist punches'},
+  {p:P(zen,chamR,{sL:[-60,0,0],eL:[-30,0,0],ch:[0,-25,0]}),d:.4,h:.5,l:'Snap back to guard'},
+  {p:P(zen,chamL,punchR,{ch:[0,18,0]}),d:.16,h:.7,hit:'handR',l:'Again, one clean blow'}],
+ ka7:[
+  {p:P(horse,chamL,chamR),d:.8,h:.6,l:'Sink into horse-riding stance'},
+  {p:P(horse,chamL,{sR:[-25,80,-5],eR:[-90,0,0],hd:[0,60,0]}),d:.2,h:.8,hit:'handR',l:'Look left, hook across the body'},
+  {p:P(horse,chamL,chamR),d:.5,h:.3,l:'Reload'},
+  {p:MIR(P(horse,chamL,{sR:[-25,80,-5],eR:[-90,0,0],hd:[0,60,0]})),d:.2,h:.8,hit:'handL',l:'Look right, hook across'}],
+ ka8:[
+  {p:P(fs,guard),d:.6,h:.6,l:'Fighting stance'},
+  {p:P(guard,{hL:[0,0,4],kL:[8,0,0],yawL:80,hR:[-70,0,-55],kR:[125,0,0],fR:[70,0,0],sp:[0,0,-10]}),d:.28,h:.08,l:'Lift the knee out to the side'},
+  {p:P({hL:[0,0,6],kL:[6,0,0],yawL:105,hR:[-12,0,-92],kR:[4,0,0],fR:[75,0,0],sp:[0,0,-22],ch:[0,-15,0],sL:[-45,0,-8],eL:[-105,0,0],sR:[15,0,-30],eR:[-45,0,0]}),d:.12,h:.3,hit:'footR',l:'Swing the hip, snap the shin around'},
+  {p:P(guard,{hL:[0,0,4],kL:[8,0,0],yawL:80,hR:[-70,0,-55],kR:[125,0,0],fR:[70,0,0],sp:[0,0,-10]}),d:.16,h:.08,l:'Snap it back'},
+  {p:P(fs,guard),d:.35,h:.6,l:'Back to stance'}],
+ tk6:[
+  {p:P(natural),d:.5,h:.3,l:'Attention'},
+  {p:P(horse,punchL,chamR),d:.7,h:.6,l:'Riding stance, left fist out'},
+  {p:P(horse,chamL,punchR),d:.18,h:.35,hit:'handR',l:'One'},
+  {p:P(horse,punchL,chamR),d:.18,h:.35,hit:'handL',l:'Two'},
+  {p:P(horse,chamL,punchR),d:.18,h:.9,hit:'handR',l:'Three, with a kihap'}],
+ tk7:[
+  {p:MIR(P(natural,openH,{sL:[-70,0,-60],eL:[-120,0,0],sR:[-50,0,10],eR:[-15,0,0]})),d:.7,h:.6,l:'Both open hands back to one side'},
+  {p:MIR(P(koku,openH,{sL:[-62,0,28],eL:[-48,0,0],sR:[12,50,-6],eR:[-105,0,0]})),d:.28,h:1.2,hit:'handR',l:'Back stance, both hand blades guard'},
+  {p:P(natural,openH),d:.7,h:.3,l:'Return'}],
+ tk8:[
+  {p:P(fs,kickGuard),d:.6,h:.6,l:'Ready stance'},
+  {p:P(kickGuard,{root:[0,-120,0],hL:[0,0,4],kL:[12,0,0],hR:[-60,0,-30],kR:[100,0,0],fR:[0,0,0],hd:[0,-50,0]}),d:.26,h:.02,l:'Turn your back, look over the shoulder'},
+  {p:P(kickGuard,{root:[0,-240,0],hL:[0,0,6],kL:[6,0,0],hR:[-5,0,-100],kR:[3,0,0],fR:[0,0,0],sp:[0,0,-30]}),d:.15,h:.02,hit:'footR',l:'Leg out, heel leads'},
+  {p:P(kickGuard,{root:[0,-360,0],hL:[0,0,6],kL:[6,0,0],hR:[-5,0,-95],kR:[85,0,0],fR:[0,0,0],sp:[0,0,-20]}),d:.13,h:.12,l:'Hook the heel through'},
+  {p:P(fs,kickGuard),d:.4,h:.8,l:'Land facing forward'}],
+ kf9:[
+  {p:P(cat,openH,{sL:[-55,0,-10],eL:[-60,0,0],sR:[-10,30,8],eR:[-95,0,0]}),d:.7,h:.7,l:'Sit back, hands loose and open'},
+  {p:P(cat,openH,{sR:[-90,0,14],eR:[-3,0,0],sL:[-20,-30,-8],eL:[-100,0,0]}),d:.14,h:.45,hit:'handR',l:'Dart the fingertips forward'},
+  {p:P(cat,openH,{sL:[-90,0,-14],eL:[-3,0,0],sR:[-20,30,8],eR:[-100,0,0]}),d:.14,h:.45,hit:'handL',l:'Other hand slips over the top'},
+  {p:P(cat,openH,{sL:[-55,0,-10],eL:[-60,0,0],sR:[-10,30,8],eR:[-95,0,0]}),d:.5,h:.5,l:'Coil back'}],
+ kf10:[
+  {p:P(horse,openH,{sL:[-40,0,30],eL:[-40,0,0],sR:[-40,0,-30],eR:[-40,0,0]}),d:.8,h:.5,l:'Start wide in horse stance'},
+  {p:P(drop,openH,{sL:[-25,0,55],eL:[-10,0,0],sR:[-60,0,-70],eR:[-60,0,0],sp:[10,0,-12]}),d:1,h:1.2,l:'Sink over one leg, slide the other out straight'},
+  {p:P(horse,openH,{sL:[-40,0,30],eL:[-40,0,0],sR:[-40,0,-30],eR:[-40,0,0]}),d:.8,h:.3,l:'Rise through horse stance'},
+  {p:MIR(P(drop,openH,{sL:[-25,0,55],eL:[-10,0,0],sR:[-60,0,-70],eR:[-60,0,0],sp:[10,0,-12]})),d:1,h:1.2,l:'Sink to the other side'}],
+ kf11:[
+  {p:P(fs,guard),d:.6,h:.4,l:'Ready stance'},
+  {p:P(crouch,{root:[0,40,0],sL:[-30,0,50],eL:[-20,0,0],sR:[-30,0,-50],eR:[-20,0,0],sp:[14,0,0]}),d:.35,h:.05,l:'Wind up and sink'},
+  {p:P(openH,{root:[0,-90,0],lift:.55,hL:[-80,0,10],kL:[110,0,0],fL:[30,0,0],hR:[-20,0,-10],kR:[40,0,0],fR:[40,0,0],sL:[-80,0,20],eL:[-20,0,0],sR:[-20,0,-70],eR:[-20,0,0]}),d:.22,h:0,l:'Jump and spin'},
+  {p:P(openH,{root:[0,-220,0],lift:.75,hL:[-40,0,10],kL:[100,0,0],fL:[30,0,0],hR:[-112,0,12],kR:[3,0,0],fR:[40,0,0],sL:[-95,0,-25],eL:[-10,0,0],sR:[-20,0,-70],eR:[-20,0,0]}),d:.18,h:.06,hit:'footR',l:'Kick across and slap the foot'},
+  {p:P(crouch,guard,{root:[0,-330,0],sp:[12,0,0]}),d:.24,h:.2,l:'Land low'},
+  {p:P(fs,guard),d:.5,h:.8,l:'Stand and settle'}],
+ kf12:[
+  {p:P({hL:[0,0,2],hR:[0,0,-2]}),d:.7,h:.4,l:'Feet together, stand tall'},
+  {p:P({hL:[0,0,2],hR:[0,0,-2],sR:[-70,0,22],eR:[-62,0,0],sL:[-70,0,-22],eL:[-62,0,0],handL:'open',handR:'fist'}),d:.6,h:.6,l:'Right fist into left palm'},
+  {p:P({hL:[0,0,2],hR:[0,0,-2],sR:[-74,0,22],eR:[-50,0,0],sL:[-74,0,-22],eL:[-50,0,0],handL:'open',handR:'fist',sp:[14,0,0],hd:[6,0,0]}),d:.6,h:1.2,l:'Push the salute forward and nod'},
+  {p:P({hL:[0,0,2],hR:[0,0,-2]}),d:.7,h:.5,l:'Hands down'}],
+ ka9:[
+  {p:P(fs,guard),d:.6,h:.6,l:'Fighting stance'},
+  {p:P(guard,{hL:[0,0,4],kL:[10,0,0],yawL:60,hR:[-85,0,-25],kR:[120,0,0],fR:[0,0,0]}),d:.3,h:.15,l:'Knee up across the body'},
+  {p:P({hL:[0,0,7],kL:[6,0,0],yawL:95,hR:[-4,0,-84],kR:[2,0,0],fR:[0,0,0],sp:[0,0,-26],sL:[-45,0,-8],eL:[-105,0,0],sR:[0,0,-55],eR:[-12,0,0]}),d:.14,h:.45,hit:'footR',l:'Thrust the edge of the foot out'},
+  {p:P(guard,{hL:[0,0,4],kL:[10,0,0],yawL:60,hR:[-85,0,-25],kR:[120,0,0],fR:[0,0,0]}),d:.18,h:.1,l:'Pull the knee back'},
+  {p:P(fs,guard),d:.35,h:.6,l:'Back to stance'}],
+ ka10:[
+  {p:P(zen,chamL,chamR),d:.7,h:.6,l:'Front stance, fists at the hips'},
+  {p:P(zen,chamL,{sR:[-95,0,28],eR:[-150,0,0],ch:[0,24,0]}),d:.16,h:.7,hit:'elbowR',l:'Turn the hip, drive the elbow forward'},
+  {p:P(zen,chamL,chamR),d:.4,h:.3,l:'Reload'},
+  {p:P(zen,chamR,{sL:[-95,0,-28],eL:[-150,0,0],ch:[0,-12,0]}),d:.16,h:.7,hit:'elbowL',l:'Front elbow follows'}],
+ ka11:[
+  {p:P(sanchin,{sL:[-30,0,-4],eL:[-115,0,0],sR:[-30,0,4],eR:[-115,0,0]}),d:1,h:.8,l:'Knees in, both forearms up, breathe in'},
+  {p:P(sanchin,{sL:[-30,0,-4],eL:[-115,0,0]},chamR),d:1.1,h:.3,l:'Draw one fist back slowly'},
+  {p:P(sanchin,{sL:[-30,0,-4],eL:[-115,0,0]},punchR),d:1.3,h:.6,l:'Punch slowly, breathing out'},
+  {p:P(sanchin,{sL:[-30,0,-4],eL:[-115,0,0],sR:[-30,0,4],eR:[-115,0,0]}),d:1.1,h:.6,l:'Return to the double guard'}],
+ ka12:[
+  {p:P(natural,openH,{sL:[-25,0,-28],eL:[-10,0,0],sR:[-25,0,28],eR:[-10,0,0]}),d:.9,h:.7,l:'Hands overlap low, making a window'},
+  {p:P(natural,openH,{sL:[-165,0,-22],eL:[-10,0,0],sR:[-165,0,22],eR:[-10,0,0],hd:[-25,0,0]}),d:1.6,h:1,l:'Raise the window and look through it at the sky'},
+  {p:P(natural,openH,{sL:[-20,0,112],eL:[-10,0,0],sR:[-20,0,-112],eR:[-10,0,0]}),d:.5,h:.2,l:'Break the hands apart'},
+  {p:P(natural,openH,{sL:[-30,0,-25],eL:[-20,0,0],sR:[-30,0,25],eR:[-20,0,0],sp:[6,0,0]}),d:.9,h:.9,l:'Circle down and bring them together'}],
+ tk9:[
+  {p:P(fs,kickGuard),d:.6,h:.6,l:'Ready stance'},
+  {p:P(kickGuard,{root:[0,-100,0],hL:[-10,0,4],kL:[20,0,0],hR:[-45,0,-8],kR:[110,0,0],fR:[0,0,0],hd:[0,-55,0]}),d:.25,h:.03,l:'Turn away, look over the shoulder'},
+  {p:P(kickGuard,{root:[0,-180,0],hL:[-25,0,4],kL:[20,0,0],hR:[72,0,-5],kR:[3,0,0],fR:[-55,0,0],sp:[42,0,0],hd:[-20,-40,0]}),d:.13,h:.35,hit:'footR',l:'Drive the heel straight back'},
+  {p:P(kickGuard,{root:[0,-290,0],hL:[-10,0,4],kL:[20,0,0],hR:[-45,0,-8],kR:[110,0,0],fR:[0,0,0]}),d:.22,h:.03,l:'Keep turning'},
+  {p:P(fs,kickGuard),d:.35,h:.7,l:'Land in stance'}],
+ tk10:[
+  {p:P(walk,chamR,{sL:[-10,0,-30],eL:[-50,0,0]}),d:.6,h:.5,l:'Walking stance, blocking fist low'},
+  {p:P(walk,chamR,{sL:[-50,-30,-5],eL:[-95,0,0]}),d:.2,h:.7,hit:'handL',l:'Forearm snaps across the trunk'},
+  {p:MIR(P(walk,chamR,{sL:[-10,0,-30],eL:[-50,0,0]})),d:.5,h:.3,l:'Step, load the other arm'},
+  {p:MIR(P(walk,chamR,{sL:[-50,-30,-5],eL:[-95,0,0]})),d:.2,h:.7,hit:'handR',l:'Block on the other side'}],
+ tk11:[
+  {p:P(zen,chamL,{sR:[-120,0,-40],eR:[-120,0,0],handR:'open',ch:[0,-20,0]}),d:.7,h:.7,l:'Raise the hand blade by your ear'},
+  {p:P(zen,chamL,{sR:[-45,0,12],eR:[-15,0,0],handR:'open',sp:[18,0,0],ch:[0,15,0]}),d:.14,h:.9,hit:'handR',l:'Chop down through the board'},
+  {p:P(zen,chamL,{sR:[-120,0,-40],eR:[-120,0,0],handR:'open',ch:[0,-20,0]}),d:.6,h:.5,l:'Reload'},
+  {p:P(zen,chamL,{sR:[-45,0,12],eR:[-15,0,0],handR:'open',sp:[18,0,0],ch:[0,15,0]}),d:.14,h:.9,hit:'handR',l:'Again, aim past the target'}],
+ tk12:[
+  {p:P(natural),d:.6,h:.3,l:'Stand easy'},
+  {p:P({hL:[0,0,2],hR:[0,0,-2],sL:[0,0,3],sR:[0,0,-3],eL:[-4,0,0],eR:[-4,0,0]}),d:.4,h:.7,l:'Charyeot: attention'},
+  {p:P({hL:[0,0,2],hR:[0,0,-2],sL:[-26,0,3],sR:[-26,0,-3],eL:[-4,0,0],eR:[-4,0,0],sp:[28,0,0],hd:[10,0,0]}),d:.7,h:1,l:'Gyeongnye: bow'},
+  {p:P({hL:[0,0,2],hR:[0,0,-2],sL:[0,0,3],sR:[0,0,-3],eL:[-4,0,0],eR:[-4,0,0]}),d:.7,h:.6,l:'Rise'}],
+ mt1:[
+  {p:P(waiP),d:.9,h:.6,l:'Palms together: the wai'},
+  {p:P(waiP,{sp:[22,0,0],hd:[10,0,0]}),d:.9,h:.9,l:'Bow to your teacher'},
+  {p:P(openH,{hL:[0,0,2],kL:[4,0,0],hR:[-90,0,-5],kR:[100,0,0],fR:[40,0,0],sL:[-20,0,95],eL:[-30,0,0],sR:[-20,0,-95],eR:[-30,0,0]}),d:1.2,h:.8,l:'Rise on one leg, arms open'},
+  {p:MIR(P(openH,{hL:[0,0,2],kL:[4,0,0],hR:[-90,0,-5],kR:[100,0,0],fR:[40,0,0],sL:[-20,0,95],eL:[-30,0,0],sR:[-20,0,-95],eR:[-30,0,0]})),d:1.2,h:.8,l:'Switch legs'},
+  {p:P(waiP),d:.9,h:.5,l:'Close with the wai'}],
+ mt2:[
+  {p:P(fs,mtG),d:.6,h:.6,l:'Stance, guard high'},
+  {p:P(chamberFront,mtG),d:.26,h:.1,l:'Knee up'},
+  {p:P(mtG,{hL:[-4,0,4],kL:[10,0,0],hR:[-88,0,-4],kR:[4,0,0],fR:[-5,0,0],sp:[-14,0,0]}),d:.13,h:.35,hit:'footR',l:'Hips forward, push through'},
+  {p:P(chamberFront,mtG),d:.16,h:.08,l:'Recover'},
+  {p:P(fs,mtG),d:.35,h:.6,l:'Back to stance'}],
+ mt3:[
+  {p:P(fs,mtG),d:.6,h:.6,l:'Stance, guard high'},
+  {p:P(fs,mtG,{sR:[-85,80,-20],eR:[-140,0,0],ch:[0,30,0]}),d:.15,h:.5,hit:'elbowR',l:'Rear elbow slices across'},
+  {p:P(fs,mtG),d:.3,h:.25,l:'Cover up'},
+  {p:P(fs,mtG,{sL:[-85,-80,20],eL:[-140,0,0],ch:[0,-25,0]}),d:.15,h:.5,hit:'elbowL',l:'Lead elbow'},
+  {p:P(fs,mtG),d:.3,h:.5,l:'Cover up'}],
+ mt4:[
+  {p:P(fs,mtG),d:.6,h:.5,l:'Stance, guard high'},
+  {p:P(fs,openH,{sL:[-100,0,-12],eL:[-60,0,0],sR:[-100,0,12],eR:[-60,0,0]}),d:.35,h:.3,l:'Reach and lock the clinch'},
+  {p:P(openH,{sL:[-70,0,-12],eL:[-95,0,0],sR:[-70,0,12],eR:[-95,0,0],hL:[8,0,4],kL:[6,0,0],hR:[-105,0,-4],kR:[130,0,0],fR:[60,0,0],sp:[-12,0,0]}),d:.16,h:.4,hit:'kneeR',l:'Pull down, knee up'},
+  {p:P(fs,openH,{sL:[-100,0,-12],eL:[-60,0,0],sR:[-100,0,12],eR:[-60,0,0]}),d:.3,h:.2,l:'Hold the clinch'},
+  {p:P(fs,mtG),d:.4,h:.5,l:'Release'}],
+ mt5:[
+  {p:P(fs,mtG),d:.6,h:.6,l:'Stance, guard high'},
+  {p:P(mtG,{hL:[0,0,4],kL:[8,0,0],yawL:70,hR:[-45,0,-60],kR:[60,0,0],fR:[70,0,0],sp:[0,0,-10]}),d:.2,h:.02,l:'Step out, open the hip'},
+  {p:P({hL:[0,0,6],kL:[6,0,0],yawL:110,hR:[-14,0,-96],kR:[8,0,0],fR:[75,0,0],sp:[0,0,-24],ch:[0,-25,0],sL:[-60,0,-6],eL:[-115,0,0],sR:[25,0,-35],eR:[-30,0,0]}),d:.13,h:.3,hit:'footR',l:'Swing the shin through'},
+  {p:P(fs,mtG),d:.4,h:.7,l:'Back to stance'}],
+ mt6:[
+  {p:P(fs,mtG),d:.6,h:.4,l:'Stance, guard high'},
+  {p:P(crouch,mtG,{sp:[16,0,0]}),d:.3,h:.05,l:'Sink'},
+  {p:P(openH,{lift:.6,sL:[-100,0,-12],eL:[-60,0,0],sR:[-100,0,12],eR:[-60,0,0],hR:[-105,0,-4],kR:[130,0,0],fR:[60,0,0],hL:[15,0,4],kL:[70,0,0],fL:[50,0,0],sp:[-8,0,0]}),d:.26,h:.22,hit:'kneeR',l:'Spring, knee up at the top'},
+  {p:P(crouch,mtG,{sp:[14,0,0]}),d:.26,h:.2,l:'Land soft'},
+  {p:P(fs,mtG),d:.5,h:.7,l:'Reset'}],
+ bx1:[
+  {p:P(fs,bxG),d:.6,h:.6,l:'Side on, hands up, chin down'},
+  {p:P(fs,bxG,{sL:[-88,0,-8],eL:[-3,0,0],ch:[0,-30,0]}),d:.1,h:.14,hit:'handL',l:'Jab'},
+  {p:P(fs,bxG),d:.14,h:.3,l:'Back to the cheek'},
+  {p:P(fs,bxG,{sL:[-88,0,-8],eL:[-3,0,0],ch:[0,-30,0]}),d:.1,h:.14,hit:'handL',l:'Jab'},
+  {p:P(fs,bxG),d:.14,h:.14,l:'Back'},
+  {p:P(fs,bxG,{sL:[-88,0,-8],eL:[-3,0,0],ch:[0,-30,0]}),d:.1,h:.14,hit:'handL',l:'Double it up'},
+  {p:P(fs,bxG),d:.14,h:.7,l:'Guard'}],
+ bx2:[
+  {p:P(fs,bxG),d:.6,h:.6,l:'Guard'},
+  {p:P(fs,bxG,{sL:[-88,0,-8],eL:[-3,0,0],ch:[0,-30,0]}),d:.1,h:.1,hit:'handL',l:'Jab to find the range'},
+  {p:P(fs,bxG,{sR:[-88,0,12],eR:[-3,0,0],ch:[0,30,0]}),d:.13,h:.4,hit:'handR',l:'Turn the hip, throw the cross'},
+  {p:P(fs,bxG),d:.2,h:.7,l:'Hands home'}],
+ bx3:[
+  {p:P(fs,bxG),d:.6,h:.5,l:'Guard'},
+  {p:P(fs,bxG,{ch:[0,-20,0]}),d:.18,h:.05,l:'Load the lead side'},
+  {p:P(fs,bxG,{sL:[-85,-75,15],eL:[-90,0,0],ch:[0,32,0]}),d:.12,h:.4,hit:'handL',l:'Hook around the guard'},
+  {p:P(fs,bxG),d:.22,h:.7,l:'Hands home'}],
+ bx4:[
+  {p:P(fs,bxG),d:.6,h:.5,l:'Guard'},
+  {p:P(crouchLite,bxG,{sp:[12,0,8],sR:[0,0,6],eR:[-95,0,0]}),d:.22,h:.06,l:'Dip, drop the rear hand a little'},
+  {p:P(fs,bxG,{sR:[-72,0,12],eR:[-125,0,0],ch:[0,26,0],sp:[-6,0,0]}),d:.12,h:.4,hit:'handR',l:'Drive up through the legs'},
+  {p:P(fs,bxG),d:.22,h:.7,l:'Hands home'}],
+ bx5:[
+  {p:P(fs,bxG),d:.6,h:.5,l:'Guard'},
+  {p:P(crouchLite,bxG,{sp:[12,0,16]}),d:.14,h:.12,l:'Slip outside'},
+  {p:P(fs,bxG,{sR:[-88,0,12],eR:[-3,0,0],ch:[0,30,0]}),d:.12,h:.25,hit:'handR',l:'Counter cross'},
+  {p:P(crouchLite,bxG,{sp:[12,0,-16]}),d:.16,h:.12,l:'Slip inside'},
+  {p:P(fs,bxG,{sL:[-85,-75,15],eL:[-90,0,0],ch:[0,32,0]}),d:.12,h:.3,hit:'handL',l:'Counter hook'},
+  {p:P(fs,bxG),d:.22,h:.7,l:'Guard'}],
+ bx6:[
+  {p:P(fs,bxG),d:.6,h:.5,l:'Orthodox stance'},
+  {p:MIR(P(fs,bxG)),d:.4,h:.6,l:'Switch: right foot and hand in front'},
+  {p:MIR(P(fs,bxG,{sL:[-88,0,-8],eL:[-3,0,0],ch:[0,-30,0]})),d:.1,h:.14,hit:'handR',l:'Right jab'},
+  {p:MIR(P(fs,bxG,{sR:[-88,0,12],eR:[-3,0,0],ch:[0,30,0]})),d:.13,h:.4,hit:'handL',l:'Left cross'},
+  {p:MIR(P(fs,bxG)),d:.2,h:.6,l:'Guard'}],
+ cp1:[
+  {p:P(horse,openH,gaB),d:.45,h:.1,l:'Wide and low'},
+  {p:P(bowL,openH,gaR),d:.45,h:.12,l:'Right foot back, right arm guards'},
+  {p:P(horse,openH,gaB),d:.45,h:.1,l:'Through the middle'},
+  {p:MIR(P(bowL,openH,gaR)),d:.45,h:.12,l:'Left foot back, left arm guards'}],
+ cp2:[
+  {p:P(bowL,openH,gaR),d:.5,h:.4,l:'Ginga, right foot back'},
+  {p:P(openH,{hL:[0,0,4],kL:[8,0,0],hR:[-80,0,-45],kR:[5,0,0],fR:[40,0,0],sL:[-20,0,60],eL:[-20,0,0],sR:[-20,0,-60],eR:[-20,0,0]}),d:.22,h:0,l:'Leg up and out'},
+  {p:P(openH,{hL:[0,0,4],kL:[8,0,0],hR:[-95,0,25],kR:[5,0,0],fR:[40,0,0],sL:[-20,0,60],eL:[-20,0,0],sR:[-20,0,-60],eR:[-20,0,0]}),d:.18,h:.05,hit:'footR',l:'Sweep the half moon across'},
+  {p:P(bowL,openH,gaR),d:.35,h:.5,l:'Set it down behind'}],
+ cp3:[
+  {p:P(bowL,openH,gaR),d:.5,h:.4,l:'Ginga'},
+  {p:P(openH,gaB,{root:[0,-120,0],hL:[-10,0,4],kL:[20,0,0],hR:[-10,0,-6],kR:[20,0,0],hd:[0,-55,0]}),d:.26,h:.02,l:'Step across, turn your back'},
+  {p:P(openH,{root:[0,-240,0],hL:[0,0,6],kL:[6,0,0],hR:[-8,0,-100],kR:[3,0,0],fR:[30,0,0],sp:[0,0,-22],sL:[-20,0,70],eL:[-15,0,0],sR:[-20,0,-50],eR:[-15,0,0]}),d:.15,h:.03,hit:'footR',l:'Leg whips around'},
+  {p:P(openH,gaB,{root:[0,-330,0],hL:[-10,0,4],kL:[20,0,0],hR:[-10,0,-6],kR:[20,0,0]}),d:.16,h:.05,l:'Finish the turn'},
+  {p:P(bowL,openH,gaR),d:.35,h:.6,l:'Land in the ginga'}],
+ cp4:[
+  {p:P(horse,openH,gaB),d:.5,h:.3,l:'Wide and low'},
+  {p:P(drop,openH,{sp:[10,0,24],sR:[-10,0,-30],eR:[-10,0,0],sL:[-120,0,-30],eL:[-90,0,0]}),d:.3,h:.7,l:'Drop to the side, cover the head'},
+  {p:P(horse,openH,gaB),d:.4,h:.2,l:'Back to the middle'},
+  {p:MIR(P(drop,openH,{sp:[10,0,24],sR:[-10,0,-30],eR:[-10,0,0],sL:[-120,0,-30],eL:[-90,0,0]})),d:.3,h:.7,l:'Other side'}],
+ cp5:[
+  {p:P(bowL,openH,gaR),d:.5,h:.4,l:'Ginga, right foot back'},
+  {p:P(chamberFront,openH,gaB),d:.24,h:.05,l:'Back knee comes up'},
+  {p:P(openH,{hL:[-4,0,4],kL:[10,0,0],hR:[-90,0,-4],kR:[4,0,0],fR:[-8,0,0],sp:[-16,0,0],sL:[30,0,22],eL:[-15,0,0],sR:[30,0,-22],eR:[-15,0,0]}),d:.14,h:.35,hit:'footR',l:'Push the sole straight out'},
+  {p:P(bowL,openH,gaR),d:.4,h:.5,l:'Step back into the ginga'}],
+ cp6:[
+  {p:P(bowL,openH,gaR),d:.5,h:.3,l:'Ginga'},
+  {p:P(crouch,openH,{sL:[-130,-40,-10],eL:[-100,0,0],sR:[-20,0,-25],eR:[-30,0,0],sp:[10,0,0]}),d:.22,h:.8,l:'Drop straight down, arm over the head'},
+  {p:MIR(P(bowL,openH,gaR)),d:.4,h:.4,l:'Spring up into the ginga'}]
+};
+/*POSE_DATA_END*/
+
+const STYLES={
+ kungfu:{name:'Kung Fu',teacher:'wen',native:'功夫',kiai:'HA!',
+  blurb:'Gōngfu means skill earned through hard work over time. Chinese martial arts span hundreds of styles; these moves come from northern Long Fist, the animal styles, Wing Chun and tai chi.',
+  intro:'Welcome to kung fu! The word means skill earned through hard work, so let us work!',
+  uniform:{top:0xd7862a,pants:0x2a2622,trim:0x1c1917,belt:0xa8261e,cut:'frog',shoes:true},
+  env:{fog:0x1a100b,key:0xffd9a8,rim:0xff6a2a,wall:0xffc58a,pillar:0x8e1f18,mat:0xe39a2d},banner:['功','夫'],
+  music:{tempo:96,root:62,scale:[0,2,4,7,9],steps:16,drum:[1,0,0,0,0,0,.4,0,.7,0,0,0,0,0,.4,.4],on:.9,off:.45,drumF:70,flute:false}},
+ karate:{name:'Karate',teacher:'aiko',native:'空手',kiai:'KIAI!',
+  blurb:'Karate-dō, the way of the empty hand, grew on Okinawa from local fighting methods and Chinese boxing, then spread through mainland Japan from the 1920s.',
+  intro:'Welcome to karate, the way of the empty hand! Bow in, and give me a loud kiai!',
+  uniform:{top:0xf1ede3,pants:0xeae6da,trim:0xd9d3c4,belt:0x151312,cut:'cross',shoes:false},
+  env:{fog:0x120f10,key:0xfff0dc,rim:0xe2524a,wall:0xffe2b8,pillar:0x3a2a1e,mat:0xe2524a},banner:['空','手','道'],
+  music:{tempo:72,root:62,scale:[0,1,5,7,8],steps:16,drum:[1,0,0,0,0,0,0,0,.8,0,0,.5,0,0,0,0],on:.75,off:.25,drumF:55,flute:true}},
+ taekwondo:{name:'Taekwondo',teacher:'jin',native:'태권도',kiai:'KIHAP!',
+  blurb:'Taekwondo, the way of foot and fist, was named in Korea in 1955 and is known for fast, high kicks. It has been an Olympic medal sport since Sydney 2000.',
+  intro:'Welcome to taekwondo, the way of the foot and the fist! Get those knees up and shout kihap!',
+  uniform:{top:0xf4f2ec,pants:0xf0eee8,trim:0x141414,belt:0x141414,cut:'v',shoes:false},
+  env:{fog:0x0b1018,key:0xeaf2ff,rim:0x5a96ee,wall:0xcfe2ff,pillar:0x1f2f4d,mat:0x5a96ee},banner:['태','권','도'],
+  music:{tempo:108,root:57,scale:[0,3,5,7,10],steps:12,drum:[1,0,.4,.6,0,.4,.9,0,.4,.6,.4,0],on:.8,off:.4,drumF:105,flute:false}},
+ muaythai:{name:'Muay Thai',teacher:'niran',native:'มวยไทย',kiai:'OEI!',
+  blurb:'Muay Thai, the art of eight limbs, is Thailand’s national sport. Fighters strike with fists, elbows, knees and shins and wrestle upright in the clinch.',
+  intro:'Welcome to Muay Thai, the art of eight limbs! Hands up, chin down, and let’s go!',
+  uniform:{top:0xffffff,pants:0xc8231e,trim:0xf2c23e,belt:0xf2c23e,cut:'plain',shoes:false,bareTop:true,shorts:true,noSleeves:true,gloves:0xc8231e,armbands:true},
+  env:{fog:0x160d0a,key:0xffe6c8,rim:0xff3b3b,wall:0xffb49a,pillar:0x1c3a7a,mat:0xf0564a},banner:['มวย','ไทย'],bannerSize:92,floor:'ring',
+  music:{tempo:112,root:64,scale:[0,2,4,7,9],steps:16,drum:[1,0,.5,0,.7,0,.5,.4,1,0,.5,0,.7,.4,.5,.4],on:.85,off:.5,drumF:95,flute:true}},
+ boxing:{name:'Boxing',teacher:'dee',native:'the sweet science',kiai:'BOOM!',
+  blurb:'Boxing is fist fighting refined into a sport of timing, distance and defence, from the ancient Olympics to bare-knuckle prize fights to the modern ring.',
+  intro:'Welcome to the boxing gym! Hands up, chin down, and stay on your toes!',
+  uniform:{top:0xffffff,pants:0x1b1b22,trim:0xf2c23e,belt:0xf2c23e,cut:'plain',shoes:true,bareTop:true,shorts:true,noSleeves:true,gloves:0xb3261e},
+  env:{fog:0x0d0d10,key:0xffffff,rim:0xf2c23e,wall:0xd4d4de,pillar:0x8a1a1a,mat:0xf2c23e},banner:['B','O','X'],bannerSize:150,floor:'ring',
+  music:{tempo:100,root:50,scale:[0,3,5,7,10],steps:16,drum:[1,0,0,.4,.8,0,0,0,1,0,.5,0,.8,0,0,.4],on:.6,off:.3,drumF:60,flute:false}},
+ capoeira:{name:'Capoeira',teacher:'kwame',native:'Brasil',kiai:'AXÉ!',
+  blurb:'Capoeira is the Afro-Brazilian art that blends fighting, dance and music. Two players trade kicks and escapes inside a circle of singers.',
+  intro:'Welcome to the roda! In capoeira we do not fight, we play. Axé!',
+  uniform:{top:0xf6f4ee,pants:0xf3f1ea,trim:0x49c97f,belt:0xf2c23e,cut:'cord',shoes:false,noSleeves:true},
+  env:{fog:0x10140c,key:0xfff0c8,rim:0x3ad17a,wall:0xffe6a0,pillar:0x2f6b3a,mat:0xf2d23a},banner:['A','X','É'],bannerSize:150,floor:'karate',
+  music:{tempo:98,root:57,scale:[0,2,5,7,9],steps:16,drum:[1,0,.5,.5,0,.5,1,0,1,0,.5,.5,0,.5,.8,.4],on:.8,off:.45,drumF:85,flute:false}}
+};
+
+const LESSONS={
+ kungfu:[
+  {f:'kf1',view:20,en:'Horse Stance',native:'馬步',roman:'Mǎ Bù · “horse step”',kind:'trad',where:'Northern and southern China',
+   hype:'Horse stance! This is where all your power is born!',
+   cues:['Feet about two shoulder widths apart, toes forward.','Sink until your thighs approach level and keep your back tall.','Fists at the hips. Punch without bobbing up.'],
+   story:['Horse stance is named for exactly what it looks like: a rider sitting deep in the saddle.','Nearly every Chinese style, north and south, teaches it first, because every punch borrows its power from the legs.','Old school stories say a new student held this stance for as long as an incense stick burned before learning a single strike.','Whether or not your teacher was that strict, the idea stuck: build the root first.']},
+  {f:'kf2',view:48,en:'Bow Stance Punch',native:'弓步冲拳',roman:'Gōng Bù Chōng Quán · “bow step thrust punch”',kind:'doc',where:'Northern China, Long Fist',
+   hype:'Bow stance punch! Draw the bow and let it fly!',
+   cues:['Front knee bent over the foot, back leg straight.','Turn the hips as the rear fist drives forward.','Other fist snaps back to the hip.'],
+   story:['Gōng bù means bow stance, as in bow and arrow.','The bent front leg is the curve of the bow, the straight back leg is the arrow, and the punch is what you let fly.','It is the signature shape of Chángquán, the Long Fist family of northern China, which loves big, fully extended movements.','When wushu was standardised as a modern sport in the 1950s, bow stance became one of the basic stances every beginner drills.']},
+  {f:'kf3',view:18,en:'White Crane',native:'白鶴',roman:'Bái Hè · “white crane”',kind:'legend',where:'Fujian, 1600s',
+   hype:'White crane! Light on one leg, sharp as a beak!',
+   cues:['Lift one knee to hip height and point the toes down.','Arms float wide like wings, fingertips pinched into a beak.','Strike with the beak, then recover your balance.'],
+   story:['Fujian White Crane traces itself to Fāng Qīniáng, a woman said to have lived in Fujian province in the 1600s.','The story goes that she tried to shoo a crane away with a stick, and the bird slipped aside, parried with its wings and pecked back every time.','She folded those evasions into the boxing her father had taught her.','It is a legend, but the style is real, and its ideas later crossed the sea to Okinawa, where they helped shape karate.']},
+  {f:'kf4',view:46,en:'Tiger Claw',native:'虎爪',roman:'Hǔ Zhǎo · “tiger claw”',kind:'trad',where:'Shaolin and southern China',
+   hype:'Tiger claw! Pounce like you mean it!',
+   cues:['Spread the fingers and curl them hard, palm forward.','Lunge into bow stance as one claw goes high and one goes low.','Rake downward and switch hands.'],
+   story:['Chinese physicians were copying animals long before fighters did.','Around the second century, the doctor Huà Tuó is credited with the Five Animal Frolics, health exercises that mimic the tiger, deer, bear, monkey and bird.','Shaolin tradition later tells of five fighting animals: tiger, crane, leopard, snake and dragon.','The tiger trains bone and sinew with strong stances and a gripping, tearing hand, and it sits at the heart of southern styles such as Hung Ga.']},
+  {f:'kf5',view:44,en:'Chain Punch',native:'連環拳',roman:'Lin Wan Kuen · “linked punches”',kind:'legend',where:'Guangdong, 1800s',
+   hype:'Chain punches! Fast, straight, and never just one!',
+   cues:['Elbows in, fists stacked on your centreline.','Punch straight from the chest with a vertical fist.','As one fist returns underneath, the next is already going out.'],
+   story:['Wing Chun’s origin tale says the nun Ng Mui taught a compact fighting method to a young woman named Yim Wing-chun, who used it to beat a bullying suitor.','Historians cannot confirm that story. The firmer trail leads to the Red Boat opera troupes of nineteenth century Guangdong and to the physician Leung Jan in Foshan.','Ip Man carried the art to Hong Kong around 1950 and taught it openly.','The chain punch shows the whole theory in one move: guard your centre, take the shortest path, and never stop at one.']},
+  {f:'kf6',view:44,en:'Praying Mantis Hook',native:'螳螂手',roman:'Tángláng Shǒu · “mantis hand”',kind:'legend',where:'Shandong, 1600s by tradition',
+   hype:'Praying mantis! Hook, trap and strike!',
+   cues:['Sit back on the rear leg with the front foot light.','Bend the wrists and pinch the fingers into hooks.','One hook plucks the arm away as the other shoots in.'],
+   story:['Praying Mantis boxing comes from Shandong province, and its founding story stars a fighter named Wáng Lǎng, usually placed around the end of the Ming dynasty.','After losing a match, the story says, he watched a mantis catch a cicada, then teased the insect with a straw to study how it hooked and trapped.','He paired those hooking hands with quick, monkey-like footwork.','Wáng Lǎng is hard to pin down in records, but the style is alive across northern China today.']},
+  {f:'kf7',view:30,en:'Single Whip',native:'單鞭',roman:'Dān Biān · “single whip”',kind:'doc',where:'Chen Village, Henan, 1600s',
+   hype:'Single whip! Slow is strong, so feel every inch!',
+   cues:['Pinch one hand into a hook and extend it out to the side.','Step wide into bow stance.','Turn the waist and press the other palm forward, slowly.'],
+   story:['Single Whip is one of the most repeated postures in tai chi.','Tai chi’s documented history starts in Chen Village in Henan, where Chén Wángtíng is credited with shaping the art in the 1600s.','In the 1800s Yáng Lùchán learned it there and took it to Beijing, and his family’s slower, softer version spread around the world.','The tale that the Taoist Zhāng Sānfēng invented it after watching a snake fight a crane is a much-loved legend.']},
+  {f:'kf8',view:50,en:'Heel Kick',native:'蹬腿',roman:'Dēng Tuǐ · “treading kick”',kind:'trad',where:'Northern China',
+   hype:'Heel kick! Northern legs, here we come!',
+   cues:['Lift the knee and pull the toes back.','Stamp the heel straight out at belly height.','Arms open for balance, then fold the leg back.'],
+   story:['Chinese martial artists have an old saying: southern fists, northern legs.','Northern styles are famous for long stances, jumps and kicks, and southern styles for close hand work.','You will hear folk explanations, such as wide northern plains against crowded southern riverboats, but nobody can prove them.','The heel kick is northern kicking at its plainest: knee up, then stamp the heel straight through.']},
+  {f:'kf9',view:44,en:'Snake Hand',native:'蛇形手',roman:'Shé Xíng Shǒu · “snake form hand”',kind:'trad',where:'Shaolin five animals',
+   hype:'Snake hand! Stay loose, then dart!',
+   cues:['Keep the hands open and the arms relaxed.','One hand guards near the elbow while the other shoots straight out.','Strike with the fingertips, then coil back at once.'],
+   story:['The snake is the quiet one of the five Shaolin animals.','Tradition gives each animal something to train: the tiger bone, the leopard strength, the crane essence, the dragon spirit and the snake qi, your breath and inner energy.','So the snake does not smash. It stays loose, slips past the guard and strikes soft targets with the fingertips.','Relax until the last instant, then dart.']},
+  {f:'kf10',view:8,en:'Drop Stance',native:'仆步',roman:'Pū Bù · “crouching step”',kind:'doc',where:'Modern wushu basics',
+   hype:'Drop stance! How low can you go?',
+   cues:['From a wide stance, bend one knee fully and sit over that heel.','Slide the other leg out straight, foot flat on the floor.','Keep the chest lifted and go only as low as your hips allow.'],
+   story:['Pū bù is one of the five basic stances of modern wushu, alongside horse, bow, empty and cross stance.','Dropping this low takes you under a high attack and puts you in place to sweep a leg.','Tai chi uses the same shape under a prettier name: Snake Creeps Down.','It is also an honest test of your hips, so go only as low as you can with your heel on the floor.']},
+  {f:'kf11',view:25,en:'Tornado Kick',native:'旋風腳',roman:'Xuàn Fēng Jiǎo · “whirlwind kick”',kind:'doc',where:'Competition wushu, from 1958',
+   hype:'Tornado kick! Spin, jump and fly!',
+   cues:['Wind up, then swing the arms and turn to start the spin.','Jump off one leg and lift the other knee to carry you around.','Kick across in the air, slap the foot, and land on bent knees.'],
+   story:['The tornado kick belongs to modern competition wushu, where athletes perform routines for judges instead of fighting.','China’s national wushu association was founded in 1958 and set out standard routines, and jumps like this one became scored difficulty moves.','A young Jet Li won national titles performing them in the 1970s, before he ever made a film.','Spin, jump, and slap the kicking foot with your hand at the top.']},
+  {f:'kf12',view:25,en:'Fist and Palm Salute',native:'抱拳禮',roman:'Bào Quán Lǐ · “fist-wrapping salute”',kind:'trad',where:'Chinese martial arts etiquette',
+   hype:'The salute! Skill and respect, together!',
+   cues:['Stand with your feet together.','Press the right fist into the open left palm at chest height.','Push the hands forward a little and nod.'],
+   story:['Kung fu lessons begin and end with this salute: the right fist pressed into the open left palm.','The usual explanation is that the fist stands for martial power and the palm for civility and restraint, so strength is always covered by good manners.','Some schools add more meanings to the fingers and thumb, and they do not all agree.','What they share is the message: I have skill, and I mean you no harm.']}
+ ],
+ karate:[
+  {f:'ka1',view:44,en:'Straight Punch',native:'直突き',roman:'Choku-zuki · “straight thrust”',kind:'doc',where:'Okinawa, renamed in the 1930s',
+   hype:'Straight punch! Empty hand, full spirit!',
+   cues:['Stand naturally, feet shoulder width apart.','Punch to the centre with the first two knuckles.','Pull the other fist back to the hip just as hard.'],
+   story:['Karate grew up on Okinawa, and for a long time its name was written with characters meaning China hand.','In the 1930s the first character was swapped for one that sounds the same, kara, but means empty, and a meeting of Okinawan masters endorsed the change in 1936.','Empty hand: no weapon, only your body.','The pulling hand, hikite, is old too. Many teachers explain that it began as a grab that drags the opponent onto your punch.']},
+  {f:'ka2',view:46,en:'Downward Block',native:'下段払い',roman:'Gedan-barai · “low level sweep”',kind:'doc',where:'Okinawa, around 1900',
+   hype:'Downward block! The first move of your first kata!',
+   cues:['Bring the blocking fist up beside the opposite ear.','Step into a long front stance.','Sweep the forearm down to stop just above the front knee.'],
+   story:['Gedan-barai is the first movement many students ever learn in a kata.','Around 1900 the Okinawan teacher Ankō Itosu brought karate into public schools and built the five Pinan kata so children could learn it in steps.','Gichin Funakoshi took those forms to mainland Japan in 1922 and renamed them Heian.','The long, deep front stance came later still, as his son Yoshitaka stretched the stances in the 1930s.']},
+  {f:'ka3',view:46,en:'Rising Block',native:'上げ受け',roman:'Age-uke · “rising reception”',kind:'doc',where:'Okinawa and Japan',
+   hype:'Rising block! Receive it and send it over your head!',
+   cues:['Start with the fist at your hip.','Drive the forearm up past your face, rolling it as it climbs.','Finish a fist above the forehead, elbow lower than the wrist.'],
+   story:['Uke is usually translated as block, but the word comes from ukeru, to receive.','You do not smash the attack. You receive it and send it up and past your head.','Funakoshi’s best known precept says there is no first attack in karate, and teachers love to point out how many kata open with a defence.','The rising block is that idea made physical: the forearm turns as it climbs, so the strike slides off.']},
+  {f:'ka4',view:40,en:'Knife-hand Block',native:'手刀受け',roman:'Shutō-uke · “sword hand reception”',kind:'trad',where:'Okinawa, about 1756',
+   hype:'Knife hand block! Your hand is the blade!',
+   cues:['Open both hands, fingers together, thumbs tucked.','Sit back so most of your weight is on the rear leg.','Cut outward with the front hand; the other guards your solar plexus.'],
+   story:['This open hand guard runs all through the kata Kankū Dai, which older Okinawan schools call Kūsankū.','Tradition says the form is named after a Chinese envoy who visited Okinawa around 1756 and impressed the locals with his fighting skill.','A report of a visitor by that name does survive, but how the kata came down from him is tradition, not record.','The back stance keeps your weight away from the attacker while the edge of the hand guards your centre.']},
+  {f:'ka5',view:50,en:'Front Snap Kick',native:'前蹴り',roman:'Mae-geri · “front kick”',kind:'doc',where:'Okinawa',
+   hype:'Front snap kick! Out and back like a whip!',
+   cues:['Lift the knee straight up first.','Snap the lower leg out and hit with the ball of the foot.','Pull it back just as fast before you step down.'],
+   story:['Old Okinawan karate kicked low.','The kicks in the classical kata mostly aim at the knee, groin or belly, where a fighter on rough ground could land them and keep balance.','High kicks became common in the twentieth century, as karate moved into university clubs and sport sparring in Japan.','So when you snap this kick at belt height and pull it straight back, you are doing it the old way.']},
+  {f:'ka6',view:48,en:'Reverse Punch',native:'逆突き',roman:'Gyaku-zuki · “reverse thrust”',kind:'doc',where:'Japan, sport karate from 1957',
+   hype:'Reverse punch! The whole hip goes into this one!',
+   cues:['Front stance with the hips turned half away.','Rotate the hips square as the rear fist drives out.','Front hand pulls back to the hip at the same instant.'],
+   story:['Gyaku-zuki means punching with the hand opposite your front foot, so the whole hip turns into it.','It became karate’s classic match winner once sport sparring took shape, and the Japan Karate Association held its first All Japan championship in 1957.','Early matches were decided by a single clean technique, an idea captured in the phrase ikken hissatsu, to finish with one blow.','Karate made its Olympic debut at the Tokyo Games, held in 2021.']},
+  {f:'ka7',view:16,en:'Hook Punch',native:'鉤突き',roman:'Kagi-zuki · “hook thrust”',kind:'trad',where:'Shuri, Okinawa',
+   hype:'Hook punch in horse stance! Short, tight and strong!',
+   cues:['Sink into horse-riding stance and keep your hips level.','Turn only your head toward the target.','Hook the fist across your body, forearm parallel to your chest.'],
+   story:['This punch comes from the kata Tekki, called Naihanchi on Okinawa, which is fought entirely sideways in a horse-riding stance.','It was the backbone of old Shuri karate: Funakoshi wrote that he spent years on its three forms, and the fighter Chōki Motobu built his whole method on it.','You will hear it was designed for fighting with your back to a wall or along a paddy dike, but that is guesswork.','What it clearly drills is close range work: hooks, elbows and sweeps.']},
+  {f:'ka8',view:-14,en:'Roundhouse Kick',native:'回し蹴り',roman:'Mawashi-geri · “turning kick”',kind:'trad',where:'Mainland Japan, 1930s',
+   hype:'Roundhouse kick! Karate never stopped inventing!',
+   cues:['Lift the knee out to the side, heel tucked in.','Pivot the standing foot and swing the hip through.','Snap the lower leg around and straight back.'],
+   story:['You will not find a roundhouse kick in the old Okinawan kata.','Mawashi-geri arrived in the 1930s in the university clubs of mainland Japan, and it is often credited to Yoshitaka Funakoshi, who also pushed side and back kicks.','It then became a favourite of sport sparring.','It is a reminder that karate kept inventing after it left Okinawa.']},
+  {f:'ka9',view:-14,en:'Side Kick',native:'横蹴り',roman:'Yoko-geri · “side kick”',kind:'trad',where:'Okinawa to mainland Japan',
+   hype:'Side kick! Thrust it straight through!',
+   cues:['Lift the knee across your body.','Pivot the standing foot and push the hip toward the target.','Strike with the outer edge of the foot, then pull the knee back.'],
+   story:['Karate has two side kicks: keage, which snaps up and back, and kekomi, which thrusts through the target.','Here is a clue about how young some techniques are.','In older Okinawan versions of the Pinan kata one kick is a front kick, while the Shōtōkan version taught in Japan turned it into a side kick.','Like the roundhouse, the side kick grew as karate settled into mainland Japan.']},
+  {f:'ka10',view:48,en:'Elbow Strike',native:'猿臂打ち',roman:'Empi-uchi · “elbow strike”',kind:'doc',where:'Okinawa, Itosu’s letter of 1908',
+   hype:'Elbow strike! Close range karate!',
+   cues:['Start with the fist at your hip.','Fold the arm tight so the fist comes up beside your ear.','Turn the hip and drive the point of the elbow forward.'],
+   story:['Point sparring happens at long range, but the kata are full of elbows, grabs and close work.','In 1908 Ankō Itosu wrote a letter to the education authorities setting out ten precepts of karate.','In it he says the art is not intended for use against a single opponent, but as a way to avoid injury if a ruffian confronts you.','The elbow strike is that kind of karate: short, hard and used when someone is already too close.']},
+  {f:'ka11',view:30,en:'Sanchin',native:'三戦',roman:'Sanchin · “three battles”',kind:'doc',where:'Fuzhou to Naha, late 1800s',
+   hype:'Sanchin! Slow, strong, and breathe!',
+   cues:['Feet shoulder width, toes and knees turned slightly in.','Both forearms up, elbows close to the ribs.','Punch slowly with a long breath out, then draw back just as slowly.'],
+   story:['Sanchin means three battles, often explained as mind, body and breath.','Kanryō Higaonna of Naha studied boxing in Fuzhou, China, in the late 1800s and brought this form home.','His student Chōjun Miyagi made it the foundation of Gōjū-ryū, the hard-soft school, a name he took from a line in an old Chinese martial text.','Move slowly, grip the floor with your feet, and breathe out through every punch.']},
+  {f:'ka12',view:15,en:'Sky-viewing Opening',native:'観空',roman:'Kankū · “viewing the sky”',kind:'doc',where:'Kankū Dai, named by Funakoshi',
+   hype:'Kankū! Look up at the sky!',
+   cues:['Overlap your open hands low in front, leaving a small window.','Raise the window slowly above your head and look through it.','Break the hands apart, circle them down and bring them together.'],
+   story:['This is the opening of the kata Kankū Dai.','The hands form a small window, rise above the head, and you look through it at the sky.','Kankū means to view the sky, a name Gichin Funakoshi gave the old Okinawan form Kūsankū, and it is said to have been his favourite kata.','Then the hands break apart and circle down, and the long form begins.']}
+ ],
+ taekwondo:[
+  {f:'tk1',view:50,en:'Front Kick',native:'앞차기',roman:'Ap Chagi · “front kick”',kind:'doc',where:'Seoul, named 1955',
+   hype:'Front kick! The foot comes first in taekwondo!',
+   cues:['Hands up, eyes on the target.','Drive the knee high, then extend.','Strike with the ball of the foot and fold the knee on the way back.'],
+   story:['The name taekwondo was adopted in 1955, and General Choi Hong-hi is usually credited with proposing it.','Tae means to strike with the foot, kwon means fist, and do means the way.','The art came together after Korea’s liberation in 1945, in schools called kwans whose founders had mostly trained in karate, and it took inspiration from older Korean kicking games like taekkyeon.','Putting the foot first in the name was a statement of intent, and the front kick is where every student starts.']},
+  {f:'tk2',view:46,en:'Low Block and Punch',native:'아래막기',roman:'Arae Makgi · “low block”',kind:'doc',where:'South Korea, early 1970s',
+   hype:'Low block and punch! The opening of your first form!',
+   cues:['Chamber the fist at the opposite shoulder.','Sweep down across the body to cover the front leg.','Step through and punch to the middle.'],
+   story:['This is the opening idea of Taegeuk Il Jang, the first form most students learn today.','The eight Taegeuk forms were introduced in the early 1970s by the Korea Taekwondo Association to give the art its own patterns.','Each form is tied to one of eight trigrams from East Asian philosophy, four of which appear on the South Korean flag.','Il Jang stands for Keon, heaven and light, the beginning of everything, so it is built from the simplest steps, blocks and punches.']},
+  {f:'tk3',view:-14,en:'Roundhouse Kick',native:'돌려차기',roman:'Dollyeo Chagi · “turning kick”',kind:'doc',where:'Olympic sparring',
+   hype:'Roundhouse kick! The big point scorer!',
+   cues:['Pivot on the standing foot until the heel faces the target.','Point the knee where you want the kick to land.','Whip the instep through and snap it back.'],
+   story:['The roundhouse is the workhorse of Olympic taekwondo.','The sport was a demonstration event at Seoul in 1988 and Barcelona in 1992, then a full medal sport from Sydney 2000.','Full contact sparring in body protectors rewards fast, whipping kicks, and this one scores more than any other.','Since London 2012, Olympic matches have used electronic sensors in the body protector to register hits.']},
+  {f:'tk4',view:-14,en:'Side Kick',native:'옆차기',roman:'Yeop Chagi · “side kick”',kind:'doc',where:'Seoul, the kwan era',
+   hype:'Side kick! One straight line of power!',
+   cues:['Bring the knee up tight to your chest.','Turn the hip over and pivot the standing foot away.','Push the heel straight out: hip, knee and heel in one line.'],
+   story:['The side kick came into taekwondo through the early kwans, whose karate training already included it.','Korean instructors made it longer, higher and more central, reasoning that the leg is the longest and strongest weapon you have.','The Kukkiwon, taekwondo’s world headquarters, opened in Seoul in 1972, and a world federation followed in 1973.','Together they spread one shared technique around the globe.']},
+  {f:'tk5',view:-10,en:'Flying Side Kick',native:'뛰어옆차기',roman:'Twio Yeop Chagi · “jumping side kick”',kind:'myth',where:'Demonstration teams, 1950s and 60s',
+   hype:'Flying side kick! Time to leave the ground!',
+   cues:['Sink low and swing the arms to load the jump.','Tuck the back leg under you as you take off.','Extend the kicking leg at the top, then land soft on bent knees.'],
+   story:['You will often hear that flying kicks were invented to knock riders off their horses.','It is a wonderful picture, but there is no historical evidence for it.','Jumping kicks really took off in the 1950s and 60s, when Korean military and touring demonstration teams used spectacular breaking techniques to show the new art to the world.','Today they live on in demonstrations and breaking tests.']},
+  {f:'tk6',view:20,en:'Riding Stance Punch',native:'주춤서기 지르기',roman:'Juchum Seogi Jireugi · “riding stance punch”',kind:'doc',where:'Korea, a shared East Asian word',
+   hype:'Riding stance punch! And I want to hear that kihap!',
+   cues:['Feet wide, knees bent, back straight.','Punch to the middle and pull the other fist to your hip.','Shout on the last punch as you breathe out hard.'],
+   story:['That shout has a name: kihap.','Gi means energy or spirit and hap means to gather, so a kihap is spirit brought together in one instant.','It is the Korean reading of the same two characters the Japanese read as kiai.','A sharp shout tightens your core and forces the breath out exactly as the strike lands, which is why your instructor wants it loud.']},
+  {f:'tk7',view:-36,en:'Knife-hand Guard',native:'손날막기',roman:'Sonnal Makgi · “hand blade block”',kind:'doc',where:'Seoul, 1950s and 60s',
+   hype:'Knife-hand guard! Two blades, one wall!',
+   cues:['Swing both open hands back to one side.','Sit into back stance with most of your weight on the rear leg.','Front hand guards at shoulder height, rear hand covers the chest.'],
+   story:['This guard shows taekwondo’s family tree: it is a close cousin of karate’s knife-hand block, carried over by the founders of the first kwans.','From there the forms split into two families.','General Choi’s International Taekwon-Do Federation, founded in 1966, practises 24 patterns named for figures and ideas from Korean history.','Kukkiwon schools practise the Taegeuk forms you met earlier, and both families keep this guard.']},
+  {f:'tk8',view:20,en:'Spinning Hook Kick',native:'뒤후려차기',roman:'Dwi Huryeo Chagi · “back whip kick”',kind:'doc',where:'Olympic sparring',
+   hype:'Spinning hook kick! The biggest prize on the mat!',
+   cues:['Turn your back and find the target over your shoulder.','Extend the leg just past the target, heel leading.','Hook the heel back through, then land facing forward.'],
+   story:['The spinning hook kick is taekwondo at its flashiest: turn your back, whip the heel around and hook it through the target.','Under World Taekwondo’s competition rules, a turning kick to the head scores double an ordinary head kick, more than any other technique.','That is why fighters keep gambling on it, and why it is a staple of demonstrations.','Spot your target over your shoulder before the leg leaves the ground, or you are kicking blind.']},
+  {f:'tk9',view:65,en:'Back Kick',native:'뒤차기',roman:'Dwi Chagi · “back kick”',kind:'doc',where:'Olympic sparring',
+   hype:'Back kick! The perfect counter!',
+   cues:['Turn away from the target and look over your shoulder.','Lift the knee and brush it past the standing leg.','Drive the heel straight back, then finish the turn.'],
+   story:['The back kick is the classic counter: as an opponent’s roundhouse comes in, you turn and drive the heel straight back.','Electronic scoring changed how Olympic taekwondo looked, and critics complained that fighters were fencing with the front leg just to touch the sensors.','World Taekwondo answered by raising the points for turning kicks like this one.','Look over your shoulder first, and keep the kick straight, not round.']},
+  {f:'tk10',view:44,en:'Middle Block',native:'몸통막기',roman:'Momtong Makgi · “trunk block”',kind:'doc',where:'South Korea, 1970s',
+   hype:'Middle block! Guard that trunk!',
+   cues:['Step into a short walking stance.','Bring the blocking forearm across your body, fist at shoulder height.','Pull the other fist to your hip.'],
+   story:['Look at the uniform while you do this one.','Early taekwondo students wore a jacket that wrapped across the chest, just like a karate uniform.','In the 1970s the Korean federation introduced a pullover top with a V neck, partly to give taekwondo a look of its own.','The black collar on a black belt’s uniform comes from that change.']},
+  {f:'tk11',view:48,en:'Knife-hand Strike',native:'손날치기',roman:'Sonnal Chigi · “hand blade strike”',kind:'doc',where:'Kukkiwon, from 1974',
+   hype:'Knife-hand strike! Break that board!',
+   cues:['Raise the open hand beside your ear.','Turn the hips and chop down with the edge of the hand.','Aim past the board, not at it.'],
+   story:['Breaking, called gyeokpa, is how taekwondo proves power without hurting a partner.','The Kukkiwon formed its demonstration team in 1974, and breaking boards with hands and feet has been at the heart of its shows ever since.','Since 1992 the World Taekwondo Hanmadang festival has held contests in it.','Strike with the edge of the hand, aim through the board, and commit.']},
+  {f:'tk12',view:25,en:'Attention and Bow',native:'차렷, 경례',roman:'Charyeot, Gyeongnye · “attention, bow”',kind:'doc',where:'Every class',
+   hype:'Attention! And bow!',
+   cues:['Heels together, hands at your sides, eyes forward.','Bend at the waist with a straight back.','Rise and look your partner in the eye.'],
+   story:['Every class ends the way it began: charyeot, attention, then gyeongnye, bow.','General Choi wrote down five tenets for his students: courtesy, integrity, perseverance, self-control and indomitable spirit.','Courtesy comes first on the list, and the bow is how you practise it.','Bow to your instructor, bow to your partner, and thank them for the training.']}
+ ],
+ muaythai:[
+  {f:'mt1',view:18,en:'Wai Kru',native:'ไหว้ครู',roman:'Wai Khru Ram Muay · “dance of respect to the teacher”',kind:'doc',where:'Thailand, before every bout',
+   hype:'Wai kru! Before we fight, we give thanks!',
+   cues:['Bring your palms together and bow.','Rise slowly onto one leg with your arms open.','Switch legs and repeat, then close with the bow.'],
+   story:['Every Muay Thai bout begins with this ritual, the wai khru ram muay.','Wai is the Thai bow with palms together, khru means teacher, ram is dance and muay is boxing.','The fighter wears a mongkhon, a headband blessed by the trainer, and takes it off before the first bell.','Live music from an oboe, drums and cymbals plays through the ritual and the whole fight.']},
+  {f:'mt2',view:50,en:'Push Kick',native:'ถีบ',roman:'Teep · “push kick”',kind:'trad',where:'Siam, 1774 by tradition',
+   hype:'Teep! The jab of the legs!',
+   cues:['Lift the knee straight up.','Push the hips forward and drive the ball of the foot into the target.','Bring the foot back to your stance.'],
+   story:['Muay Thai grew out of the older fighting methods of Siam, now grouped under the name muay boran.','Its most famous story is about Nai Khanom Tom, a prisoner of war in Burma in 1774.','The chronicles say he beat one Burmese fighter after another in front of the king and won his freedom.','Thailand celebrates him every March 17, and how much of the tale is history is hard to say.']},
+  {f:'mt3',view:46,en:'Elbow Strike',native:'ศอก',roman:'Sok · “elbow”',kind:'doc',where:'Bangkok, rules of the 1920s',
+   hype:'Elbows! The art of eight limbs!',
+   cues:['Keep your guard high.','Lift the elbow level with your shoulder.','Turn the hips and slice it across, then cover up again.'],
+   story:['Muay Thai is called the art of eight limbs: two fists, two elbows, two knees and two shins.','Until the 1920s fighters bound their hands in hemp rope instead of wearing gloves.','Then rings, timed rounds and boxing gloves were brought in, and the modern sport took shape.','The elbow stayed legal, and it is still the strike that ends fights by opening a cut.']},
+  {f:'mt4',view:55,en:'Straight Knee',native:'เข่าตรง',roman:'Khao Trong · “straight knee”',kind:'doc',where:'Bangkok stadiums',
+   hype:'Knee! Lock on and drive it in!',
+   cues:['Reach out and clasp behind the neck.','Pull down as you drive the knee straight up.','Rise onto the ball of the standing foot.'],
+   story:['Close in, Muay Thai fighters wrestle upright in the clinch and fire knees.','Two Bangkok stadiums made this the heart of the sport: Rajadamnern, which opened in 1945, and Lumpinee, which opened in 1956.','A title at either one is still the greatest prize in Muay Thai.','Judges there reward balance and control, so a fighter who dominates the clinch wins rounds.']},
+  {f:'mt5',view:-14,en:'Roundhouse Kick',native:'เตะ',roman:'Te · “kick”',kind:'trad',where:'Thailand',
+   hype:'Roundhouse! Swing the shin like a bat!',
+   cues:['Step out and turn the standing foot.','Swing the whole leg through from the hip.','Strike with the shin, not the foot.'],
+   story:['The Thai roundhouse does not snap from the knee like a karate kick.','The whole leg swings through from the hip like a baseball bat, and it lands with the shin.','You will hear that fighters harden their shins by kicking banana trees.','A banana trunk is soft, so the story is less wild than it sounds, but today the work is done on heavy bags and pads.']},
+  {f:'mt6',view:55,en:'Flying Knee',native:'เข่าลอย',roman:'Khao Loi · “floating knee”',kind:'doc',where:'Worldwide, recognised in 2021',
+   hype:'Flying knee! Up you go!',
+   cues:['Sink and spring off the floor.','Drive the knee up at the top of the jump.','Land on bent legs with your guard up.'],
+   story:['The flying knee is the showpiece of Muay Thai.','The sport has travelled far from Bangkok, and its amateur world federation, IFMA, has members on every continent.','In 2021 the International Olympic Committee gave that federation full recognition.','Sink, spring, and bring the knee up at the top of the jump.']}
+ ],
+ boxing:[
+  {f:'bx1',view:48,en:'The Jab',native:'Jab',roman:'',kind:'doc',where:'London, early 1800s',
+   hype:'Jab! Fast and straight!',
+   cues:['Stand side on with your hands up and chin down.','Snap the lead fist straight out and turn the knuckles over.','Bring it back to your cheek just as fast.'],
+   story:['The jab is the first punch every boxer learns and the one they throw most.','It measures distance, breaks rhythm and opens the door for everything else.','Boxing got its nickname, the sweet science, from the London writer Pierce Egan, who chronicled bare-knuckle prize fights in the early 1800s.','He saw what a good jab proves: boxing is about thinking, not just hitting.']},
+  {f:'bx2',view:48,en:'The Cross',native:'Cross',roman:'',kind:'doc',where:'London, 1867',
+   hype:'Cross! Turn the hip and send it!',
+   cues:['Start with a jab to find the range.','Pivot the back foot and turn the hip and shoulder.','Drive the rear fist straight down the middle.'],
+   story:['The cross is the power punch, thrown from the rear hand with the whole body turning behind it.','Modern boxing dates from 1867, when the Queensberry Rules were published in London.','They were written by John Graham Chambers and carried the name of the Marquess of Queensberry, who endorsed them.','They required gloves, three-minute rounds and a ten-second count, and the sport still runs on them.']},
+  {f:'bx3',view:40,en:'The Hook',native:'Hook',roman:'',kind:'doc',where:'England, 1719 to 1743',
+   hype:'Hook! Short and sharp around the guard!',
+   cues:['Lift the lead elbow level with the fist.','Pivot the lead foot and turn the hips.','Keep the arm bent and bring it around like a door swinging shut.'],
+   story:['Long before gloves, English prize fighters fought with bare knuckles.','James Figg is remembered as the first champion, from 1719.','In 1743 Jack Broughton wrote the first rules after one of his opponents died following a fight.','They stopped a man being hit when he was down, and that was the beginning of boxing as a sport with rules.']},
+  {f:'bx4',view:50,en:'The Uppercut',native:'Uppercut',roman:'',kind:'doc',where:'Ancient Greece, 688 BC',
+   hype:'Uppercut! From the floor to the chin!',
+   cues:['Bend the knees and dip slightly.','Keep the elbow bent and the palm facing you.','Drive up through the legs and stop at chin height.'],
+   story:['People have boxed for a very long time.','Fist fighting joined the ancient Olympic Games in 688 BC, with fighters wrapping their hands in leather thongs.','There were no rounds and no weight classes, and a bout went on until one man gave up or could not continue.','The uppercut would have worked then exactly as it does now: bend the knees and drive up.']},
+  {f:'bx5',view:35,en:'Slip and Counter',native:'Slip',roman:'',kind:'doc',where:'Olympic boxing',
+   hype:'Slip and counter! Make them miss, make them pay!',
+   cues:['Bend at the knees and waist to move your head off the line.','Keep your eyes on your opponent and your hands up.','Fire back the instant the punch has passed.'],
+   story:['Boxers have a saying: hit and do not get hit.','Slipping moves your head just far enough for a punch to miss, which leaves your opponent open.','Boxing has been in the modern Olympics since 1904, and many great professionals began there as amateurs.','Women boxed for Olympic medals for the first time in London in 2012.']},
+  {f:'bx6',view:-40,en:'Southpaw Stance',native:'Southpaw',roman:'',kind:'trad',where:'American slang, 1800s',
+   hype:'Southpaw! Flip it all around!',
+   cues:['Stand with the right foot and right hand in front.','Jab with the right hand.','Throw the cross with the left.'],
+   story:['A southpaw is a left-handed fighter, who stands with the right foot forward.','The word is usually traced to American baseball slang of the 1800s, though the details are argued over.','Southpaws are awkward to face because most boxers rarely train against one.','Practise both stances and you will understand your own better.']}
+ ],
+ capoeira:[
+  {f:'cp1',view:35,en:'Ginga, the Sway',native:'Ginga',roman:'',kind:'doc',where:'Brazil, colonial era',
+   hype:'Ginga! Never stand still!',
+   cues:['Start in a wide, low stance.','Step one foot back and bring the same-side arm in front of your face.','Return to the middle and step back with the other foot, in rhythm.'],
+   story:['Capoeira was created in Brazil by enslaved Africans and their descendants.','It blends fighting, dance, music and play, and exactly how it began is still debated.','Ginga means sway, and it is the constant rocking step that everything else comes out of.','A capoeirista who is always moving is hard to hit and impossible to read.']},
+  {f:'cp2',view:25,en:'Front Half-moon Kick',native:'Meia-lua de frente',roman:'',kind:'doc',where:'Brazil, outlawed in 1890',
+   hype:'Half-moon kick! Draw the arc!',
+   cues:['From the ginga, bring the back leg up and out to the side.','Sweep it across in front of you in a half circle.','Set it down behind you again.'],
+   story:['Brazil abolished slavery in 1888.','Two years later the new republic’s penal code made practising capoeira in public a crime.','Capoeiristas trained out of sight for decades, and the custom of giving every player a nickname is often said to come from those years of hiding from the police.','The half-moon kick is one of the first kicks a beginner learns.']},
+  {f:'cp3',view:20,en:'Spinning Kick',native:'Armada',roman:'',kind:'doc',where:'Salvador, 1932',
+   hype:'Armada! Spin and whip it around!',
+   cues:['Step across and turn your back.','Look over your shoulder to find the target.','Let the back leg whip around straight, and land in the ginga.'],
+   story:['Capoeira came back into the open through Mestre Bimba of Salvador.','In 1932 he opened the first formal school and taught a faster, more upright style that became known as Capoeira Regional.','In 1953 he performed for President Getúlio Vargas, who is reported to have called capoeira the only truly national sport.','The spinning armada is typical of the style: quick, direct and athletic.']},
+  {f:'cp4',view:8,en:'Side Dodge',native:'Esquiva lateral',roman:'',kind:'doc',where:'Salvador, 1941',
+   hype:'Esquiva! Do not block, disappear!',
+   cues:['From a wide stance, drop your weight over one leg.','Lean your body away and low, one hand near the floor.','Keep the other arm up to guard your head.'],
+   story:['Capoeira rarely blocks. It escapes.','Mestre Pastinha opened his school in Salvador in 1941 to preserve the older game, Capoeira Angola.','It is slower, lower to the ground and full of trickery.','The esquiva is its answer to almost everything: let the kick pass over you, and come up where your partner does not expect you.']},
+  {f:'cp5',view:50,en:'The Blessing Kick',native:'Bênção',roman:'',kind:'doc',where:'The roda, UNESCO list 2014',
+   hype:'Bênção! A blessing, delivered by foot!',
+   cues:['From the ginga, lift the back knee.','Push the sole of the foot straight forward with your hips.','Step back down into the ginga.'],
+   story:['Bênção means blessing, which is a joke: it is a push kick to the chest.','Capoeira is played inside a roda, a circle of people who sing and clap.','The berimbau, a musical bow with one string, leads the music and sets the speed and style of the game.','In 2014 UNESCO added the capoeira circle to its list of the intangible cultural heritage of humanity.']},
+  {f:'cp6',view:30,en:'Squat Dodge',native:'Cocorinha',roman:'',kind:'trad',where:'The game of capoeira',
+   hype:'Cocorinha! Get small, fast!',
+   cues:['Drop straight down into a squat, feet flat.','Raise one arm to cover your head.','Spring back up into the ginga.'],
+   story:['Capoeiristas do not say they fight. They say they play.','The quality they prize most is malícia: cunning, the art of the feint and the surprise.','A good player smiles, pretends, and makes you move first.','The cocorinha is the simplest trick in the game: drop under the kick, and be back on your feet before it has finished.']}
+ ]
+};
+const KINDS={doc:'Documented history',trad:'School tradition',legend:'Legend',myth:'Myth, corrected'};
+
+const AVATARS=[
+ {id:'wen',cv:'rounded',cr:0.95,name:'Master Wen',trait:'Wise and booming',skin:0xd9a877,hair:0xf2f0ea,type:'elder',scale:.97,pitch:.92,rate:.98,accent:0xd6a54a,
+  prefer:/daniel|david|male|guy|george|fred|arthur/i,hello:'Ha ha! Master Wen is here! Show me your spirit!',cheer:['Excellent, young dragon!','Yes! That is the way!','Magnificent! Again!']},
+ {id:'aiko',cv:'airy',cr:1.08,name:'Sensei Aiko',trait:'Fast and fierce',skin:0xf0c9a4,hair:0x17120f,type:'ponytail',scale:.93,pitch:1.1,rate:1.03,accent:0xe2524a,
+  prefer:/samantha|zira|female|aria|jenny|karen|moira|tessa|sonia|libby/i,hello:'Hi! I am Sensei Aiko! Let’s go, let’s go, let’s go!',cheer:['Yes! Let’s go!','Amazing! One more time!','Sharp! I love it!']},
+ {id:'jin',cv:'glassy',cr:1.1,name:'Coach Jin',trait:'All energy',skin:0xc98f62,hair:0x1b1512,type:'short',scale:1,pitch:1,rate:1.05,accent:0x5a96ee,
+  prefer:/alex|rishi|aaron|male|guy|ryan|david/i,hello:'Coach Jin in the house! Are you ready to work? I can’t hear you!',cheer:['Boom! Feel that energy!','That’s what I’m talking about!','Huge! Do it again!']},
+ {id:'bolt',cv:'glassy',cr:0.95,name:'Bolt-9',trait:'Robot, fully charged',skin:0x9aa3ad,hair:0x44e0ff,type:'robot',scale:1,pitch:.82,rate:1,accent:0x44e0ff,robot:true,
+  prefer:/daniel|male|guy|david|george|ryan/i,hello:'Bolt Nine online! Enthusiasm level: maximum!',cheer:['Excellent form detected!','Power output: incredible!','Repeat sequence! With joy!']},
+ {id:'rosa',cv:'buttery',cr:0.95,name:'Abuela Rosa',trait:'Grandmother, unstoppable',skin:0xc89472,hair:0xb9b6b2,type:'bun',scale:.9,pitch:1.02,rate:.97,accent:0xf07a5a,
+  prefer:/samantha|female|aria|jenny|karen|moira|tessa|sonia|libby|zira/i,hello:'Come in, come in! Abuela Rosa has been training since before you were born. Let’s move!',cheer:['Beautiful! I knew you could do it!','That’s it, my dear! Strong!','Wonderful! Once more, with heart!']},
+ {id:'kwame',cv:'rounded',cr:1.0,name:'Professor Kwame',trait:'Historian who hits hard',skin:0x7a4e33,hair:0x9a9794,type:'afro',scale:1.02,pitch:.9,rate:1,accent:0x39c2a0,
+  prefer:/daniel|male|guy|david|george|ryan|arthur/i,hello:'Good day! Professor Kwame here. Every move has a story, and today you learn both!',cheer:['Outstanding! History would be proud!','Precisely! Full marks!','Splendid! Once more for the record!']},
+ {id:'niran',cv:'buttery',cr:1.0,name:'Kru Niran',trait:'Calm until the bell',skin:0xb9825a,hair:0x15110e,type:'short',scale:.98,pitch:.95,rate:1.02,accent:0xf2c23e,
+  prefer:/daniel|male|guy|david|george|ryan|rishi/i,hello:'Sawasdee! I am Kru Niran. Wrap your hands, we train hard today!',cheer:['Very good! Strong like a buffalo!','Yes! Again, with power!','Beautiful technique! One more!']},
+ {id:'dee',cv:'airy',cr:1.04,name:'Coach Dee',trait:'Ringside veteran',skin:0x8a5a3c,hair:0xd8d5d0,type:'short',scale:.96,pitch:1.05,rate:1.04,accent:0xd9362c,
+  prefer:/samantha|female|aria|jenny|karen|moira|tessa|sonia|libby|zira/i,hello:'Coach Dee here. Gloves on, hands up. Champions are made in the gym!',cheer:['That is a champion’s punch!','There it is! Again!','Beautiful! Keep those hands up!']}
+];
+
+/* ---------------- languages ---------------- */
+const LANGS={en:{label:'English',code:'en-US',re:/^en/i},zh:{label:'中文（普通话）',code:'zh-CN',re:/^(zh|cmn)(?!.*(HK|yue))/i},ja:{label:'日本語',code:'ja-JP',re:/^ja/i},ru:{label:'Русский',code:'ru-RU',re:/^ru/i},hi:{label:'हिन्दी',code:'hi-IN',re:/^hi/i}};
+const UI_EN={teach:'Teach me this move',prev:'Previous',next:'Next',slow:'Slow motion',classRun:'Run whole class',practise:'Practise full sequence',stop:'Stop sequence',partner:'Practice partner',
+ musicOn:'Music on',musicOff:'Music off',voiceOn:'Voice on',voiceOff:'Voice off',vol:'Vol',sensei:'Your teacher',change:'Change',settings:'Settings',about:'About {x}',plan:'Lesson plan',howCame:'How this move came about',howTo:'How to do it',
+ kicker:'{x} · move {a} of {b}',stepOf:'Step {a} of {b}',moveOf:'Move {a} of {b}',hint:'Drag to circle the sensei · scroll to zoom',
+ start:'Press “Teach me this move” and I will talk you through it, story and all!',startNote:'Music and voice start on your first click.',
+ yourTurn:'Your turn. Follow along, or pick the next move.',watch:'Watch me first.',hereHow:'Here is how it goes.',storyLead:'Now let me tell you where this comes from.',tryIt:'Now you try it with me.',
+ classDone:'That is the whole class! Bow to your partner. You were fantastic!',
+ seqIntro:'Full {x} sequence, all {n} moves. Follow me!',seqDone:'Sequence complete!',seqRest:'Rest, breathe, and go again when you are ready.',seqAgain:'Press “Practise full sequence” to run it again, or pick a move to study it.',seqStopped:'Sequence stopped.',
+ voiceNA:'Spoken voice is not available in this view, so the lesson is shown as captions.',voiceOffNote:'Voice is off. Lessons continue as captions.',noLangVoice:'Your device has no voice for this language, so the lesson is shown as captions.',
+ voiceBest:'Device voice: best available',promo:'Record a promo video',promoStop:'Stop',promoSave:'Save video',promoClose:'Close',
+ promoReady:'Your promo video is ready, with the music, the lyrics on screen and the teachers.',
+ promoNoRec:'This view cannot record or save video. Screen-record the playback instead.',promoFail:'The video could not be saved here. Try again, or screen-record the playback.',
+ pk:['THE APP','EVERY MOVE','YOUR TEACHER','TRAIN YOUR WAY'],ph:['6 martial arts.\n54 moves.','Learn the move.\nHear its story.','Taught aloud\nin 5 languages.','Slow motion.\nFull sequences.\nA practice partner.'],endTag:'Train with the masters.',
+ voiceClaude:'Natural voice',naturalNA:'The natural voice is not available in this view, so your device voice is used.',help:'How to use',tourAsk:'First time here? Take a quick tour of the dojo.',tourYes:'Show me',tourNo:'No thanks',tourNext:'Next',tourBack:'Back',tourDone:'Done',tourSkip:'Close',tourOf:'Tip {a} of {b}',
+ tour:['Pick a martial art along the top. The dojo, the teacher and the music change with it.','Choose your teacher and a move from the lesson plan on the left.','The card on the right tells you how the move came about and how to do it.','Use the buttons at the bottom. The big play button teaches the move aloud. The others are slow motion, the whole class, the full sequence and a practice partner.','Open Settings at the top right to change the language, music and voice. The question mark opens this guide again.','Drag the scene to walk around your teacher, and scroll or pinch to zoom.'],
+ tagline:'Six arts. One dojo.',playSong:'Play the welcome song',enter:'Enter the dojo',enterNow:'Skip and enter',tapSound:'Tap anywhere for sound',
+ lyrics:['Sensei Champs! Bow in, we are about to begin!','Horse stance low, kung fu, let the power in!','Karate, empty hand, one strike, clean and true!','Taekwondo, kick high, touch the sky, that is you!','Muay Thai, eight limbs, elbows, knees and shins!','Boxing, jab, cross, slip, that is how a champion wins!','Capoeira, ginga, sway, we play, we never fight!','Six arts, one heart, Sensei Champs, tonight!'],
+ stopVoice:'Stop voice',noVoices:'No voices for this language on this device',sample:'This is how I will sound. Shall we train?',
+ count:['One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'],
+ fail:'The 3D view could not start in this browser. The lessons on this page still work as text.'};
+const TR=()=>(S.lang!=='en'&&window.I18N&&window.I18N[S.lang])||null;
+function t(k,vars){const tr=TR();let v=(tr&&tr.ui&&tr.ui[k])||UI_EN[k];if(typeof v==='string'&&vars)v=v.replace(/\{(\w+)\}/g,(_,n)=>vars[n]);return v;}
+function sT(k){const tr=TR();return Object.assign({},STYLES[k],tr&&tr.styles&&tr.styles[k]);}
+function mT(m){const tr=TR();return Object.assign({},m,tr&&tr.moves&&tr.moves[m.f]);}
+function aT(a){const tr=TR();return Object.assign({},a,tr&&tr.avatars&&tr.avatars[a.id]);}
+function kindT(k){const tr=TR();return (tr&&tr.kinds&&tr.kinds[k])||KINDS[k];}
+function setTip(el,text){ el.dataset.label=text; el.setAttribute('aria-label',text); }
+function syncButtons(){
+  $('musicBtn').textContent=t(S.music?'musicOn':'musicOff');$('voiceBtn').textContent=t(S.voice?'voiceOn':'voiceOff');
+  document.querySelectorAll('[data-tip]').forEach(e=>setTip(e,t(e.dataset.tip)));
+  setTip($('practiceBtn'),t(S.practice?'stop':'practise'));
+  $('setSum').setAttribute('aria-label',t('settings')); $('setSum').title=t('settings');
+  $('helpBtn').setAttribute('aria-label',t('help')); $('helpBtn').title=t('help'); if(tourStep>-2&&!$('tour').hidden) tourShow(tourStep);
+}
+function applyLang(){
+  document.documentElement.lang=LANGS[S.lang].code;
+  document.querySelectorAll('[data-i]').forEach(e=>{e.textContent=t(e.dataset.i);});
+  syncButtons();renderTabs();renderAvatars();renderMoves();renderLesson();V.voices={};fillVoices();showStep();layoutVars();
+}
+function setLang(l){
+  if(!LANGS[l]||(l!=='en'&&!(window.I18N&&window.I18N[l])))l='en';
+  stopTalking();S.lang=l;try{localStorage.setItem('dojoLang',l);}catch(e){}
+  try{chosenVoice=localStorage.getItem('dojoVoice_'+l)||'';}catch(e){chosenVoice='';}
+  applyLang();setCaption(t('start'),t('startNote'));pollVoices(8);
+}
+
+/* ---------------- state ---------------- */
+const S={style:'kungfu',move:0,avatar:0,slow:false,classMode:false,practice:false,partner:false,intro:true,promo:false,music:true,voice:true,lang:'en'};
+const $=id=>document.getElementById(id);
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------- audio ---------------- */
+let AC=null,musicGain,sfxGain,musicBus,noiseBuf,droneA,droneB,droneGain,schedTimer=null,nextT=0,stepI=0,deg=4,ducked=false;
+const midi=m=>440*Math.pow(2,(m-69)/12);
+function initAudio(){
+  if(AC){ if(AC.state==='suspended') AC.resume().catch(()=>{}); return; }
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx) return;
+    AC=new Ctx();
+    const master=AC.createGain(); master.gain.value=.9; master.connect(AC.destination);
+    musicGain=AC.createGain(); musicGain.connect(master);
+    sfxGain=AC.createGain(); sfxGain.gain.value=.5; sfxGain.connect(master);
+    musicBus=AC.createGain(); musicBus.connect(musicGain);
+    const dl=AC.createDelay(1); dl.delayTime.value=.33; const fb=AC.createGain(); fb.gain.value=.3; const wet=AC.createGain(); wet.gain.value=.4;
+    musicBus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(musicGain);
+    noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1;
+    droneGain=AC.createGain(); droneGain.gain.value=.05; droneGain.connect(musicBus);
+    droneA=AC.createOscillator(); droneB=AC.createOscillator(); droneA.type='sine'; droneB.type='triangle';
+    const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=320; droneA.connect(droneGain); droneB.connect(lp); lp.connect(droneGain);
+    droneA.start(); droneB.start();
+    applyMusicStyle(); setMusicLevel();
+    nextT=AC.currentTime+.15; schedTimer=setInterval(schedule,90);
+  }catch(e){ AC=null; }
+}
+function setMusicLevel(){
+  if(!AC) return;
+  const v=S.music&&!S.intro?($('musicVol').value/100)*.55*(ducked?.4:1):0;
+  musicGain.gain.setTargetAtTime(v,AC.currentTime,.15);
+}
+function applyMusicStyle(){
+  if(!AC) return; const m=STYLES[S.style].music;
+  droneA.frequency.setTargetAtTime(midi(m.root-24),AC.currentTime,.3);
+  droneB.frequency.setTargetAtTime(midi(m.root-12)*1.003,AC.currentTime,.3);
+  stepI=0; deg=4;
+}
+function pluck(t,f,v){
+  const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain(),lp=AC.createBiquadFilter();
+  o.type='triangle';o2.type='sawtooth';o.frequency.value=f;o2.frequency.value=f*2.003;g2.gain.value=.18;
+  lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(f*7,9000),t);lp.frequency.exponentialRampToValueAtTime(f*1.4,t+.5);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+1.3);
+  o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(musicBus);o.start(t);o2.start(t);o.stop(t+1.35);o2.stop(t+1.35);
+}
+function drum(t,v,f,bus){
+  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.setValueAtTime(f*2.2,t);o.frequency.exponentialRampToValueAtTime(f,t+.12);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.5);
+  o.connect(g);g.connect(bus||musicBus);o.start(t);o.stop(t+.55);
+  const n=AC.createBufferSource(),ng=AC.createGain(),hp=AC.createBiquadFilter();n.buffer=noiseBuf;hp.type='highpass';hp.frequency.value=1800;
+  ng.gain.setValueAtTime(v*.35,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.04);n.connect(hp);hp.connect(ng);ng.connect(bus||musicBus);n.start(t);n.stop(t+.06);
+}
+function flute(t,f,dur,v){
+  const o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
+  o.type='sine';o.frequency.value=f;l.frequency.value=5.2;lg.gain.value=f*.008;l.connect(lg);lg.connect(o.frequency);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.25);g.gain.setValueAtTime(v,t+dur-.4);g.gain.linearRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(musicBus);o.start(t);l.start(t);o.stop(t+dur+.05);l.stop(t+dur+.05);
+}
+function noteF(m,d){const n=m.scale.length;return midi(m.root+12*Math.floor(d/n)+m.scale[((d%n)+n)%n]);}
+function schedule(){
+  if(!AC||AC.state!=='running') return;
+  if(S.intro){ nextT=AC.currentTime+.1; return; }
+  const m=STYLES[S.style].music, sd=60/m.tempo/2;
+  if(nextT<AC.currentTime) nextT=AC.currentTime+.05;
+  while(nextT<AC.currentTime+.3){
+    const i=stepI%m.steps, strong=(m.steps===12?i%3===0:i%4===0);
+    if(m.drum[i]) drum(nextT,.5*m.drum[i],m.drumF);
+    if(Math.random()<(strong?m.on:m.off)){
+      const mv=[-2,-1,-1,1,1,2,0][Math.floor(Math.random()*7)];
+      deg=Math.max(0,Math.min(9,deg+mv));
+      if(i===m.steps-2) deg=Math.random()<.5?5:0;
+      pluck(nextT,noteF(m,deg),strong?.22:.14);
+      if(S.style==='kungfu'&&Math.random()<.18) pluck(nextT+sd*.5,noteF(m,deg+1),.1);
+    }
+    if(m.flute&&i===0&&(Math.floor(stepI/m.steps)%2===0)) flute(nextT,noteF(m,5+Math.floor(Math.random()*3)),sd*10,.07);
+    nextT+=sd; stepI++;
+  }
+}
+function whoosh(isKick){
+  if(!AC||AC.state!=='running') return; const t=AC.currentTime;
+  const n=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();n.buffer=noiseBuf;bp.type='bandpass';bp.Q.value=1.4;
+  bp.frequency.setValueAtTime(isKick?300:500,t);bp.frequency.exponentialRampToValueAtTime(isKick?1400:2200,t+.14);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+  n.connect(bp);bp.connect(g);g.connect(sfxGain);n.start(t);n.stop(t+.22);
+  drum(t+.02,isKick?.5:.3,isKick?60:90,sfxGain);
+}
+
+/* ---------------- voice ---------------- */
+const synth=('speechSynthesis' in window)?window.speechSynthesis:null;
+const V={token:0,queue:[],talking:false,fallback:!synth,timer:null,done:null,voices:{}};
+function loadVoices(){ V.voices={}; fillVoices(); }
+if(synth){ try{ synth.onvoiceschanged=loadVoices; }catch(e){} }
+const NOVELTY=/zarvox|trinoids|bells|bad news|good news|albert|bahh|boing|bubbles|cellos|deranged|hysterical|organ|whisper|wobble|jester|superstar|junior|ralph|fred|kathy|princess|eloquence|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
+function enVoices(){ let l=[]; const re=LANGS[S.lang].re; try{ l=synth?synth.getVoices().filter(v=>re.test(v.lang.replace('_','-'))&&!NOVELTY.test(v.name)):[]; }catch(e){} return l; }
+function anyVoices(){ try{ return synth?synth.getVoices().length:0; }catch(e){ return 0; } }
+function voiceScore(v,av){
+  let n=0; const name=v.name;
+  if(/natural|neural|online/i.test(name)) n+=6;
+  if(/premium|enhanced/i.test(name)) n+=5;
+  if(/siri|google/i.test(name)) n+=3;
+  if(v.localService===false) n+=1;
+  if(/en[-_](US|GB)/i.test(v.lang)) n+=1;
+  if(av.prefer.test(name)) n+=2;
+  return n;
+}
+let chosenVoice='';
+function pickVoice(av){
+  if(!synth) return null;
+  const list=enVoices(); if(!list.length) return null;
+  if(chosenVoice){ const c=list.find(v=>v.name===chosenVoice); if(c) return c; }
+  if(V.voices[av.id+S.lang]) return V.voices[av.id+S.lang];
+  const v=list.slice().sort((a,b)=>voiceScore(b,av)-voiceScore(a,av))[0];
+  V.voices[av.id+S.lang]=v; return v;
+}
+function fillVoices(){
+  const sel=$('voiceSel'); if(!sel) return; const list=enVoices();
+  sel.innerHTML=''; const o=document.createElement('option'); o.value=''; o.textContent=t(TTS&&!ttsDenied?'voiceClaude':'voiceBest'); sel.appendChild(o);
+  if(TTS&&!ttsDenied&&list.length){ const d=document.createElement('option'); d.value='__device'; d.textContent=t('voiceBest'); sel.appendChild(d); }
+  list.slice().sort((a,b)=>voiceScore(b,AVATARS[0])-voiceScore(a,AVATARS[0])).forEach(v=>{const e=document.createElement('option');e.value=v.name;e.textContent=v.name.replace(/Microsoft |\(Natural\) - | - English.*$/g,'').slice(0,34);sel.appendChild(e);});
+  if(!list.length&&!(TTS&&!ttsDenied)){ const e=document.createElement('option'); e.disabled=true; e.textContent=t('noVoices'); sel.appendChild(e); }
+  const vn=$('voiceNote'); if(vn) vn.textContent=(TTS&&!ttsDenied)?'':(ttsPending?'':t('naturalNA'));
+  sel.value=(chosenVoice==='__device'&&TTS&&!ttsDenied&&list.length)||list.some(v=>v.name===chosenVoice)?chosenVoice:''; sel.hidden=false; lastVoiceCount=list.length+':'+S.lang;
+}
+let lastVoiceCount='';
+function pollVoices(n){ let i=0; const id=setInterval(()=>{ const c=enVoices().length+':'+S.lang; if(c!==lastVoiceCount){ V.voices={}; fillVoices(); layoutVars(); } if(++i>=n) clearInterval(id); },500); }
+function setCaption(line,note){
+  $('capWho').textContent=aT(AVATARS[S.avatar]).name;
+  $('capLine').textContent=line||'';
+  if(note!==undefined) $('capNote').textContent=note;
+}
+/* Claude voice (platform text to speech) with the device voice as a fallback */
+let TTS=null,ttsDenied=false,ttsActive=false,ttsLines=null,ttsToken=-1;
+function useClaudeVoice(){ return !!TTS&&!ttsDenied&&S.voice&&chosenVoice===''; }
+function stopTalking(keepTTS){ V.token++; V.queue=[]; clearTimeout(V.timer); if(synth){try{synth.cancel();}catch(e){}} V.talking=false; ducked=false; setMusicLevel();
+  if(TTS&&ttsActive&&!keepTTS){ try{ TTS.stop().catch(()=>{}); }catch(e){} } }
+let ttsPending=true,ttsWait=null;
+function say(lines,done,opts){
+  const short=opts&&opts.short;
+  if(ttsPending&&ttsWait&&S.voice&&chosenVoice===''&&!(opts&&opts.noWait)){
+    stopTalking(true); const my0=V.token; setCaption(lines[0]);
+    Promise.race([ttsWait,new Promise(r=>setTimeout(r,2500))]).then(()=>{ if(my0===V.token) say(lines,done,Object.assign({},opts||{},{noWait:true})); });
+    return;
+  }
+  const viaClaude=useClaudeVoice()&&!(short&&pickVoice(AVATARS[S.avatar]));
+  stopTalking(viaClaude); const my=V.token; V.done=done||null;
+  if(viaClaude) sayClaude(lines,my); else sayLocal(lines,my,false);
+}
+function endSpeech(my){ if(my!==V.token) return; V.talking=false; ducked=false; setMusicLevel(); const d=V.done; V.done=null; if(d) d(); }
+function sayClaude(lines,my){
+  const av=AVATARS[S.avatar]; ttsLines=lines; ttsToken=my; $('capNote').textContent=''; setCaption(lines[0]); ducked=true; setMusicLevel();
+  let pr; try{ pr=TTS.speak(lines.map((text,i)=>({text:String(text).slice(0,1900),id:String(i)})),{voice:av.cv,rate:av.cr,language:LANGS[S.lang].code}); }catch(e){ pr=Promise.reject(e); }
+  pr.then(()=>endSpeech(my)).catch(e=>{
+    const code=e&&e.code; ttsLast=code||'error'; if(my!==V.token) return;
+    if(code==='stopped'){ V.talking=false; ducked=false; setMusicLevel(); V.done=null; if(S.classMode){ S.classMode=false; $('classBtn').setAttribute('aria-pressed','false'); } return; }
+    if(code==='not_granted'){ ttsDenied=true; fillVoices(); sayLocal(lines,my,true); return; }
+    sayLocal(lines,my,false);
+  });
+}
+function sayLocal(lines,my,captionsOnly){
+  V.queue=lines.slice(); V.fallback=!synth||!!captionsOnly; if(S.voice&&$('capNote').textContent===t('voiceNA')) $('capNote').textContent='';
+  const av=AVATARS[S.avatar];
+  const next=()=>{
+    if(my!==V.token) return;
+    if(!V.queue.length){ V.talking=false; ducked=false; setMusicLevel(); const d=V.done; V.done=null; if(d) d(); return; }
+    const s=V.queue.shift(); setCaption(s); V.talking=true; ducked=true; setMusicLevel();
+    const cjk=S.lang==='zh'||S.lang==='ja', expect=700+(cjk?s.length*200:s.split(/\s+/).length*(S.lang==='ru'||S.lang==='hi'?420:330));
+    const byTimer=(left)=>{ V.timer=setTimeout(next,left||expect); };
+    if(!S.voice||V.fallback||!synth){ byTimer(); return; }
+    let finished=false,started=false; const t0=Date.now(), matched=!!pickVoice(av);
+    const fin=()=>{ if(finished) return; finished=true; const el=Date.now()-t0;
+      if(!matched&&S.lang!=='en'&&el<expect*.35){ $('capNote').textContent=t('noLangVoice'); byTimer(expect-el); } else next(); };
+    try{
+      const u=new SpeechSynthesisUtterance(s); const v=pickVoice(av); if(v) u.voice=v;
+      u.lang=v?v.lang:LANGS[S.lang].code; u.pitch=av.pitch; u.rate=av.rate; u.volume=1;
+      u.onstart=()=>{started=true;}; u.onend=fin;
+      u.onerror=e=>{ if(my!==V.token||finished) return; if(e&&(e.error==='interrupted'||e.error==='canceled')) return; finished=true; if(!matched&&S.lang!=='en'){ V.fallback=true; $('capNote').textContent=t('noLangVoice'); } else voiceFailed(); byTimer(); };
+      synth.speak(u);
+      setTimeout(()=>{ if(my===V.token&&!started&&!finished&&!synth.speaking){ finished=true; try{synth.cancel();}catch(e){} voiceFailed(); byTimer(); } },5000);
+    }catch(e){ voiceFailed(); byTimer(); }
+  };
+  next();
+}
+function voiceFailed(){ V.fallback=true; $('capNote').textContent=t('voiceNA'); }
+
+/* ---------------- lesson UI ---------------- */
+function lesson(){ return LESSONS[S.style][S.move]; }
+function renderTabs(){
+  const el=$('tabs'); el.innerHTML='';
+  Object.keys(STYLES).forEach(k=>{
+    const b=document.createElement('button'); b.className='tab'; b.setAttribute('aria-pressed',String(k===S.style));
+    b.innerHTML='<b></b><i></i>'; b.firstChild.textContent=sT(k).name; b.lastChild.textContent=STYLES[k].native;
+    b.onclick=()=>{ if(k!==S.style) setStyle(k,true); }; el.appendChild(b);
+  });
+}
+function renderAvatars(){
+  const el=$('avatars'); el.innerHTML='';
+  AVATARS.forEach((a,i)=>{
+    const b=document.createElement('button'); b.className='av'; b.setAttribute('aria-pressed',String(i===S.avatar));
+    const hex=n=>'#'+n.toString(16).padStart(6,'0');
+    b.innerHTML='<span class="face"></span><span><b></b><small></small></span>';
+    b.querySelector('.face').style.background='linear-gradient('+hex(a.hair)+' 38%,'+hex(a.skin)+' 38%)';
+    b.querySelector('b').textContent=aT(a).name; b.querySelector('small').textContent=(STYLES[S.style].teacher===a.id?sT(S.style).name+' · ':'')+aT(a).trait;
+    b.onclick=()=>{ $('teachBox').open=false; if(i===S.avatar) return; S.avatar=i; renderAvatars(); rebuildSensei(); say([aT(a).hello]); };
+    el.appendChild(b);
+  });
+  const ca=AVATARS[S.avatar],hx=n=>'#'+n.toString(16).padStart(6,'0'); $('curName').textContent=aT(ca).name; $('curFace').style.background='linear-gradient('+hx(ca.hair)+' 38%,'+hx(ca.skin)+' 38%)';
+}
+function renderMoves(){
+  const el=$('moves'); el.innerHTML='';
+  LESSONS[S.style].forEach((m,i)=>{
+    const li=document.createElement('li'),b=document.createElement('button'); b.className='mv'; b.setAttribute('aria-current',String(i===S.move));
+    b.innerHTML='<span class="n"></span><b></b><small></small>';
+    b.children[0].textContent=String(i+1).padStart(2,'0'); b.children[1].textContent=mT(m).en; b.children[2].textContent=[m.native,m.roman.split(' · ')[0]].filter(Boolean).join(' · ');
+    b.onclick=()=>{ setMove(i); teach(); }; li.appendChild(b); el.appendChild(li);
+  });
+}
+function renderLesson(){
+  const m=mT(lesson()), st=sT(S.style);
+  $('artName').textContent=t('about',{x:st.name}); $('artBlurb').textContent=st.blurb;
+  $('lkick').textContent=t('kicker',{x:st.name,a:S.move+1,b:LESSONS[S.style].length});
+  $('lname').textContent=m.en; $('lnative').textContent=m.native; $('lroman').textContent=S.lang==='en'?m.roman:m.roman.split(' · ')[0];
+  const p=$('lpill'); p.className='pill '+m.kind; p.textContent=kindT(m.kind); $('lwhere').textContent=m.where;
+  $('lstory').textContent=m.story.join(S.lang==='zh'||S.lang==='ja'?'':' ');
+  const c=$('lcues'); c.innerHTML=''; m.cues.forEach(x=>{const li=document.createElement('li');li.textContent=x;c.appendChild(li);});
+  $('prevBtn').disabled=S.move===0; $('nextBtn').disabled=S.move===LESSONS[S.style].length-1;
+}
+function setMove(i){
+  if(S.practice) setPractice(false);
+  S.move=i; renderMoves(); renderLesson(); startSeq(FRAMES[lesson().f]); camGoal=lesson().view*Math.PI/180; camAuto=true;
+}
+function setStyle(k,speak){
+  if(S.practice) setPractice(false);
+  S.style=k;
+  const ti=AVATARS.findIndex(a=>a.id===STYLES[k].teacher); if(ti>=0&&ti!==S.avatar){ S.avatar=ti; renderAvatars(); } S.move=0; document.documentElement.dataset.style=k;
+  renderTabs(); renderMoves(); renderLesson(); applyMusicStyle(); applyEnv(); rebuildSensei();
+  startSeq(FRAMES[lesson().f]); camGoal=lesson().view*Math.PI/180; camAuto=true;
+  if(speak) teach(sT(k).intro);
+}
+function teach(prefix){
+  if(S.practice){ setPractice(false); startSeq(FRAMES[lesson().f]); }
+  const m=mT(lesson()), av=aT(AVATARS[S.avatar]), cheer=av.cheer[Math.floor(Math.random()*av.cheer.length)];
+  const lines=[]; if(prefix) lines.push(prefix);
+  lines.push(m.hype+' '+t('watch'));
+  lines.push(t('hereHow')+' '+m.cues.join(' '));
+  lines.push(t('storyLead')+' '+m.story[0]);
+  for(let i=1;i<m.story.length;i+=2) lines.push(m.story.slice(i,i+2).join(' '));
+  lines.push(cheer+' '+t('tryIt'));
+  say(lines,()=>{
+    setCaption(t('yourTurn'));
+    if(S.classMode){
+      if(S.move<LESSONS[S.style].length-1){ V.timer=setTimeout(()=>{ setMove(S.move+1); teach(); },2200); }
+      else { S.classMode=false; $('classBtn').setAttribute('aria-pressed','false'); say([t('classDone')]); }
+    }
+  });
+}
+
+/* ---------------- 3D ---------------- */
+let renderer,scene,camera,rig=null,clock,floorMat,wallMat,bannerMat,matRing,keyLight,rimLight,pillars=[],lanterns=[],props={},dust;
+let camAz=.35,camEl=.14,camDist=5.4,camGoal=.35,camAuto=true,shake=0;
+const TARGET_Y=.98, wide=matchMedia('(min-width:1021px)');
+const D=Math.PI/180, JN=['root','sp','ch','hd','sL','eL','sR','eR','hL','kL','hR','kR'];
+let threeOK=typeof THREE!=='undefined';
+
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
+function floorTex(kind){
+  const t=tex(512,512,(g,w,h)=>{
+    if(kind==='kungfu'){ g.fillStyle='#5b5148';g.fillRect(0,0,w,h);
+      for(let y=0;y<2;y++)for(let x=0;x<2;x++){const s=30+Math.random()*14;g.fillStyle='rgb('+(78+s)+','+(70+s)+','+(62+s)+')';g.fillRect(x*256+3,y*256+3,250,250);}
+      for(let i=0;i<900;i++){g.fillStyle='rgba(0,0,0,'+(Math.random()*.08)+')';g.fillRect(Math.random()*w,Math.random()*h,3,3);} }
+    else if(kind==='karate'){ for(let i=0;i<8;i++){const s=Math.random()*18;g.fillStyle='rgb('+(150+s)+','+(104+s)+','+(62+s)+')';g.fillRect(i*64,0,64,h);
+        g.fillStyle='rgba(40,22,8,.55)';g.fillRect(i*64,0,2,h);
+        for(let k=0;k<26;k++){g.fillStyle='rgba(60,35,15,'+(Math.random()*.12)+')';g.fillRect(i*64+Math.random()*60,Math.random()*h,1.5,40+Math.random()*120);} } }
+    else if(kind==='ring'){ g.fillStyle='#3b6ea8';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){g.fillStyle='rgba('+(Math.random()<.5?'255,255,255':'0,0,0')+','+(Math.random()*.05)+')';g.fillRect(Math.random()*w,Math.random()*h,2,2);} }
+    else { for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.fillStyle=(x+y)%2?'#2d5fae':'#2a57a0';g.fillRect(x*256,y*256,256,256);}
+      g.strokeStyle='rgba(8,20,45,.7)';g.lineWidth=4;g.strokeRect(0,0,256,256);g.strokeRect(256,0,256,256);g.strokeRect(0,256,256,256);g.strokeRect(256,256,256,256);
+      for(let i=0;i<1400;i++){g.fillStyle='rgba(255,255,255,'+(Math.random()*.04)+')';g.fillRect(Math.random()*w,Math.random()*h,2,2);} }
+  });
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='karate'?5:10,kind==='karate'?5:10);return t;
+}
+function shojiTex(){
+  const t=tex(512,512,(g,w,h)=>{
+    const gr=g.createRadialGradient(w/2,h*.55,20,w/2,h*.55,380);gr.addColorStop(0,'#fff3da');gr.addColorStop(1,'#b98f5a');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='#22160d';for(let x=0;x<=4;x++)g.fillRect(x*128-4,0,8,h);for(let y=0;y<=6;y++)g.fillRect(0,y*85.3-3,w,6);
+    g.fillRect(0,0,w,14);g.fillRect(0,h-22,w,22);
+  });
+  t.wrapS=THREE.RepeatWrapping;t.repeat.set(7,1);return t;
+}
+function bannerTex(chars,fs){
+  return tex(256,640,(g,w,h)=>{
+    g.fillStyle='#efe2c6';g.fillRect(0,0,w,h);g.fillStyle='#6b1a14';g.fillRect(0,0,w,26);g.fillRect(0,h-26,w,26);
+    g.fillStyle='#15100c';g.textAlign='center';g.textBaseline='middle';
+    const size=fs||(chars.length>2?150:190);g.font='800 '+size+'px "Shippori Mincho B1","Songti SC","Noto Serif CJK SC","Apple SD Gothic Neo","Malgun Gothic",serif';
+    const gap=(h-120)/chars.length;chars.forEach((c,i)=>g.fillText(c,w/2,70+gap*(i+.5)));
+    g.fillStyle='#b3261e';g.fillRect(w-62,h-92,36,36);
+  });
+}
+
+function initScene(){
+  const canvas=$('stage');
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  scene=new THREE.Scene();scene.fog=new THREE.Fog(0x1a100b,9,26);scene.background=new THREE.Color(0x1a100b);
+  camera=new THREE.PerspectiveCamera(40,1,.1,60);clock=new THREE.Clock();
+
+  scene.add(new THREE.HemisphereLight(0xfff1dd,0x2a1c14,.55));
+  keyLight=new THREE.SpotLight(0xffd9a8,1.5,22,.62,.5,1.2);keyLight.position.set(3.2,6.2,5);keyLight.target.position.set(0,.9,0);
+  keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.bias=-.0006;keyLight.shadow.radius=4;scene.add(keyLight,keyLight.target);
+  rimLight=new THREE.PointLight(0xff6a2a,1.4,14,1.6);rimLight.position.set(-2.5,2.6,-3.2);scene.add(rimLight);
+  const fill=new THREE.DirectionalLight(0xbfd0ff,.25);fill.position.set(-4,3,4);scene.add(fill);
+
+  floorMat=new THREE.MeshStandardMaterial({roughness:.75,metalness:.02});
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(28,28),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  matRing=new THREE.Mesh(new THREE.RingGeometry(1.75,1.82,72),new THREE.MeshBasicMaterial({color:0xe39a2d,transparent:true,opacity:.75}));
+  matRing.rotation.x=-Math.PI/2;matRing.position.y=.006;scene.add(matRing);
+
+  wallMat=new THREE.MeshBasicMaterial({map:shojiTex(),color:0xffc58a,fog:true});
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(22,4.6),wallMat);back.position.set(0,2.3,-6);scene.add(back);
+  const dark=new THREE.MeshStandardMaterial({color:0x1b130e,roughness:.9});
+  [-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(16,4.6),wallMat);w.position.set(s*9,2.3,0);w.rotation.y=-s*Math.PI/2;scene.add(w);});
+  const head=new THREE.Mesh(new THREE.BoxGeometry(22,1.4,.3),dark);head.position.set(0,5.3,-5.95);scene.add(head);
+  for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(19,.24,.3),dark);b.position.set(0,4.75,-5+i*2.6);scene.add(b);}
+  [-6.4,-3.2,3.2,6.4].forEach(x=>{[-5.6,-1].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,4.7,16),new THREE.MeshStandardMaterial({color:0x8e1f18,roughness:.6}));p.position.set(x,2.35,z);p.castShadow=true;scene.add(p);pillars.push(p);});});
+
+  bannerMat=new THREE.MeshBasicMaterial({map:bannerTex(['功','夫'])});
+  const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.25,3.1),bannerMat);banner.position.set(0,2.45,-5.9);scene.add(banner);
+  const rod=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.5,10),dark);rod.rotation.z=Math.PI/2;rod.position.set(0,4.02,-5.88);scene.add(rod);
+
+  [[-3.2,-3.4],[3.2,-3.4],[-5,1.2],[5,1.2]].forEach(([x,z],i)=>{
+    const g=new THREE.Group();g.position.set(x,3.5,z);
+    const body=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),new THREE.MeshBasicMaterial({color:0xffb45e}));body.scale.set(1,1.25,1);g.add(body);
+    [-.3,.3].forEach(y=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.05,12),dark);c.position.y=y;g.add(c);});
+    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1.2,6),dark);cord.position.y=.9;g.add(cord);
+    if(i<2){const l=new THREE.PointLight(0xffa24d,.7,7,1.8);g.add(l);g.userData.light=l;}
+    scene.add(g);lanterns.push(g);
+  });
+
+  // one training prop per art
+  const wood=new THREE.MeshStandardMaterial({color:0x7a5230,roughness:.7});
+  const dummy=new THREE.Group();{const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,1.5,14),wood);post.position.y=.95;dummy.add(post);
+    [[.18,1.45,.5],[-.18,1.45,.5],[0,1.1,0]].forEach(([x,y,ry])=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.03,.022,.5,8),wood);a.rotation.x=Math.PI/2;a.rotation.z=-ry*x*4;a.position.set(x*.6,y,.34);dummy.add(a);});
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.03,.6,8),wood);leg.rotation.x=1.1;leg.position.set(0,.55,.3);dummy.add(leg);
+    const base=new THREE.Mesh(new THREE.BoxGeometry(.9,.2,.3),wood);base.position.y=.1;dummy.add(base);}
+  const maki=new THREE.Group();{const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.35,.035),wood);post.position.y=.675;post.rotation.x=-.05;maki.add(post);
+    const pad=new THREE.Mesh(new THREE.BoxGeometry(.13,.26,.06),new THREE.MeshStandardMaterial({color:0xcdb98a,roughness:1}));pad.position.set(0,1.2,.03);maki.add(pad);
+    const base=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,.5),wood);base.position.y=.04;maki.add(base);}
+  const bag=new THREE.Group();{const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,1.25,18),new THREE.MeshStandardMaterial({color:0xb3261e,roughness:.5}));b.position.y=1.35;bag.add(b);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.203,.203,.2,18),new THREE.MeshStandardMaterial({color:0x2a57a0,roughness:.5}));band.position.y=1.35;bag.add(band);
+    const ch=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,2.7,6),dark);ch.position.y=3.3;bag.add(ch);}
+  [dummy,maki,bag].forEach(g=>{g.position.set(-3.3,0,-2.4);g.rotation.y=.55;g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);});
+  props={kungfu:dummy,karate:maki,taekwondo:bag};
+
+  const n=reduceMotion?0:220,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*14;pos[i*3+1]=Math.random()*4.4;pos[i*3+2]=(Math.random()-.5)*11;}
+  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xffe2b0,size:.03,transparent:true,opacity:.5,depthWrite:false}));scene.add(dust);
+
+  avatarRim=new THREE.SpotLight(0xffffff,1.6,12,.7,.6,1.2);avatarRim.position.set(-1.2,3.2,-3.4);avatarRim.target.position.set(0,1.1,0);scene.add(avatarRim,avatarRim.target);
+  const at=tex(128,128,(c,w,h)=>{const gr=c.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.45,'rgba(255,255,255,.28)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(0,0,w,h);});
+  aura=new THREE.Mesh(new THREE.CircleGeometry(1.25,40),new THREE.MeshBasicMaterial({map:at,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false}));aura.rotation.x=-Math.PI/2;aura.position.y=.012;scene.add(aura);
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(SPARKS*3),3));
+  sparks=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.07,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));sparks.frustumCulled=false;sparks.userData={t:1,v:new Float32Array(SPARKS*3)};scene.add(sparks);
+  for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.RingGeometry(.2,.26,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthTest:false,side:THREE.DoubleSide}));r.visible=false;r.userData.t=1;scene.add(r);rings.push(r);}
+}
+const rings=[];let floorTexs={};let avatarRim=null,aura=null,sparks=null;const SPARKS=36;
+function applyEnv(){
+  if(!threeOK) return; const st=STYLES[S.style],e=st.env;
+  if(!floorTexs[S.style]) floorTexs[S.style]=floorTex(st.floor||S.style);
+  floorMat.map=floorTexs[S.style];floorMat.needsUpdate=true;
+  scene.fog.color.setHex(e.fog);scene.background.setHex(e.fog);keyLight.color.setHex(e.key);rimLight.color.setHex(e.rim);wallMat.color.setHex(e.wall);
+  pillars.forEach(p=>p.material.color.setHex(e.pillar));matRing.material.color.setHex(e.mat);
+  if(bannerMat.map) bannerMat.map.dispose();bannerMat.map=bannerTex(st.banner,st.bannerSize);bannerMat.needsUpdate=true;
+  Object.keys(props).forEach(k=>props[k].visible=(k===S.style));
+}
+
+/* ---- sensei rig ---- */
+function buildSensei(av,st){
+  const u=st.uniform,robot=!!av.robot,g=new THREE.Group(),j={},dang=[];
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.92,metalness:0},o||{}));
+  const metal={metalness:.82,roughness:.3};
+  const loose=!robot&&u.cut!=='frog';
+  const sleeves=loose&&!u.noSleeves, longPants=loose&&!u.shorts;
+  const skin=robot?M(0xa7b0ba,Object.assign({side:THREE.DoubleSide},metal)):M(av.skin,{roughness:.52,side:THREE.DoubleSide});
+  const top=robot?M(0x6d7782,metal):(u.bareTop?skin:M(u.top,{side:THREE.DoubleSide}));
+  const pants=robot?M(0x59626c,metal):M(u.pants,{side:THREE.DoubleSide});
+  const trim=M(u.trim), belt=M(u.belt,{roughness:.6}), dark=M(0x141110,{roughness:.6}), hair=M(av.hair,{roughness:.8}), acc=M(av.accent,{roughness:.55});
+  const white=M(0xf6f3ee,{roughness:.4}), lip=M(new THREE.Color(av.skin).lerp(new THREE.Color(0xa04a44),.5).getHex(),{roughness:.42});
+  const glow=M(av.accent,{emissive:av.accent,emissiveIntensity:1.3});
+  const jointMat=robot?M(0xff8a3c,{metalness:.4,roughness:.35,emissive:0xff6a1a,emissiveIntensity:.35}):null;
+  const add=(geo,mat,parent,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;parent.add(m);return m;};
+  const J=(parent,x,y,z)=>{const n=new THREE.Group();n.position.set(x,y,z);parent.add(n);return n;};
+  const ball=(parent,r,mat,x,y,z)=>add(new THREE.SphereGeometry(r,16,12),mat,parent,x,y,z);
+  // profile of radii from the joint downwards, turned into a smooth limb
+  const lathe=(parent,len,rs,mat)=>{const pts=rs.map((r,i)=>new THREE.Vector2(r,-len*i/(rs.length-1))).reverse();return add(new THREE.LatheGeometry(pts,20),mat,parent);};
+  const latheUp=(parent,pts,mat)=>add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),24),mat,parent);
+  const dangle=(parent,x,y,z,rx)=>{const n=J(parent,x,y,z);n.rotation.x=rx||0;dang.push({g:n,bx:rx||0,ax:0,az:0,vx:0,vz:0,last:null});return n;};
+
+  j.root=J(g,0,0,0);
+  // pelvis, jacket skirt, belt
+  add(new THREE.CylinderGeometry(.15,.16,.17,20),pants,j.root,0,-.05,0).scale.z=.75;
+  latheUp(j.root,[[.2,-.17],[.185,-.1],[.165,0],[.158,.05]],u.bareTop&&!robot?pants:top).scale.z=.78;
+  const bw=u.cut==='frog'?.09:.055;
+  add(new THREE.CylinderGeometry(.164,.164,bw,20),belt,j.root,0,.065,0).scale.z=.78;
+  if(u.cut==='frog'){ const t=dangle(j.root,.1,.05,.115,0);add(new THREE.BoxGeometry(.05,.3,.014),belt,t,0,-.15,0); }
+  else if(u.cut!=='plain'){ add(new THREE.BoxGeometry(.06,.05,.04),belt,j.root,0,.065,.13);
+    [1,-1].forEach(s=>{const t=dangle(j.root,s*.02,.05,.137,0);add(new THREE.BoxGeometry(.03,.18,.012),belt,t,s*.03,-.09,0).rotation.z=s*.28;}); }
+
+  j.sp=J(j.root,0,.02,0);
+  latheUp(j.sp,[[.15,0],[.146,.1],[.15,.2],[.154,.26]],top).scale.z=.72;
+  j.ch=J(j.sp,0,.24,0);
+  latheUp(j.ch,[[.154,0],[.172,.09],[.19,.18],[.186,.23],[.15,.27],[.085,.3],[.05,.315]],top).scale.z=.7;
+  add(new THREE.CylinderGeometry(.047,.054,.1,14),skin,j.ch,0,.325,0);
+  const front=y=>.108+.1*y+.008;
+  if(!robot){
+    if(u.cut==='cross'){ const a=add(new THREE.BoxGeometry(.036,.4,.012),trim,j.ch,.0,.09,front(.09));a.rotation.set(-.1,0,.52);
+      const b=add(new THREE.BoxGeometry(.036,.2,.012),trim,j.ch,-.075,.2,front(.2)-.004);b.rotation.set(-.1,0,-.52); }
+    else if(u.cut==='v'){ [1,-1].forEach(s=>{const a=add(new THREE.BoxGeometry(.03,.22,.012),trim,j.ch,s*.05,.19,front(.19));a.rotation.set(-.1,0,s*.42);}); }
+    else if(u.cut==='frog'){ add(new THREE.CylinderGeometry(.054,.058,.045,16),trim,j.ch,0,.3,0);
+      [.22,.14,.06].forEach(y=>add(new THREE.BoxGeometry(.075,.012,.012),trim,j.ch,0,y,front(y)));
+      [.2,.12].forEach(y=>add(new THREE.BoxGeometry(.075,.012,.012),trim,j.sp,0,y,.117)); }
+  } else { const core=add(new THREE.CylinderGeometry(.045,.045,.02,20),glow,j.ch,0,.15,.125);core.rotation.x=Math.PI/2; }
+
+  // head
+  j.hd=J(j.ch,0,.34,0);
+  const H=J(j.hd,0,.12,0); let mouth,lips=null; const eyes=[];
+  if(robot){
+    add(new THREE.BoxGeometry(.21,.2,.2),skin,H);
+    add(new THREE.BoxGeometry(.17,.05,.02),glow,H,0,.03,.1);
+    mouth=add(new THREE.BoxGeometry(.08,.008,.02),glow,H,0,-.055,.1);
+    add(new THREE.CylinderGeometry(.006,.006,.12,6),dark,H,.05,.15,0);ball(H,.018,jointMat,.05,.215,0);
+    [1,-1].forEach(s=>add(new THREE.CylinderGeometry(.03,.03,.03,14),jointMat,H,s*.115,0,0).rotation.z=Math.PI/2);
+  } else {
+    add(new THREE.SphereGeometry(.115,26,20),skin,H).scale.set(.93,1.06,1);
+    ball(H,.086,skin,0,-.052,.012).scale.set(.94,.92,.98);
+    [1,-1].forEach(s=>{
+      const e=J(H,s*.043,.014,.09); ball(e,.021,white).scale.set(1,.6,.55); ball(e,.0115,dark,0,0,.008).scale.set(1,1,.6); eyes.push(e);
+      const br=add(new THREE.BoxGeometry(av.type==='elder'?.055:.046,av.type==='elder'?.016:.011,.014),av.type==='elder'?hair:dark,H,s*.043,.047,.102);br.rotation.z=s*.26;
+      ball(H,.024,skin,s*.107,.002,-.004).scale.set(.45,1,.75); });
+    const nose=add(new THREE.ConeGeometry(.017,.045,10),skin,H,0,-.008,.108);nose.rotation.x=1.9;
+    { const mg=J(H,0,-.056,.094); mouth=mg;
+      const inner=ball(mg,.019,M(0x2a0f0d,{roughness:.9}),0,-.002,-.003); inner.scale.set(.9,.12,.3); inner.castShadow=false;
+      const up=ball(mg,.02,lip,0,.0045,.002); up.scale.set(1.12,.2,.36); up.castShadow=false;
+      [1,-1].forEach(s=>{const c=ball(mg,.008,lip,s*.0085,.0075,.004);c.scale.set(1.2,.5,.5);c.castShadow=false;});
+      const low=ball(mg,.02,lip,0,-.0052,.003); low.scale.set(.98,.27,.4); low.castShadow=false;
+      lips={inner,low,open:0,goal:0,next:0}; }
+    const cap=()=>{const c=add(new THREE.SphereGeometry(.121,24,16,0,Math.PI*2,0,Math.PI*.46),hair,H,0,.008,-.004);c.rotation.x=-.38;c.scale.set(.97,1.08,1.02);return c;};
+    const band=()=>{const hb=add(new THREE.TorusGeometry(.113,.012,8,32),acc,H,0,.064,0);hb.rotation.x=Math.PI/2-.12;hb.scale.set(.96,1,1);};
+    if(av.type==='elder'){
+      ball(H,.042,hair,0,.135,-.03);
+      const bd=dangle(H,0,-.07,.075,0);const beard=add(new THREE.ConeGeometry(.05,.22,14),hair,bd,0,-.1,0);beard.rotation.x=Math.PI;
+      [1,-1].forEach(s=>{const m=add(new THREE.BoxGeometry(.055,.013,.013),hair,H,s*.032,-.04,.106);m.rotation.z=-s*.55;
+        ball(H,.03,hair,s*.095,.0,-.04).scale.set(.5,1.6,1.2);});
+    } else if(av.type==='afro'){
+      const af=ball(H,.15,hair,0,.045,-.02);af.scale.set(1,.92,.95);
+      [1,-1].forEach(s=>{const r=add(new THREE.TorusGeometry(.027,.004,8,24),dark,H,s*.043,.014,.108);});
+      add(new THREE.BoxGeometry(.03,.004,.004),dark,H,0,.016,.108);
+    } else if(av.type==='bun'){
+      cap(); ball(H,.054,hair,0,.1,-.1); band();
+    } else if(av.type==='ponytail'){
+      cap(); band(); const pt=dangle(H,0,.06,-.115,.35);
+      ball(pt,.04,hair,0,-.07,0).scale.set(1,2,1); ball(pt,.03,hair,0,-.17,0).scale.set(1,1.8,1);
+    } else {
+      cap(); for(let i=0;i<7;i++){const a=i/7*Math.PI*2,sp=add(new THREE.ConeGeometry(.026,.07,6),hair,H,Math.cos(a)*.055,.125,Math.sin(a)*.055-.01);sp.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5);}
+      add(new THREE.ConeGeometry(.028,.075,6),hair,H,0,.135,-.01); band();
+      [1,-1].forEach(s=>{const t=dangle(H,s*.02,.06,-.118,.25);add(new THREE.BoxGeometry(.024,.17,.008),acc,t,0,-.085,0).rotation.z=s*.15;});
+    }
+  }
+  // arms
+  const hands={};
+  ['L','R'].forEach(side=>{
+    const s=side==='L'?1:-1;
+    const sh=j['s'+side]=J(j.ch,s*.215,.21,0);
+    ball(sh,.068,jointMat||top);
+    lathe(sh,.28,[.058,.065,.061,.052,.047],loose?skin:top);
+    if(sleeves) lathe(sh,.27,[.068,.076,.08,.083,.086],top);
+    if(u.armbands&&!robot) add(new THREE.CylinderGeometry(.066,.064,.03,16),acc,sh,0,-.11,0);
+    const el=j['e'+side]=J(sh,0,-.28,0);
+    ball(el,.047,jointMat||(loose?skin:top));
+    lathe(el,.26,[.047,.054,.05,.041,.036],loose?skin:top);
+    if(sleeves) lathe(el,.14,[.084,.087,.09],top);
+    else if(!robot) add(new THREE.CylinderGeometry(.045,.04,.06,14),M(0xf2efe8),el,0,-.225,0);
+    const hg=J(el,0,-.26,0); const hv={};
+    const fg=new THREE.Group();hg.add(fg);ball(fg,.05,skin,0,-.035,0).scale.set(.85,1.1,1.1);ball(fg,.02,skin,-s*.03,-.03,.035).scale.set(1,1.5,1);if(u.gloves&&!robot)ball(fg,.064,M(u.gloves,{roughness:.45}),0,-.045,0).scale.set(.95,1.15,1.1);hv.fist=fg;
+    const og=new THREE.Group();hg.add(og);add(new THREE.BoxGeometry(.03,.09,.08),skin,og,0,-.045,0);add(new THREE.BoxGeometry(.026,.085,.074),skin,og,0,-.125,0);
+    add(new THREE.BoxGeometry(.022,.05,.02),skin,og,0,-.05,.05).rotation.x=-.5;hv.open=og;
+    const cl=new THREE.Group();hg.add(cl);add(new THREE.BoxGeometry(.032,.075,.085),skin,cl,0,-.035,0);
+    for(let i=0;i<4;i++){const f=add(new THREE.BoxGeometry(.02,.065,.017),skin,cl,-s*.022,-.09,-.034+i*.0225);f.rotation.z=-s*.75;}
+    const th=add(new THREE.BoxGeometry(.02,.05,.018),skin,cl,-s*.02,-.05,.055);th.rotation.z=-s*.6;hv.claw=cl;
+    hv.beak=add(new THREE.ConeGeometry(.036,.12,12),skin,hg,0,-.06,0);hv.beak.rotation.x=Math.PI;
+    hands[side]={g:hg,v:hv,cur:''};
+  });
+  // legs
+  ['L','R'].forEach(side=>{
+    const s=side==='L'?1:-1;
+    const hp=j['h'+side]=J(j.root,s*.1,-.04,0);
+    ball(hp,loose?.096:.086,jointMat||pants);
+    if(loose&&u.shorts){ lathe(hp,.42,[.086,.093,.085,.071,.061],skin); lathe(hp,.25,[.098,.106,.11,.114],pants); }
+    else lathe(hp,.42,loose?[.096,.103,.099,.093,.089]:[.086,.093,.085,.071,.061],pants);
+    const kn=j['k'+side]=J(hp,0,-.42,0);
+    ball(kn,longPants?.088:.061,jointMat||(loose&&u.shorts?skin:pants));
+    lathe(kn,.42,[.058,.068,.061,.047,.04],loose?skin:pants);
+    if(longPants) lathe(kn,.33,[.089,.091,.095,.1],pants);
+    else if(!robot) add(new THREE.CylinderGeometry(.058,.05,.2,14),M(0xf2efe8),kn,0,-.3,0);
+    const ft=j['f'+side]=J(kn,0,-.42,0);
+    const fm=robot?skin:(u.shoes?dark:skin);
+    ball(ft,.044,jointMat||fm);
+    ball(ft,.05,fm,0,-.047,.04).scale.set(.9,.64,2.3);
+  });
+  g.scale.setScalar(av.scale);
+  return {g,j,hands,mouth,robot,eyes,dang,lips};
+}
+function setHand(side,type){const h=rig.hands[side];if(h.cur===type)return;h.cur=type;Object.keys(h.v).forEach(k=>h.v[k].visible=(k===type));}
+function rebuildSensei(){
+  if(!threeOK) return;
+  if(rig){scene.remove(rig.g);rig.g.traverse(o=>{if(o.isMesh){o.geometry.dispose();}});}
+  rig=buildSensei(AVATARS[S.avatar],STYLES[S.style]);scene.add(rig.g);
+  avatarRim.color.setHex(AVATARS[S.avatar].accent);aura.material.color.setHex(AVATARS[S.avatar].accent);setHand('L','fist');setHand('R','fist');
+}
+
+/* ---- pose player ---- */
+const eq=a=>new THREE.Quaternion().setFromEuler(new THREE.Euler(a[0]*D,a[1]*D,a[2]*D,'XYZ'));
+function compile(p){const c={q:{},lift:p.lift,tx:p.tx,yawL:p.yawL*D,yawR:p.yawR*D,fL:p.fL?eq(p.fL):null,fR:p.fR?eq(p.fR):null,handL:p.handL,handR:p.handR};JN.forEach(n=>c.q[n]=eq(p[n]));return c;}
+const compiled={};if(threeOK)Object.keys(FRAMES).forEach(k=>compiled[k]=FRAMES[k].map(f=>Object.assign({},f,{c:compile(f.p)})));
+let seq=null,seqI=0,seqT=0,seqHold=false,fromC=threeOK?compile(P({})):null,fired=false,restT=0;
+const cur={lift:0,tx:0};
+function snapshot(){
+  if(!rig) return fromC;
+  const c={q:{},lift:cur.lift,tx:cur.tx,yawL:0,yawR:0,fL:rig.j.fL.quaternion.clone(),fR:rig.j.fR.quaternion.clone(),handL:rig.hands.L.cur,handR:rig.hands.R.cur};
+  JN.forEach(n=>c.q[n]=rig.j[n].quaternion.clone());return c;
+}
+function startSeq(frames){
+  if(!threeOK) return;
+  const key=Object.keys(FRAMES).find(k=>FRAMES[k]===frames);
+  playCompiled(compiled[key]);
+}
+function playCompiled(arr){ fromC=snapshot();seq=arr;seqI=0;seqT=0;seqHold=false;fired=false;restT=0;showStep(); if(!S.practice) placePartner(arr); }
+/* ---- optional practice partner ---- */
+let partner=null,pFlinch=0;const pGoal={x:0,z:1.3},pPos={x:0,z:1.3};
+function buildPartner(){
+  const pav={id:'partner',skin:0xcfa47f,hair:0x1c1a18,type:'short',scale:.98,accent:0x8a8f99};
+  const pst={uniform:{top:0x46536e,pants:0x2f384b,trim:0x222222,belt:0xf2f2f2,cut:'plain',shoes:false}};
+  partner=buildSensei(pav,pst);
+  const pad=new THREE.MeshStandardMaterial({color:0xb3261e,roughness:.7});
+  const chest=new THREE.Mesh(new THREE.CylinderGeometry(.2,.178,.34,20),pad);chest.position.set(0,.1,0);chest.scale.z=.74;chest.castShadow=true;partner.j.ch.add(chest);
+  const hg=new THREE.Mesh(new THREE.SphereGeometry(.132,20,14,0,Math.PI*2,0,Math.PI*.5),pad);hg.position.set(0,.125,-.012);hg.rotation.x=-.45;partner.j.hd.add(hg);
+  const keep=rig,kc={lift:cur.lift,tx:cur.tx};rig=partner;const pc=compile(P(fs,guard));applyBlend(pc,pc,1);rig=keep;cur.lift=kc.lift;cur.tx=kc.tx;
+  partner.g.visible=S.partner;scene.add(partner.g);
+}
+function hitNode(where){const side=where.slice(-1);return where.indexOf('knee')===0?rig.j['k'+side]:where.indexOf('foot')===0?rig.j['f'+side]:where.indexOf('elbow')===0?rig.j['e'+side]:rig.hands[side].g;}
+function placePartner(frames){
+  if(!partner||!rig) return; const f=frames.find(x=>x.hit); let gx=0,gz=1.3;
+  if(f){ const snap=snapshot(); applyBlend(f.c,f.c,1); hitNode(f.hit).getWorldPosition(_v);
+    let dx=_v.x,dz=_v.z,d=Math.hypot(dx,dz); if(d<.05){dx=0;dz=1;d=1;}
+    const dist=Math.max(.62,d+.17); gx=dx/d*dist; gz=dz/d*dist; applyBlend(snap,snap,1); }
+  pGoal.x=gx;pGoal.z=gz;
+}
+function tickPartner(dt){
+  if(!partner) return; partner.g.visible=S.partner&&!S.intro&&!(S.promo&&PROMO.group); if(!S.partner) return;
+  const k=Math.min(1,dt*4.5);pPos.x+=(pGoal.x-pPos.x)*k;pPos.z+=(pGoal.z-pPos.z)*k;pFlinch*=Math.exp(-dt*4.5);
+  const d=Math.hypot(pPos.x,pPos.z)||1,nx=pPos.x/d,nz=pPos.z/d;
+  partner.g.position.set(pPos.x+nx*pFlinch*.12,0,pPos.z+nz*pFlinch*.12);partner.g.rotation.y=Math.atan2(-nx,-nz);
+  partner.j.sp.rotation.set(-pFlinch*.32,0,0);partner.j.hd.rotation.set(-pFlinch*.3,0,0);
+}
+function setPractice(on){ S.practice=on; const b=$('practiceBtn'); b.setAttribute('aria-pressed',String(on)); setTip(b,t(on?'stop':'practise')); }
+function startPractice(){
+  stopTalking(); S.classMode=false; $('classBtn').setAttribute('aria-pressed','false');
+  const list=LESSONS[S.style]; setPractice(true);
+  S.move=0; renderMoves(); renderLesson(); camGoal=list[0].view*Math.PI/180; camAuto=true;
+  if(threeOK){ let all=[]; list.forEach((m,i)=>{ all=all.concat(compiled[m.f].map(f=>Object.assign({},f,{mi:i}))); }); playCompiled(all); placePartner(compiled[list[0].f]); }
+  say([t('seqIntro',{x:sT(S.style).name,n:list.length})+' '+t('count')[0]+'. '+mT(list[0]).en+'!']);
+  if(!threeOK) setPractice(false);
+}
+function practiceMove(i){
+  const m=LESSONS[S.style][i]; S.move=i; renderMoves(); renderLesson(); camGoal=m.view*Math.PI/180; camAuto=true; if(threeOK) placePartner(compiled[m.f]);
+  const cur=document.querySelector('.mv[aria-current="true"]'); if(cur&&cur.scrollIntoView&&wide.matches) cur.scrollIntoView({block:'nearest'});
+  say([(t('count')[i]||String(i+1))+'. '+mT(m).en+'!'],null,{short:true});
+}
+function endPractice(){
+  setPractice(false); const av=aT(AVATARS[S.avatar]);
+  say([t('seqDone')+' '+av.cheer[0]+' '+t('seqRest')],()=>setCaption(t('seqAgain')));
+  startSeq(FRAMES[lesson().f]);
+}
+function showStep(){ if(!seq) return; const f=seq[seqI]; const pm=S.practice&&f.mi!==undefined; $('step').textContent=pm?t('moveOf',{a:f.mi+1,b:LESSONS[S.style].length})+' · '+mT(LESSONS[S.style][f.mi]).en:t('stepOf',{a:seqI+1,b:seq.length}); if(S.lang==='en'){ const b=document.createElement('b'); b.textContent=f.l; $('step').append(' · ',b); } }
+const _q=threeOK?new THREE.Quaternion():null,_pq=threeOK?new THREE.Quaternion():null,_qa=threeOK?new THREE.Quaternion():null,_qb=threeOK?new THREE.Quaternion():null,_v=threeOK?new THREE.Vector3():null,_yAxis=threeOK?new THREE.Vector3(0,1,0):null;
+function applyBlend(A,B,e){
+  const j=rig.j;
+  JN.forEach(n=>{_q.copy(A.q[n]).slerp(B.q[n],e);j[n].quaternion.copy(_q);});
+  cur.lift=A.lift+(B.lift-A.lift)*e;cur.tx=A.tx+(B.tx-A.tx)*e;
+  j.root.position.set(cur.tx,0,0);rig.g.updateMatrixWorld(true);
+  _v.set(0,0,1).applyQuaternion(j.root.quaternion);const rootYaw=Math.atan2(_v.x,_v.z);
+  ['L','R'].forEach(s=>{
+    const kn=j['k'+s],ft=j['f'+s];kn.getWorldQuaternion(_pq);
+    if(A['f'+s]) _qa.copy(_pq).multiply(A['f'+s]); else _qa.setFromAxisAngle(_yAxis,rootYaw+A['yaw'+s]);
+    if(B['f'+s]) _qb.copy(_pq).multiply(B['f'+s]); else _qb.setFromAxisAngle(_yAxis,rootYaw+B['yaw'+s]);
+    _qa.slerp(_qb,e);ft.quaternion.copy(_pq.invert()).multiply(_qa);
+  });
+  rig.g.updateMatrixWorld(true);
+  let min=Infinity;
+  ['L','R'].forEach(s=>{[[0,-.08,-.065],[0,-.08,.165]].forEach(p=>{_v.set(p[0],p[1],p[2]);j['f'+s].localToWorld(_v);if(_v.y<min)min=_v.y;});});
+  j.root.position.y=(-min+cur.lift)/rig.g.scale.y;
+  const hs=e>.5?B:A;setHand('L',hs.handL);setHand('R',hs.handR);
+}
+function tickSeq(dt){
+  if(!seq||!rig) return;
+  const sp=S.slow?.3:1,f=seq[seqI];
+  if(restT>0){restT-=dt;applyBlend(fromC,fromC,1);if(restT<=0){seqI=0;seqT=0;seqHold=false;fired=false;showStep();}return;}
+  seqT+=dt*sp;
+  if(!seqHold){
+    const u=Math.min(1,seqT/f.d);const e=f.hit?1-Math.pow(1-u,3):(u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2);
+    applyBlend(fromC,f.c,e);
+    if(u>=1){seqHold=true;seqT=0;if(f.hit&&!fired){fired=true;impact(f.hit);}}
+  } else {
+    applyBlend(f.c,f.c,1);
+    if(seqT>=f.h){fromC=f.c;seqHold=false;seqT=0;fired=false;
+      if(seqI<seq.length-1){seqI++;if(S.practice&&seq[seqI].mi!==seq[seqI-1].mi)practiceMove(seq[seqI].mi);showStep();} else if(S.practice){endPractice();} else {restT=.9;}}
+  }
+}
+let kiaiN=0;
+function impact(where){
+  const st=STYLES[S.style],isKnee=where.indexOf('knee')===0,isKick=isKnee||where.indexOf('foot')===0,side=where.slice(-1);
+  hitNode(where).getWorldPosition(_v); if(S.partner) pFlinch=1;
+  const r=rings.find(x=>x.userData.t>=1)||rings[0];r.position.copy(_v);r.userData.t=0;r.visible=true;r.material.color.setHex(st.env.mat);
+  if(!reduceMotion) shake=isKick?.05:.03;
+  if(sparks&&!reduceMotion){const pa=sparks.geometry.attributes.position.array,sv=sparks.userData.v;
+    for(let i=0;i<SPARKS;i++){pa[i*3]=_v.x;pa[i*3+1]=_v.y;pa[i*3+2]=_v.z;const a=Math.random()*Math.PI*2,b=Math.random()*Math.PI-Math.PI/2,sp=1.2+Math.random()*2.6;sv[i*3]=Math.cos(a)*Math.cos(b)*sp;sv[i*3+1]=Math.sin(b)*sp+.6;sv[i*3+2]=Math.sin(a)*Math.cos(b)*sp;}
+    sparks.userData.t=0;sparks.material.color.setHex(AVATARS[S.avatar].accent);sparks.geometry.attributes.position.needsUpdate=true;}
+  whoosh(isKick);
+  if(isKick||(++kiaiN%3===0)){const k=$('kiai');k.textContent=st.kiai;k.classList.remove('go');void k.offsetWidth;k.classList.add('go');}
+}
+
+/* ---- camera + loop ---- */
+function layoutVars(){ const r=document.documentElement.style,tp=document.querySelector('.top'),dk=document.querySelector('.dock'); if(tp)r.setProperty('--topH',tp.offsetHeight+'px'); if(dk)r.setProperty('--dockH',dk.offsetHeight+'px'); }
+function resize(){
+  layoutVars();
+  const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h) return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+function frame(){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+  if(S.promo) promoTick();
+  const grp=S.intro||(S.promo&&PROMO.group);
+  tickSeq(dt);tickPartner(dt);
+  troupe.forEach(d=>d.g.visible=grp); if(grp) tickTroupe(t);
+  if(rig) rig.g.visible=!grp; if(aura) aura.visible=!grp;
+  if(rig){
+    const talk=V.talking;
+    if(rig.lips){ const L=rig.lips; if(talk){ if(t>L.next){ L.goal=Math.random()<.18?.05:.25+Math.random()*.75; L.next=t+.07+Math.random()*.09; } } else L.goal=0;
+      L.open+=(L.goal-L.open)*Math.min(1,dt*22); L.low.position.y=-.0052-L.open*.011; L.inner.scale.y=.12+L.open*.62; L.inner.position.y=-.002-L.open*.005; }
+    else rig.mouth.scale.y=talk?1+Math.abs(Math.sin(t*15))*7:1;
+    rig.j.ch.scale.y=1+Math.sin(t*1.8)*.008;
+    const bl=(t%3.7)<.12?.12:1;rig.eyes.forEach(e=>e.scale.y=bl);
+    rig.dang.forEach(d=>{d.g.getWorldPosition(_v);if(!d.last){d.last=_v.clone();return;}
+      const k=1/Math.max(dt,.008);let wx=(_v.x-d.last.x)*k,wz=(_v.z-d.last.z)*k;d.last.copy(_v);
+      wx=Math.max(-4,Math.min(4,wx));wz=Math.max(-4,Math.min(4,wz));
+      const tx=wz*.22+Math.sin(t*1.3)*.03,tz=-wx*.22;
+      d.vx+=((tx-d.ax)*70-d.vx*9)*dt;d.ax+=d.vx*dt;d.vz+=((tz-d.az)*70-d.vz*9)*dt;d.az+=d.vz*dt;
+      d.g.rotation.x=d.bx+d.ax;d.g.rotation.z=d.az;});
+    if(aura){aura.position.x=cur.tx*rig.g.scale.x;aura.material.opacity=(V.talking?.34:.24)+Math.sin(t*2.2)*.06;}
+    if(talk){_q.setFromAxisAngle(_v.set(1,0,0),Math.sin(t*4.2)*.05);rig.j.hd.quaternion.multiply(_q);}
+  }
+  rings.forEach(r=>{if(r.userData.t<1){r.userData.t+=dt*2.4;const k=r.userData.t;r.scale.setScalar(.4+k*3.2);r.material.opacity=Math.max(0,1-k);r.quaternion.copy(camera.quaternion);if(k>=1)r.visible=false;}});
+  if(sparks&&sparks.userData.t<1){const u=sparks.userData;u.t+=dt*1.9;const pa=sparks.geometry.attributes.position.array;
+    for(let i=0;i<SPARKS*3;i+=3){u.v[i+1]-=4.5*dt;pa[i]+=u.v[i]*dt;pa[i+1]+=u.v[i+1]*dt;pa[i+2]+=u.v[i+2]*dt;}
+    sparks.geometry.attributes.position.needsUpdate=true;sparks.material.opacity=Math.max(0,1-u.t);}
+  lanterns.forEach((l,i)=>{if(!reduceMotion)l.rotation.z=Math.sin(t*.7+i)*.03;if(l.userData.light)l.userData.light.intensity=.65+Math.sin(t*9+i*3)*.06;});
+  if(dust&&!reduceMotion){dust.rotation.y=t*.01;dust.position.y=Math.sin(t*.2)*.1;}
+  if(grp){camAz=Math.sin(t*.35)*.42;}
+  else if(camAuto){camAz+=(camGoal-camAz)*Math.min(1,dt*2.2);}
+  const asp=camera.aspect,dist=(grp?8.4/Math.min(1,asp*.62):camDist/Math.min(1,asp*1.15));
+  shake*=.86;const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
+  camera.position.set(Math.sin(camAz)*Math.cos(camEl)*dist+sx,TARGET_Y+Math.sin(camEl)*dist+sy,Math.cos(camAz)*Math.cos(camEl)*dist);
+  camera.lookAt(0,TARGET_Y+(wide.matches?-.24:-.06),0);
+  renderer.render(scene,camera);
+  if(S.promo) promoDraw();
+}
+function bindCamera(){
+  const c=$('stage');const pts=new Map();let pinch=0;
+  c.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);try{c.setPointerCapture(e.pointerId);}catch(_){}});
+  c.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId)) return;const p=pts.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===1){camAuto=false;camAz-=dx*.008;camEl=Math.max(-.05,Math.min(1.1,camEl+dy*.006));}
+    else if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pinch)camDist=Math.max(3,Math.min(9,camDist*pinch/d));pinch=d;}
+  });
+  const up=e=>{pts.delete(e.pointerId);pinch=0;};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('wheel',e=>{e.preventDefault();camDist=Math.max(3,Math.min(9,camDist*(1+Math.sign(e.deltaY)*.08)));},{passive:false});
+}
+
+/* ---------------- welcome song and dance ---------------- */
+let troupe=[],danceA=null,danceB=null,danceStart=0,introBus=null,introTimers=[],introT0=0,songOn=false;
+function buildTroupe(){
+  const up=P(horse,{sL:[-150,0,22],eL:[-25,0,0],sR:[-150,0,-22],eR:[-25,0,0]});
+  const lunge=P(bowL,chamL,{sR:[-135,0,12],eR:[-5,0,0],ch:[0,18,0]});
+  const wing=P(crane,{sL:[-150,0,35],eL:[-20,0,0],sR:[-150,0,-35],eR:[-20,0,0],handL:'fist',handR:'fist'});
+  const poses=[up,P(horse,punchL,chamR),P(horse,chamL,punchR),P(natural,openH,{sL:[0,0,100],eL:[-8,0,0],sR:[0,0,-100],eR:[-8,0,0]}),lunge,MIR(lunge),wing,P(natural,{sL:[-60,0,-35],eL:[-110,0,0],sR:[-60,0,35],eR:[-110,0,0]})];
+  danceA=poses.map(compile);danceB=poses.map(p=>compile(MIR(p)));
+  const xs=[-2.6,-1.55,-.52,.52,1.55,2.6],zs=[-1,-.35,.3,.3,-.35,-1];
+  Object.keys(STYLES).forEach((k,i)=>{ const av=AVATARS.find(a=>a.id===STYLES[k].teacher)||AVATARS[i]; const d=buildSensei(av,STYLES[k]); d.g.position.set(xs[i%6],0,zs[i%6]); scene.add(d.g); troupe.push(d); });
+}
+function tickTroupe(time){
+  if(!troupe.length) return; const keep=rig,kl=cur.lift,kt=cur.tx;
+  const tb=Math.max(0,(time-danceStart)/.625),k=Math.floor(tb),u=Math.min(1,(tb-k)*.625/.2),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+  troupe.forEach((d,i)=>{ const sq=i%2?danceB:danceA; rig=d; applyBlend(sq[(k+7)%8],sq[k%8],e); d.j.root.position.y-=Math.abs(Math.sin(tb*Math.PI))*.025; });
+  rig=keep;cur.lift=kl;cur.tx=kt;
+}
+function introNote(f,t,d,type,v,cut){ const o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o.type=type;o.frequency.value=f;lp.type='lowpass';lp.frequency.value=cut;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(lp);lp.connect(g);g.connect(introBus);o.start(t);o.stop(t+d+.05); }
+function introNoise(t,d,v,hp){ const n=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();n.buffer=noiseBuf;f.type='highpass';f.frequency.value=hp;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f);f.connect(g);g.connect(introBus);n.start(t);n.stop(t+d+.02); }
+function playIntroSong(nb,tap){
+  nb=nb||12; initAudio(); if(!AC) return false; if(AC.state==='suspended') AC.resume().catch(()=>{});
+  introBus=AC.createGain();introBus.gain.value=.5*Math.max(.25,$('musicVol').value/100);introBus.connect(AC.destination); if(tap){ try{ introBus.connect(tap); }catch(e){} }
+  // 96 bpm rap beat, 12 bars of 2.5 s
+  const t0=AC.currentTime+.12,S16=.15625,roots=[38,38,34,36],kick=[0,6,10],riffA=[74,0,77,74,69,0,72,0],riffB=[74,0,77,79,77,0,74,0];
+  const bass=(t,m,d)=>{ const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(midi(m)*1.6,t);o.frequency.exponentialRampToValueAtTime(midi(m),t+.06);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(introBus);o.start(t);o.stop(t+d+.05); };
+  for(let b=0;b<nb;b++){ const tb=t0+b*2.5, root=roots[b%4], verse=b>=1&&b<=8;
+    if(b===nb-1){ drum(tb,1,50,introBus);introNoise(tb,.6,.5,1500);bass(tb,38,1.8);[62,65,69,74].forEach(n=>introNote(midi(n),tb,1.6,'sawtooth',.1,2400));break; }
+    kick.forEach(k=>{ drum(tb+k*S16,.95,50,introBus); bass(tb+k*S16,root,k===10?.5:.34); });
+    [4,12].forEach(k=>{ introNoise(tb+k*S16,.17,.5,1300); introNote(185,tb+k*S16,.09,'triangle',.3,900); });
+    for(let h=0;h<16;h+=2) introNoise(tb+h*S16,.035,h%4===2?.16:.1,7500);
+    if(b%4===3) [13,14,15].forEach(h=>introNoise(tb+h*S16,.03,.12,7500));
+    const riff=b%2?riffB:riffA, lv=verse?.05:.11;
+    riff.forEach((n,i)=>{ if(n){ introNote(midi(n),tb+i*2*S16,.2,'square',lv,2200); introNote(midi(n)*2.003,tb+i*2*S16,.14,'triangle',lv*.6,4000); } });
+    if(b%2===1){ introNoise(tb+14*S16,.12,.25,2500); [62,65,69].forEach(n=>introNote(midi(n+12),tb+14*S16,.22,'sawtooth',.05,2600)); }
+  }
+  return true;
+}
+let introLy=null,introVoiced=false,introRun=0,ttsLast='';
+function startSong(audio){
+  introTimers.forEach(x=>{clearTimeout(x);clearInterval(x);}); introTimers=[]; songOn=!!audio; introVoiced=false;
+  const ok=audio?playIntroSong():false; if(threeOK) danceStart=clock.elapsedTime+.12; introT0=Date.now();
+  $('tapHint').hidden=!!ok; $('lyric').textContent=''; $('introBar').style.width='0';
+  const ly=introLy=t('lyrics'); ly.forEach((l,i)=>introTimers.push(setTimeout(()=>{ if(!introVoiced) $('lyric').textContent=l; },2500+i*2500)));
+  introTimers.push(setInterval(()=>{ $('introBar').style.width=Math.min(100,(Date.now()-introT0)/300)+'%'; },200));
+  introTimers.push(setTimeout(endIntro,30200));
+}
+function autoStartSong(){
+  try{ initAudio(); }catch(e){}
+  if(AC&&AC.state==='running'){ startSong(true); return; }
+  startSong(false);
+  const go=e=>{ if(!S.intro||songOn) return; if(e.type==='keydown'&&e.key==='Enter') return; if(e.target&&e.target.closest&&e.target.closest('#enterBtn')) return; if(AC&&AC.state==='suspended') AC.resume().catch(()=>{}); startSong(true); };
+  ['click','keydown','pointerup'].forEach(ev=>document.addEventListener(ev,go,{passive:true}));
+  if(AC&&AC.resume) AC.resume().then(()=>{ if(S.intro&&!songOn&&AC.state==='running') startSong(true); }).catch(()=>{});
+}
+function endIntro(){
+  if(!S.intro) return; S.intro=false; introTimers.forEach(x=>{clearTimeout(x);clearInterval(x);}); introTimers=[];
+  if(introBus&&AC){ try{ introBus.gain.setTargetAtTime(0,AC.currentTime,.12); const ib=introBus; setTimeout(()=>{try{ib.disconnect();}catch(e){}},900); }catch(e){} }
+  introRun++; if(synth){ try{synth.cancel();}catch(e){} }
+  if(TTS&&ttsActive){ try{ TTS.stop().catch(()=>{}); }catch(e){} }
+  document.getElementById('app').classList.remove('introOn');
+  troupe.forEach(d=>{ scene.remove(d.g); d.g.traverse(o=>{ if(o.isMesh) o.geometry.dispose(); }); }); troupe=[];
+  camAuto=true; camGoal=lesson().view*Math.PI/180; setMusicLevel(); layoutVars(); if(threeOK) resize();
+  setCaption(t('start'),'');
+  if(AC) say([aT(AVATARS[S.avatar]).hello]);
+  tourOffer();
+}
+
+/* ---------------- promo video: the real 3D teachers, recorded in the browser ---------------- */
+const PROMO={group:false,t0:0,seg:-1,rec:null,chunks:[],blob:null,ext:'webm',ctx:null,dl:null,prev:null,accent:'#e39a2d'};
+const PSEG=[[0,'title'],[2.5,'group',0],[5,'art','kungfu','kf1',1],[7.5,'art','karate','ka6',2],[10,'art','taekwondo','tk3',3],[12.5,'art','muaythai','mt4',4],[15,'art','boxing','bx2',5],[17.5,'art','capoeira','cp3',6],[20,'group',7],
+ [22.5,'demo',0,'kungfu','kf4'],[26.25,'demo',1,'karate','ka4'],[30,'demo',2,'taekwondo','tk4'],[33.75,'demo',3,'boxing','bx2'],[37.5,'end'],[42.5,'stop']];
+function promoStart(){
+  if(S.promo||S.intro||!threeOK) return; initAudio(); if(!AC) return; stopTalking(); $('setBox').open=false; $('tour').hidden=true; tourClear();
+  PROMO.prev={style:S.style,move:S.move,partner:S.partner}; S.promo=true; PROMO.seg=-1; PROMO.blob=null; PROMO.chunks=[]; PROMO.rec=null; PROMO.group=true;
+  document.getElementById('app').classList.add('promoOn'); $('promo').hidden=false; $('promoDone').hidden=true; resize();
+  if(!troupe.length) buildTroupe();
+  const cv=$('promoCv'); PROMO.ctx=cv.getContext('2d'); let tap=null; try{ tap=AC.createMediaStreamDestination(); }catch(e){}
+  playIntroSong(17,tap);
+  try{ const st=cv.captureStream(30); if(tap) tap.stream.getAudioTracks().forEach(tr=>st.addTrack(tr));
+    const mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x));
+    if(mt){ PROMO.ext=/mp4/.test(mt)?'mp4':'webm'; const rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:6000000});
+      rec.ondataavailable=e=>{ if(e.data&&e.data.size) PROMO.chunks.push(e.data); };
+      rec.onstop=()=>{ PROMO.blob=PROMO.chunks.length?new Blob(PROMO.chunks,{type:mt.split(';')[0]}):null; promoDone(); };
+      rec.start(1000); PROMO.rec=rec; } }catch(e){ PROMO.rec=null; }
+  PROMO.t0=performance.now(); danceStart=clock.elapsedTime;
+  if(!PROMO.dl) PROMO.dl={save:o=>new Promise(res=>{const u=URL.createObjectURL(o.data),a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);res();})};   // outside Claude: an ordinary browser download
+  try{ if(window.claude&&window.claude.use) window.claude.use('downloads').then(d=>{PROMO.dl=d;},()=>{}); }catch(e){}
+}
+function promoTick(){
+  const ts=(performance.now()-PROMO.t0)/1000; let k=0; while(k<PSEG.length-1&&ts>=PSEG[k+1][0]) k++;
+  if(k===PROMO.seg) return; PROMO.seg=k; const sg=PSEG[k];
+  if(sg[1]==='stop'){ promoStop(); return; }
+  PROMO.group=(sg[1]==='title'||sg[1]==='group'||sg[1]==='end');
+  if(sg[1]==='art'||sg[1]==='demo'){ const key=sg[1]==='art'?sg[2]:sg[3], f=sg[1]==='art'?sg[3]:sg[4];
+    S.partner=(sg[1]==='demo'&&sg[2]===3); if(S.style!==key) setStyle(key,false);
+    const i=LESSONS[key].findIndex(m=>m.f===f); setMove(i<0?0:i); camAz=camGoal; }
+  PROMO.accent=(getComputedStyle(document.documentElement).getPropertyValue('--accent')||'#e39a2d').trim(); if(PROMO.group) PROMO.accent='#e39a2d';
+}
+function promoDraw(){
+  const c=PROMO.ctx; if(!c) return; const W=1280,H=720, ts=(performance.now()-PROMO.t0)/1000, sg=PSEG[Math.max(0,PROMO.seg)], lt=ts-sg[0], ac=PROMO.accent;
+  const disp='800 {n}px "Shippori Mincho B1","Noto Serif CJK SC",Georgia,serif', body='700 {n}px "Zen Kaku Gothic New","Noto Sans CJK SC",system-ui,sans-serif';
+  const ez=u=>{u=Math.max(0,Math.min(1,u));return 1-Math.pow(1-u,3);};
+  try{ const src=renderer.domElement, sw=src.width, sh=src.height; let cw=sw,ch=sw*H/W; if(ch>sh){ch=sh;cw=sh*W/H;} c.drawImage(src,(sw-cw)/2,(sh-ch)/2,cw,ch,0,0,W,H); }catch(e){ c.fillStyle='#120f0d'; c.fillRect(0,0,W,H); }
+  const text=(str,x,y,f,n,fill,al,a)=>{ c.save(); c.globalAlpha=a===undefined?1:a; c.font=f.replace('{n}',n); c.textAlign=al||'left'; c.textBaseline='middle'; c.shadowColor='rgba(0,0,0,.75)'; c.shadowBlur=18; c.fillStyle=fill; c.fillText(str,x,y); c.restore(); };
+  const brand=(y,n,a)=>{ c.save(); c.font=disp.replace('{n}',n); const w1=c.measureText('Sensei ').width,w2=c.measureText('Champs').width; c.restore(); const x=(W-w1-w2)/2; text('Sensei ',x,y,disp,n,'#f0e7d8','left',a); text('Champs',x+w1,y,disp,n,'#e39a2d','left',a); };
+  const lyric=(line,prog)=>{ let n=40; c.save(); c.font=body.replace('{n}',n); while(c.measureText(line).width>W-140&&n>20){ n-=2; c.font=body.replace('{n}',n); } const tw=c.measureText(line).width,x0=(W-tw)/2,y=H-62;
+    const g=c.createLinearGradient(0,H-190,0,H); g.addColorStop(0,'rgba(12,10,9,0)'); g.addColorStop(1,'rgba(12,10,9,.92)'); c.fillStyle=g; c.fillRect(0,H-190,W,190);
+    c.textBaseline='middle'; c.textAlign='left'; c.fillStyle='rgba(240,231,216,.6)'; c.fillText(line,x0,y);
+    c.beginPath(); c.rect(x0,y-40,tw*Math.max(0,Math.min(1,prog)),80); c.clip(); c.fillStyle=ac; c.fillText(line,x0,y); c.restore(); };
+  const ly=t('lyrics');
+  if(sg[1]==='title'){ brand(H*.26,150-40*ez(lt/.5)+40,ez(lt/.4)); text(t('tagline').toUpperCase(),W/2,H*.26+96,body,26,'#ab9d89','center',ez((lt-.5)/.5)); }
+  else if(sg[1]==='group'){ brand(H*.2,110,1); lyric(ly[sg[2]],(lt-.15)/2); }
+  else if(sg[1]==='art'){ const st=sT(sg[2]); text(st.name.toUpperCase(),60,70,body,52,'#f0e7d8','left',ez(lt/.3)); if(st.native&&st.native!==st.name) text(st.native,W-60,70,disp,48,ac,'right',ez(lt/.3)); lyric(ly[sg[4]],(lt-.15)/2); }
+  else if(sg[1]==='demo'){ const g=c.createLinearGradient(0,0,W*.62,0); g.addColorStop(0,'rgba(12,10,9,.9)'); g.addColorStop(1,'rgba(12,10,9,0)'); c.fillStyle=g; c.fillRect(0,0,W*.62,H);
+    text(t('pk')[sg[2]],70,210,body,24,ac,'left',ez(lt/.3)); t('ph')[sg[2]].split('\n').forEach((ln,i)=>text(ln,70-(1-ez((lt-.1-i*.13)/.35))*50,285+i*78,disp,62,'#f0e7d8','left',ez((lt-.1-i*.13)/.35))); }
+  else if(sg[1]==='end'){ brand(H*.24,140,ez(lt/.4)); text(t('endTag'),W/2,H*.24+100,body,32,'#f0e7d8','center',ez((lt-.5)/.5)); if(lt>4.5){ c.fillStyle='rgba(18,15,13,'+Math.min(1,(lt-4.5)/.5)+')'; c.fillRect(0,0,W,H); } }
+  $('promoRec').textContent=(PROMO.rec?'● REC ':'')+Math.min(42,Math.floor(ts))+' / 42 s';
+}
+function promoStop(){
+  if(!S.promo) return; S.promo=false; PROMO.group=false;
+  if(introBus&&AC){ try{ introBus.gain.setTargetAtTime(0,AC.currentTime,.1); const ib=introBus; setTimeout(()=>{try{ib.disconnect();}catch(e){}},800); }catch(e){} }
+  if(TTS&&ttsActive){ try{ TTS.stop().catch(()=>{}); }catch(e){} }
+  document.getElementById('app').classList.remove('promoOn'); $('promo').hidden=true;
+  troupe.forEach(d=>{ scene.remove(d.g); d.g.traverse(o=>{ if(o.isMesh) o.geometry.dispose(); }); }); troupe=[];
+  const pv=PROMO.prev; if(pv){ S.partner=pv.partner; $('partnerBtn').setAttribute('aria-pressed',String(S.partner)); if(S.style!==pv.style) setStyle(pv.style,false); setMove(pv.move); }
+  layoutVars(); resize();
+  const rec=PROMO.rec; if(rec&&rec.state!=='inactive'){ try{ rec.stop(); }catch(e){ promoDone(); } } else promoDone();
+}
+function promoDone(){
+  const can=!!(PROMO.blob&&PROMO.dl); $('promoMsg').textContent=t(can?'promoReady':'promoNoRec'); $('promoSaveBtn').hidden=!can; $('promoDone').hidden=false;
+}
+
+/* ---------------- optional how-to guide ---------------- */
+const TOUR_TARGETS=['.tabs','.left','.right','.dock .transport','.sound',null];
+let tourStep=-2;
+function tourClear(){ document.querySelectorAll('.tourHi').forEach(e=>e.classList.remove('tourHi')); }
+function tourShow(i){
+  tourStep=i; tourClear(); const box=$('tour'); box.hidden=false; const steps=t('tour');
+  if(i<0){ $('tourCount').textContent=t('help'); $('tourText').textContent=t('tourAsk'); $('tourBack').hidden=true; $('tourSkip').textContent=t('tourNo'); $('tourNext').textContent=t('tourYes'); return; }
+  $('tourCount').textContent=t('tourOf',{a:i+1,b:steps.length}); $('tourText').textContent=steps[i];
+  $('tourBack').hidden=i===0; $('tourBack').textContent=t('tourBack'); $('tourSkip').textContent=t('tourSkip'); $('tourNext').textContent=t(i===steps.length-1?'tourDone':'tourNext');
+  const sel=TOUR_TARGETS[i], el=sel&&document.querySelector(sel);
+  if(el){ el.classList.add('tourHi'); if(!wide.matches&&el.scrollIntoView) el.scrollIntoView({block:'center',behavior:'smooth'}); }
+}
+function tourClose(){ tourStep=-2; tourClear(); $('tour').hidden=true; try{localStorage.setItem('dojoTourSeen','1');}catch(e){} }
+function tourOffer(){ let seen=false; try{seen=!!localStorage.getItem('dojoTourSeen');}catch(e){} if(!seen) tourShow(-1); }
+
+/* ---------------- boot ---------------- */
+function bindUI(){
+  ['click','keydown','pointerup'].forEach(ev=>document.addEventListener(ev,initAudio,{passive:true}));
+  document.addEventListener('click',()=>pollVoices(6),{passive:true}); pollVoices(20);
+  $('teachBtn').onclick=()=>teach();
+  $('prevBtn').onclick=()=>{if(S.move>0){setMove(S.move-1);teach();}};
+  $('nextBtn').onclick=()=>{if(S.move<LESSONS[S.style].length-1){setMove(S.move+1);teach();}};
+  $('slowBtn').onclick=e=>{S.slow=!S.slow;e.currentTarget.setAttribute('aria-pressed',String(S.slow));};
+  $('classBtn').onclick=e=>{S.classMode=!S.classMode;e.currentTarget.setAttribute('aria-pressed',String(S.classMode));
+    if(S.classMode){setMove(0);teach(sT(S.style).intro);} else stopTalking();};
+  $('practiceBtn').onclick=()=>{ if(S.practice){ setPractice(false); stopTalking(); startSeq(FRAMES[lesson().f]); setCaption(t('seqStopped')); } else startPractice(); };
+  $('enterBtn').onclick=endIntro;
+  $('promoBtn').onclick=promoStart; $('promoStopBtn').onclick=promoStop; $('promoCloseBtn').onclick=()=>{ $('promoDone').hidden=true; };
+  $('promoSaveBtn').onclick=()=>{ if(!PROMO.blob||!PROMO.dl) return; PROMO.dl.save({filename:'sensei-champs-promo.'+PROMO.ext,data:PROMO.blob}).then(()=>{ $('promoDone').hidden=true; }).catch(e=>{ if(!(e&&e.code==='declined')) $('promoMsg').textContent=t('promoFail'); }); };
+  document.addEventListener('click',e=>{ if($('setBox').open&&!(e.target.closest&&e.target.closest('#setBox'))) $('setBox').open=false; });
+  $('tourNext').onclick=()=>{ const n=t('tour').length; if(tourStep>=n-1) tourClose(); else tourShow(tourStep+1); };
+  $('tourBack').onclick=()=>{ if(tourStep>0) tourShow(tourStep-1); };
+  $('tourSkip').onclick=tourClose;
+  $('helpBtn').onclick=()=>tourShow(0);
+  $('stopBtn').onclick=()=>{ stopTalking(); V.done=null; if(S.classMode){ S.classMode=false; $('classBtn').setAttribute('aria-pressed','false'); } setCaption(t('yourTurn')); };
+  setInterval(()=>{ const on=ducked||V.talking; if($('stopBtn').hidden===on){ $('stopBtn').hidden=!on; layoutVars(); } },250);
+  ttsWait=(async()=>{ for(let i=0;i<40&&!(window.claude&&window.claude.use);i++) await new Promise(r=>setTimeout(r,250));
+    try{ if(!(window.claude&&window.claude.use)) return; const tt=await window.claude.use('tts'); if(!tt) return; TTS=tt;
+      tt.onState(e=>{ ttsActive=e.state!=='idle'; if(ttsToken===V.token) V.talking=(e.state==='speaking'); });
+      tt.onLine(e=>{ if(S.intro){ if(introLy&&introLy[e.line]){ introVoiced=true; $('lyric').textContent=introLy[e.line]; } return; } if(ttsToken!==V.token||!ttsLines) return; const i=e.id!==undefined?+e.id:e.line; if(ttsLines[i]) setCaption(ttsLines[i]); });
+      fillVoices(); layoutVars();
+    }catch(e){} })().then(()=>{ttsPending=false;fillVoices();},()=>{ttsPending=false;fillVoices();});
+  $('partnerBtn').onclick=e=>{S.partner=!S.partner;e.currentTarget.setAttribute('aria-pressed',String(S.partner));};
+  $('musicBtn').onclick=e=>{S.music=!S.music;e.currentTarget.setAttribute('aria-pressed',String(S.music));syncButtons();initAudio();setMusicLevel();};
+  $('musicVol').oninput=()=>setMusicLevel();
+  fillVoices();
+  $('voiceSel').onchange=e=>{chosenVoice=e.target.value;try{localStorage.setItem('dojoVoice_'+S.lang,chosenVoice);}catch(_){} say([t('sample')]);};
+  const ls=$('langSel');Object.keys(LANGS).forEach(k=>{if(k!=='en'&&!(window.I18N&&window.I18N[k]))return;const o=document.createElement('option');o.value=k;o.textContent=LANGS[k].label;ls.appendChild(o);});
+  ls.onchange=e=>setLang(e.target.value);
+  $('voiceBtn').onclick=e=>{S.voice=!S.voice;e.currentTarget.setAttribute('aria-pressed',String(S.voice));syncButtons();
+    if(!S.voice&&synth){try{synth.cancel();}catch(_){}} $('capNote').textContent=S.voice?(V.fallback?t('voiceNA'):''):t('voiceOffNote');};
+  document.addEventListener('keydown',e=>{
+    if(e.target&&/INPUT|BUTTON|SELECT/.test(e.target.tagName)) return;
+    if(S.intro){ if(e.key==='Enter') endIntro(); return; }
+    if(e.key==='ArrowRight') $('nextBtn').click(); else if(e.key==='ArrowLeft') $('prevBtn').click(); else if(e.key===' '){e.preventDefault();teach();}
+  });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden){stopTalking();if(AC)AC.suspend().catch(()=>{});} else if(AC) AC.resume().catch(()=>{}); });
+  window.addEventListener('pagehide',stopTalking);
+}
+function boot(){
+  document.documentElement.dataset.style=S.style;
+  document.getElementById('app').classList.add('introOn');
+  bindUI();
+  let l0='en';try{l0=localStorage.getItem('dojoLang')||'en';}catch(e){}
+  if(!LANGS[l0]||(l0!=='en'&&!window.I18N[l0]))l0='en';
+  S.lang=l0;$('langSel').value=l0;try{chosenVoice=localStorage.getItem('dojoVoice_'+l0)||'';}catch(e){}
+  applyLang();setCaption(t('start'),t('startNote'));
+  if(threeOK){
+    try{
+      initScene();applyEnv();rebuildSensei();buildPartner();buildTroupe();bindCamera();resize();
+      if(window.ResizeObserver) new ResizeObserver(resize).observe($('stage')); else window.addEventListener('resize',resize);
+      startSeq(FRAMES[lesson().f]);camGoal=lesson().view*Math.PI/180;camAz=camGoal;frame();
+    }catch(err){ threeOK=false; console.error(err); }
+  }
+  layoutVars(); window.addEventListener('resize',layoutVars); if(window.ResizeObserver){ const ro=new ResizeObserver(layoutVars); ro.observe(document.querySelector('.top')); ro.observe(document.querySelector('.dock')); }
+  if(!threeOK){ $('stage').style.display='none'; $('fail').style.display='grid'; $('step').textContent=''; }
+  else showStep();
+  autoStartSong();
+}
+boot();
+</script>
+</body>
+</html>

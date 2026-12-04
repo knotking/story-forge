@@ -10,11 +10,14 @@ story-forge is deliberately small: one web page, one Python server built on the 
 |---|---|---|
 | Browser page | `storyforge/studio.html` | The whole interface: home screen, story board, chat, story books, versions, people builder, sound recorder. Plain JavaScript and CSS |
 | Studio server | `storyforge/studio.py` | Serves the page and a small web API on `127.0.0.1:8765`, and story book pages on the next port; runs one job at a time; keeps the queue, versions and library |
+| Cinematic stories | `storyforge/cinematic.py`, `cinetool.py` | Hand-drawn 2D films: `cinematic.py` (standard library) joins a story's drawing code into its page and speaks its narration; `cinetool.py` runs through uv for sound, stills and the MP4 |
+| Skills | `storyforge/skillfiles.py` | Lists, saves and brings in skills (`.claude/skills/`); a skill with `makes:` in its front matter adds a kind of story, offered under Add story and briefed to the agent |
 | Story files | `storyforge/storyfiles.py` | The one place that says what a story is made of on disk. Undo, versions, pack/unpack and new stories all go through it |
 | Chat agent | `storyforge/agents.py` | Starts Claude Code for each request and turns its event stream into progress lines, a reply and usage numbers. Codex and Gemini adapters exist but are switched off |
 | Voices | `storyforge/tts.py` | Piper, Flite and ElevenLabs behind one `say()` function |
 | Music and effects | `storyforge/music.py` | A synthesizer in pure Python that writes WAV files |
 | Local models | `storyforge/models.py` | The model garden: reads the graphics card, lists open models that fit, starts Ollama on its own port (11435) and asks it questions |
+| Scene library | `storyforge/scenefiles.py` | Scenes made once and reused: a set, a time of day and library characters standing in it; the list of sets with their acting areas; `use()` gives each kind of story the form it can take. `build_scene` in `bl/run.py` renders the picture and exports the 3D model; `Story.library_scene` in `bl/kit.py` builds one inside a film |
 | Timing | `storyforge/timing.py` | Works out when each line starts from the lengths of the voice files |
 | Blender side | `storyforge/bl/` | `run.py` (entry point inside Blender), `kit.py` (helpers and the `Story` object), `cast.py`, `people.py`, `characters.py`, `heroes.py` (characters), `acting.py` (walk, talk, wave, dance), `sets/` (park, kitchen, street, forest, stage and more) |
 | Command line | `storyforge/cli.py` | Every step as a command; the studio calls these same commands |
@@ -64,7 +67,10 @@ Each job is a list of stages. The server knows roughly how long each takes (defa
 
 | Folder | Holds | Committed to git |
 |---|---|---|
-| `library/characters/`, `library/music/` | Characters (look, voice, picture) and music saved for reuse | Yes |
+| `library/characters/`, `library/music/` | Characters (who they are, look, voice, portrait) and music saved for reuse | Yes |
+| `library/scenes/` | Scenes: a place, a time of day and which library characters stand where, each with its picture | Yes |
+| `library/scenes/<id>/` | A scene's built 3D model and its chat | No |
+| `library/characters/<id>/` | A character's reference pictures, own model or picture, built 3D model and cut-out, and its chat | No (may hold photos) |
 | `.claude/skills/` | House styles and recipes the chat agent applies by itself | Yes |
 | `avatars/` | People built from photos, video or camera | No (private) |
 | `attachments/` | Examples attached in the chat | No (private) |
@@ -83,6 +89,13 @@ Each job is a list of stages. The server knows roughly how long each takes (defa
 | `POST /api/story/<name>/sound` | Save a recorded or uploaded sound |
 | `POST /api/attach` | Save one chat attachment |
 | `GET /api/library`, `POST /api/library/save`, `use`, `delete` | The shared library |
+| `GET /characters`, `GET /api/characters`, `GET /api/character/<id>` | The character library's page and its data |
+| `POST /api/characters/new`, `web-search`, `web-pull` | A new character from words and pictures, or from Wikipedia |
+| `POST /api/character/<id>/save`, `file`, `link`, `build`, `ask`, `use`, `sample`, `delete` | Change a character, add pictures or a model, build its pictures, chat about it, put it in a story |
+| `GET /scenes`, `GET /api/scenes`, `GET /api/scene/<id>` | The scene library's page and its data (scenes, the sets and their acting areas, the characters to choose from) |
+| `POST /api/scenes/new` | A new scene from a name, a description and a set |
+| `POST /api/scene/<id>/save`, `build`, `ask`, `newchat`, `use`, `delete` | Change a scene, build its picture and 3D model, chat about it, put it in a story |
+| `POST /api/eleven/design`, `keep`, `shared`, `add-shared`, `clone` | A voice made to order with ElevenLabs (only on the person's button press) |
 | `POST /api/avatar` | Save a person from the People builder |
 
 The server only listens on this computer (`127.0.0.1`) and refuses requests from other origins.

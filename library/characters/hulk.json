@@ -1,0 +1,15 @@
+{
+  "name": "Hulk",
+  "about": "A gentle scientist who turns into an enormous green giant when he gets angry. As the giant he says very little, in short blunt words, and is far kinder than he looks. He wants to be left in peace, and to protect his friends.",
+  "appearance": "A towering, hugely muscled giant with green skin, messy dark hair, a heavy brow and torn purple trousers.",
+  "kind": "hero:hulk",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_GB-alan-medium",
+    "stretch": 1.2,
+    "pitch": 0.72
+  },
+  "from": "The Avengers (Marvel); story-forge's own hero figures",
+  "look": {},
+  "scale": 1.0
+}

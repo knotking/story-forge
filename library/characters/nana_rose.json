@@ -1,0 +1,29 @@
+{
+  "name": "Nana Rose",
+  "about": "Nana Rose keeps a garden where everything grows a little too well. She is calm, funny in a quiet way, and answers most problems with 'Well now, let us have a look'. She listens more than she speaks, and she wants every visitor to leave with something to plant.",
+  "appearance": "A small, round-faced grandmother with white hair in a bun and glasses. She wears a rose-pink dress, a soft green scarf and sensible brown shoes.",
+  "kind": "grandma",
+  "look": {
+    "skin": "#f0cbb5",
+    "hair": "#ececec",
+    "top": "#b8577f",
+    "bottom": "#b8577f",
+    "shoes": "#5a3a3a",
+    "accent": "#7fb7a4",
+    "hair_style": "bun",
+    "outfit": "dress",
+    "build": "average",
+    "extras": [
+      "glasses",
+      "scarf"
+    ]
+  },
+  "scale": 0.97,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_GB-jenny_dioco-medium",
+    "stretch": 1.08,
+    "pitch": 0.95
+  },
+  "from": "story-forge samples"
+}

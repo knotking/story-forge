@@ -1,0 +1,32 @@
+{
+  "name": "Heroes on Main Street",
+  "about": "Main Street on a clear morning, outside the row of shops. Captain America, Iron Man and Thor have stopped on the pavement to decide which way the trouble went.",
+  "set": "street",
+  "time": "day",
+  "characters": [
+    {
+      "id": "captain_america",
+      "at": [
+        -3.5,
+        -0.6
+      ],
+      "facing": 50.0
+    },
+    {
+      "id": "iron_man",
+      "at": [
+        -2.4,
+        -0.3
+      ],
+      "facing": 0.0
+    },
+    {
+      "id": "thor",
+      "at": [
+        -1.3,
+        -0.6
+      ],
+      "facing": -50.0
+    }
+  ]
+}

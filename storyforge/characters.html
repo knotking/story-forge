@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="coral">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Characters · story-forge studio</title>
+<style>
+  :root { --ok:#3fb97a; --warn:#e0a526; --bad:#e5484d; }
+  [data-theme=dark] { --bg:#14161b; --panel:#1c1f26; --raised:#2a2f3a; --field:#0e1014; --line:#2b303b; --text:#e8eaf0; --dim:#939aab; --you:#33405c; }
+  [data-theme=midnight] { --bg:#0c1022; --panel:#131a33; --raised:#1f2a4d; --field:#080b18; --line:#253056; --text:#e6ebff; --dim:#8f9cc9; --you:#2a3a78; }
+  [data-theme=warm] { --bg:#1d1714; --panel:#28201b; --raised:#3a2e26; --field:#150f0c; --line:#3d3028; --text:#f3e9e0; --dim:#b39f8f; --you:#5a4030; }
+  [data-theme=light] { --bg:#f3f4f7; --panel:#ffffff; --raised:#e9ecf2; --field:#ffffff; --line:#d5d9e2; --text:#1d2230; --dim:#646c7f; --you:#dbe6ff; --warn:#a36a00; }
+  [data-accent=coral] { --accent:#ff7a59; --on:#231008; } [data-accent=blue] { --accent:#4c8dff; --on:#051230; } [data-accent=green] { --accent:#35c282; --on:#04210f; }
+  [data-accent=pink] { --accent:#f0609e; --on:#2b0616; } [data-accent=purple] { --accent:#9d7bff; --on:#150a33; } [data-accent=gold] { --accent:#e9b12c; --on:#241a02; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; height:100vh; display:grid;
+         grid-template-columns:minmax(260px,330px) minmax(0,1fr) minmax(290px,380px); grid-template-rows:52px minmax(0,1fr); }
+  header { grid-column:1/-1; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:16px; margin:0 12px 0 0; } header h1 span { color:var(--accent); } #title { color:var(--dim); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  button, a.btn { background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 13px; font:inherit; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  button:hover:not(:disabled), a.btn:hover { border-color:var(--dim); } button:disabled { opacity:.45; cursor:default; } button.primary, button.on { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:600; }
+  button.small { font-size:12px; padding:3px 9px; } button.sure { color:#f0609e; outline:1px solid #f0609e; }
+  input, select, textarea { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; width:100%; min-width:0; }
+  textarea { resize:vertical; min-height:54px; } input[type=range] { padding:0; accent-color:var(--accent); } input[type=color] { width:30px; height:24px; padding:0; } input[type=checkbox] { width:auto; flex:none; }
+  label { font-size:12px; color:var(--dim); display:flex; flex-direction:column; gap:3px; } label.inline { flex-direction:row; align-items:center; gap:6px; }
+  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0; font-weight:600; } h3 { margin:0; font-size:14px; }
+  .hint { color:var(--dim); font-size:13px; margin:0; } .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row > * { flex:1; } .row > button, .row > a.btn { flex:none; }
+  .pill { font-size:12px; padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); flex:none; } .pill.run { background:var(--warn); color:#fff; } .pill.ok { background:var(--ok); color:#fff; } .pill.err { background:var(--bad); color:#fff; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:9px; }
+  /* left: the library */
+  #side { border-right:1px solid var(--line); background:var(--panel); overflow:auto; padding:12px; display:flex; flex-direction:column; gap:12px; min-height:0; }
+  #side .card { background:var(--bg); padding:10px; } #list { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; }
+  .ccard { border:1px solid var(--line); border-radius:10px; background:var(--bg); overflow:hidden; cursor:pointer; text-align:left; padding:0; display:flex; flex-direction:column; white-space:normal; }
+  .ccard.sel { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); } .ccard .pic { aspect-ratio:4/5; background:var(--field); display:grid; place-items:center; color:var(--dim); font-size:11px; text-align:center; }
+  .ccard .pic img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; } .ccard b { padding:6px 8px 0; font-size:13px; overflow-wrap:anywhere; } .ccard small { padding:0 8px 7px; color:var(--dim); font-size:11px; }
+  .thumbs { display:flex; gap:6px; flex-wrap:wrap; } .thumbs:empty { display:none; } .thumbs figure { margin:0; position:relative; } .thumbs img { width:64px; height:64px; object-fit:cover; border-radius:6px; display:block; cursor:zoom-in; }
+  .thumbs figure button { position:absolute; right:1px; top:1px; padding:0 5px; font-size:12px; line-height:16px; border:none; background:#000a; color:#fff; border-radius:6px; }
+  .web { display:grid; grid-template-columns:48px 1fr auto; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:8px; font-size:13px; } .web img, .web i { width:48px; height:48px; object-fit:cover; border-radius:6px; background:var(--field); display:block; }
+  .web small { color:var(--dim); display:block; }
+  /* centre: the character */
+  main { overflow:auto; padding:14px; display:flex; flex-direction:column; gap:12px; min-height:0; } main > .empty { margin:auto; text-align:center; color:var(--dim); max-width:520px; }
+  #stage { background:#10131a; border-radius:12px; height:min(52vh,560px); min-height:280px; overflow:hidden; position:relative; flex:none; display:grid; place-items:center; }
+  #stage iframe { width:100%; height:100%; border:0; display:block; } #stage > img { max-width:100%; max-height:100%; object-fit:contain; background:repeating-conic-gradient(#2a2f3a 0 25%, #20242d 0 50%) 0 0/24px 24px; }
+  #stage .refs { padding:14px; align-self:start; justify-self:start; } #stage .refs img { width:120px; height:120px; } #stage .msg0 { color:#aab; padding:24px; text-align:center; }
+  #modes { position:absolute; left:8px; top:8px; display:flex; gap:6px; z-index:2; } #modes button { font-size:12px; padding:4px 11px; background:#2a2f3acc; color:#e8eaf0; border-color:#4a5163; } #modes button.on { background:var(--accent); color:var(--on); border-color:var(--accent); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; } .chip { border-radius:999px; padding:2px 10px; font-size:12px; border:1px solid var(--line); color:var(--dim); } .chip.has { color:var(--ok); border-color:var(--ok); }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; align-items:start; } .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .swatches { display:flex; gap:8px 12px; flex-wrap:wrap; } .swatches label { flex-direction:row; align-items:center; gap:4px; } .swatches select { width:auto; }
+  details > summary { cursor:pointer; font-size:13px; color:var(--dim); } details[open] > summary { margin-bottom:8px; } .vrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; border-top:1px solid var(--line); padding-top:7px; font-size:13px; }
+  .vrow b { flex:1; min-width:120px; } .vrow small { color:var(--dim); display:block; font-weight:400; } audio { height:30px; max-width:220px; }
+  /* right: the chat */
+  #chatcol { border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; background:var(--panel); }
+  #chathead { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); flex:none; } #chathead b { flex:1; } #agent { width:auto; max-width:190px; }
+  #chat { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:12px; }
+  .msg { padding:9px 12px; border-radius:12px; max-width:94%; white-space:pre-wrap; overflow-wrap:anywhere; } .msg.you { align-self:flex-end; background:var(--you); } .msg.claude { align-self:flex-start; background:var(--bg); border:1px solid var(--line); }
+  .msg.working { color:var(--dim); font-size:13px; } .msg.intro { color:var(--dim); background:none; border:1px dashed var(--line); max-width:100%; } .msg .meta { display:block; margin-top:6px; font-size:11px; color:var(--dim); }
+  #composer { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px 12px 12px; border-top:1px solid var(--line); } #composer textarea { min-height:78px; } #composer.drop { outline:2px dashed var(--accent); outline-offset:2px; }
+  #ideas { display:flex; gap:6px; flex-wrap:wrap; } #ideas button { font-size:12px; padding:3px 10px; border-radius:99px; } #micNote:empty { display:none; } #composer .row { justify-content:space-between; } #bMic.live { background:var(--bad); border-color:var(--bad); color:#fff; }
+  @media (max-width:1100px) { body { grid-template-columns:minmax(0,1fr) minmax(260px,330px); height:auto; min-height:100vh; } #side { grid-column:1/-1; border-right:0; border-bottom:1px solid var(--line); max-height:46vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>story<span>-forge</span></h1>
+  <a class="btn" href="/" title="Back to all your stories">← Stories</a>
+  <div id="title">Characters: made once, used in any story</div>
+  <span id="status" class="pill" role="status">idle</span>
+</header>
+
+<div id="side">
+  <div class="row"><h2 style="flex:1">Your characters <span id="count"></span></h2><button id="bNew" class="primary">＋ New character</button></div>
+  <form id="newForm" class="card" hidden autocomplete="off">
+    <h3>New character</h3>
+    <label>Name<input id="nName" maxlength="60" placeholder="For example: Captain Marigold"></label>
+    <label>Who are they?<textarea id="nAbout" rows="3" maxlength="3000" placeholder="In your own words: an old sea captain with a red scarf, gruff but kind, always humming."></textarea></label>
+    <label>Pictures or a video of them <span class="hint">(optional: drawings, photos, or a video the studio takes six frames from. They stay on this computer.)</span>
+      <input type="file" id="nFiles" multiple accept="image/*,video/*"></label>
+    <div id="nThumbs" class="thumbs"></div>
+    <label class="inline"><input type="checkbox" id="nDesign" checked> Let the assistant design them from this</label>
+    <div class="row"><button type="submit" class="primary" id="nGo">Create</button><button type="button" id="nCancel">Cancel</button></div>
+    <p class="hint" id="nNote" role="status"></p>
+  </form>
+  <div class="card">
+    <h3>From the web</h3>
+    <div class="row"><input id="wQ" placeholder="A name: Sherlock Holmes, a red panda, Ada Lovelace" aria-label="Who or what to look for"><button id="wGo">Look up</button></div>
+    <p class="hint" id="wNote" role="status">Looks the name up on Wikipedia (your search words are sent there) and brings back who they are and a picture to design from.</p>
+    <div id="wList"></div>
+  </div>
+  <div id="list"></div>
+</div>
+
+<main id="main"><div class="empty"><h3>No character is open</h3><p class="hint">Choose one on the left, or make a new one: describe them, show pictures or a video, look them up on the web, or just talk them through in the chat.</p></div></main>
+
+<div id="chatcol">
+  <div id="chathead"><b id="chatName">Chat</b><select id="agent" aria-label="Which AI agent does the work"></select></div>
+  <div id="chat"></div>
+  <div id="composer">
+    <div id="ideas"></div>
+    <div id="cThumbs" class="thumbs"></div>
+    <textarea id="prompt" aria-label="Message" placeholder="Talk the character through, or say what to change. Attach, paste or drop pictures or a video of them."></textarea>
+    <input type="file" id="cFiles" multiple hidden accept="image/*,video/*">
+    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><button id="bAttach" title="Show pictures or a video of the character">📎 Attach</button><span class="hint" id="micNote"></span><button id="bClear" title="Clear this character's conversation">Clear</button><button id="bAsk" class="primary">Send</button></div>
+    <p class="hint" id="chatNote" role="status"></p>
+  </div>
+</div>
+<audio id="player"></audio>
+
+<script>
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api = async (u, body) => { try { const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return await r.json(); } catch (e) { return {error:'The studio did not answer. Is it still running?'}; } };
+document.documentElement.dataset.theme = localStorage.getItem('sf-theme') || 'dark'; document.documentElement.dataset.accent = localStorage.getItem('sf-accent') || 'coral';
+let META = {characters:[], kinds:{}, avatars:[], stories:[], agents:[], piper_voices:[], flite_voices:[], eleven_voices:[], eleven:{}, presets:{}};
+let cur = new URLSearchParams(location.search).get('c') || localStorage.getItem('sf-character') || '', C = null, MODE = '3d', wasBusy = false, dirty = false, NEWPICS = [], CHATPICS = [], JOB = {};
+const sure = (b, again = 'Press again') => { if (b.classList.contains('sure')) return true; const was = b.textContent; b.classList.add('sure'); b.textContent = again; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = was; } }, 4000); return false; };
+const kindLabel = k => (META.kinds[k] || {}).label || '';
+
+/* ---- pictures and videos as examples: a picture is made small enough to send, a video gives six frames */
+const dataUrl = blob => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(new Error('the file could not be read')); r.readAsDataURL(blob); });
+function small(src, w, h, max = 1280) { const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.88); }
+async function pictureOf(file) { const img = new Image(), url = URL.createObjectURL(file); try { img.src = url; await img.decode(); return small(img, img.naturalWidth, img.naturalHeight); } finally { URL.revokeObjectURL(url); } }
+async function framesOf(file, n = 6) { const v = document.createElement('video'), url = URL.createObjectURL(file); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  try { await new Promise((ok, bad) => { v.onloadeddata = ok; v.onerror = () => bad(new Error('this video cannot be read by the browser')); setTimeout(() => bad(new Error('the video took too long to open')), 15000); });
+    const out = [], len = isFinite(v.duration) ? v.duration : 0;
+    for (let i = 0; i < n; i++) { await new Promise(ok => { v.onseeked = ok; v.currentTime = len * (i + 0.5) / n; setTimeout(ok, 3000); }); out.push(small(v, v.videoWidth, v.videoHeight, 960)); if (!len) break; }
+    return out; } finally { URL.revokeObjectURL(url); } }
+async function gather(files, into, say) { for (const f of files) { const base = f.name.replace(/\.[^.]+$/, '');
+    try { if (f.type.startsWith('video/')) { say('Taking frames from the video…'); (await framesOf(f)).forEach((d, i) => into.push({data:d, ext:'jpg', label:`${base} frame ${i + 1}`})); }
+      else if (f.type.startsWith('image/')) into.push({data:await pictureOf(f), ext:'jpg', label:base});
+      else { say(`${f.name} is not a picture or a video.`); continue; } say(''); }
+    catch (e) { say(`${f.name}: ${e.message}`); } }
+  if (into.length > 12) { into.length = 12; say('Twelve pictures at most at a time.'); } }
+function drawThumbs(el, list) { el.innerHTML = list.map((p, i) => `<figure title="${esc(p.label)}"><img src="${p.data}" alt="${esc(p.label)}"><button type="button" data-i="${i}" aria-label="Remove ${esc(p.label)}">×</button></figure>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { list.splice(+b.dataset.i, 1); drawThumbs(el, list); }); }
+
+/* ---- the library on the left */
+async function loadAll(keep) { const r = await api('/api/characters'); if (r.error) { $('wNote').textContent = r.error; return; } META = r; drawList();
+  const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
+  $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available ? '' : 'disabled'} ${a.id === pick ? 'selected' : ''}>${esc(a.label)} · ${esc(a.vendor)}${a.available ? '' : ' (not installed)'}</option>`).join(''); $('agent').hidden = r.agents.length < 2;
+  if (!r.agents.some(a => a.available)) { $('bAsk').disabled = true; $('chatNote').textContent = 'No AI agent is installed on this computer, so chat is unavailable. Everything else here works.'; $('nDesign').checked = false; $('nDesign').disabled = true; }
+  if (cur && !r.characters.some(c => c.id === cur)) { cur = ''; C = null; }
+  if (cur && !keep) open(cur); else if (!cur) drawMain(); }
+function drawList() { const L = META.characters; $('count').textContent = L.length ? '· ' + L.length : '';
+  $('list').innerHTML = L.map(c => { const f = c.forms, has = [f.body && '3D body', !f.body && f.mesh && '3D model', !f.body && !f.mesh && f.picture && '2D picture', c.voice && 'voice'].filter(Boolean).join(' · ');
+    return `<button class="ccard ${c.id === cur ? 'sel' : ''}" data-id="${c.id}"><span class="pic">${c.picture ? `<img src="${esc(c.picture)}" alt="" loading="lazy">` : 'no picture yet'}</span><b>${esc(c.name)}</b><small>${esc(has || 'a description so far')}</small></button>`; }).join('')
+    || '<p class="hint" style="grid-column:1/-1">No characters yet. Make the first one above.</p>';
+  $('list').querySelectorAll('.ccard').forEach(b => b.onclick = () => open(b.dataset.id)); }
+$('bNew').onclick = () => { $('newForm').hidden = !$('newForm').hidden; if (!$('newForm').hidden) $('nName').focus(); };
+$('nCancel').onclick = () => { $('newForm').hidden = true; };
+$('nFiles').onchange = async e => { await gather([...e.target.files], NEWPICS, t => $('nNote').textContent = t); e.target.value = ''; drawThumbs($('nThumbs'), NEWPICS); };
+$('newForm').onsubmit = async e => { e.preventDefault(); const say = t => $('nNote').textContent = t, name = $('nName').value.trim(), about = $('nAbout').value.trim();
+  if (!name && !about) { say('Give them a name, or say who they are.'); return; }
+  $('nGo').disabled = true; say('Creating…'); const r = await api('/api/characters/new', {name, about, pictures:NEWPICS, design:$('nDesign').checked, agent:$('agent').value}); $('nGo').disabled = false;
+  if (!r.ok) { say(r.error || 'The character could not be created.'); return; }
+  $('newForm').reset(); NEWPICS = []; drawThumbs($('nThumbs'), NEWPICS); $('newForm').hidden = true; say((r.notes || []).join(' ')); await loadAll(true); await open(r.id); poll(); };
+/* from the web */
+$('wGo').onclick = async () => { const q = $('wQ').value.trim(), say = t => $('wNote').textContent = t; if (!q) { $('wQ').focus(); return; }
+  say('Looking…'); $('wList').innerHTML = ''; const r = await api('/api/characters/web-search', {q}); if (!r.ok) { say(r.error || 'Nothing came back.'); return; }
+  say(r.results.length ? 'From Wikipedia. Bring one in to design from; a picture pulled here is a reference, with its credit and licence kept.' : 'Wikipedia found nothing by that name.');
+  $('wList').innerHTML = r.results.map((x, i) => `<div class="web">${x.thumb ? `<img src="${esc(x.thumb)}" alt="" referrerpolicy="no-referrer">` : '<i></i>'}<span><b>${esc(x.title)}</b><small>${esc(x.description || x.extract.slice(0, 90))}</small></span><button class="small" data-i="${i}">Bring in</button></div>`).join('');
+  $('wList').querySelectorAll('button').forEach(b => b.onclick = async () => { const x = r.results[+b.dataset.i]; b.disabled = true; b.textContent = 'Bringing…';
+    const p = await api('/api/characters/web-pull', {title:x.title, design:!$('nDesign').disabled, agent:$('agent').value}); if (!p.ok) { say(p.error || 'That could not be brought in.'); b.disabled = false; b.textContent = 'Bring in'; return; }
+    say(`${p.name} is in your library${p.designing ? '; the assistant is designing them now' : ''}. ${p.note || ''}`); $('wList').innerHTML = ''; await loadAll(true); await open(p.id); poll(); }); };
+$('wQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('wGo').click(); } });
+
+/* ---- one character, in the middle */
+async function open(id, quiet) { const c = await api('/api/character/' + id); if (c.error) { cur = ''; C = null; drawMain(); return; }
+  const same = C && C.id === id; cur = id; localStorage.setItem('sf-character', id); history.replaceState(null, '', '/characters?c=' + id);
+  if (quiet && same && dirty) { C = {...C, chat:c.chat, forms:c.forms, refs:c.refs, picture:c.picture, built:c.built}; drawChat(); drawStage(); return; }       // do not wipe what the person is typing
+  C = c; dirty = false; drawList(); drawMain(); drawChat(); }
+function drawMain() { const m = $('main'); $('chatName').textContent = C ? 'Chat about ' + C.name : 'Chat'; drawIdeas();
+  if (!C) { m.innerHTML = '<div class="empty"><h3>No character is open</h3><p class="hint">Choose one on the left, or make a new one: describe them, show pictures or a video, look them up on the web, or just talk them through in the chat.</p></div>'; drawChat(); return; }
+  const kind = META.kinds[C.kind] || {look:{}}, look = {...kind.look, ...(C.look || {})}, v = C.voice || {}, src = C.source;
+  m.innerHTML = `<div id="stage"></div>
+  <div class="chips" id="forms"></div>
+  <div class="cols">
+    <div class="card"><h3>Who they are</h3>
+      <label>Name<input id="fName" maxlength="60" value="${esc(C.name)}"></label>
+      <label>About them <span class="hint">(personality, how they talk, what they want: stories write their lines from this)</span><textarea id="fAbout" rows="3" maxlength="3000">${esc(C.about || '')}</textarea></label>
+      <label>What they look like <span class="hint">(in words: 2D and hand-drawn stories draw them from this)</span><textarea id="fLooks" rows="2" maxlength="2000">${esc(C.appearance || '')}</textarea></label>
+      ${src ? `<p class="hint">From ${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(src.site || 'the web')}: ${esc(src.title || '')}</a>` : esc(src.title || 'the web')}${src.license ? ` · picture: ${esc(src.license)}` : ''}${src.credit ? ` · ${esc(src.credit)}` : ''}. Check the licence before you share a story that shows the picture.</p>` : ''}
+    </div>
+    <div class="card"><h3>3D body <span class="hint" style="font-weight:400">for films: it walks, talks and acts</span></h3>
+      <div class="two"><label>Type<select id="fKind"><option value="">None (a model or picture only)</option>${Object.entries(META.kinds).map(([k, x]) => `<option value="${k}" ${k === C.kind ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+        <label>Size<input id="fScale" type="range" min="0.5" max="2" step="0.05" value="${C.scale || 1}"></label></div>
+      <div class="swatches">${Object.keys(kind.look).map(k => `<label><input type="color" data-k="${k}" value="${esc(look[k])}">${esc(k)}</label>`).join('') || (C.kind ? '<span class="hint">This type has a fixed costume.</span>' : '')}</div>
+      <div class="swatches">${Object.entries(kind.shape || {}).map(([k, x]) => `<label>${esc(k.replace('_', ' '))}<select data-s="${k}">${x[1].map(o => `<option ${((C.look || {})[k] || x[0]) === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`).join('')}
+        ${kind.shape ? `<label>face<select id="fFace"><option value="">drawn</option>${META.avatars.map(a => `<option value="${a.id}" ${(C.look || {}).avatar === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}</div>
+      <div class="swatches">${(kind.extras || []).map(e => `<label><input type="checkbox" data-e="${e}" ${((C.look || {}).extras ?? kind.default_extras ?? []).includes(e) ? 'checked' : ''}>${e}</label>`).join('')}</div>
+      ${kind.shape ? '<p class="hint">A real person’s face is built under People in a story’s menu, then chosen here under “face”.</p>' : ''}
+    </div>
+  </div>
+  <div class="row"><button id="bSave" class="primary">Save &amp; update pictures</button><span class="hint" id="saveNote" role="status" style="flex:3"></span><button id="bDelete" title="Remove this character from the library. Stories that already use it keep their copy.">Delete</button></div>
+  <div class="cols">
+    <div class="card"><h3>Pictures and models</h3>
+      <p class="hint">Reference pictures are what the assistant designs from. A 2D picture or a 3D model of your own becomes one of the character’s forms.</p>
+      <div class="row"><button id="bRef">Add reference pictures or video…</button><button id="bArt" title="A drawing of the character, ideally a PNG with a clear background. It becomes their 2D form.">Set 2D picture…</button><button id="bModel" title="A .glb model, for example one exported from Blender or downloaded with a free licence. It becomes their 3D model.">Set 3D model (.glb)…</button></div>
+      <input type="file" id="xRef" multiple hidden accept="image/*,video/*"><input type="file" id="xArt" hidden accept="image/png,image/jpeg,image/webp"><input type="file" id="xModel" hidden accept=".glb,model/gltf-binary">
+      <div class="row"><input id="fLink" placeholder="Or paste a link to a picture or a .glb model" aria-label="Link to a picture or a .glb model"><button id="bLink">Bring in</button></div>
+      <p class="hint" id="fileNote" role="status"></p>
+    </div>
+    <div class="card" id="voiceCard"></div>
+  </div>
+  <div class="card"><h3>Use in a story</h3>
+    <p class="hint">A film gets the 3D body (or the model, or the picture as a standing card). A story book gets the cut-out picture and the model as files. A cinematic story gets the description and pictures to draw from. The character is copied in.</p>
+    <div class="row"><select id="uStory" aria-label="Which story">${META.stories.map(s => `<option value="${esc(s.name)}">${esc(s.title)} (${s.kind === 'page' ? 'story book' : s.kind})</option>`).join('') || '<option value="">You have no stories yet</option>'}</select>
+      <label class="inline" style="flex:none"><input type="checkbox" id="uAsk" checked> and ask that story’s chat to bring them in</label><button id="bUse" class="primary" ${META.stories.length ? '' : 'disabled'}>Add to story</button></div>
+    <p class="hint" id="useNote" role="status"></p>
+  </div>`;
+  drawStage(); drawVoice(); wire(); }
+function drawStage() { if (!C || !$('stage')) return; const f = C.forms, s = $('stage'), can3d = f.mesh || f.picture || C.picture;
+  if (MODE === 'refs' && !C.refs.length) MODE = '3d';
+  const key = MODE + '|' + C.id + '|' + C.built + '|' + (C.picture || '') + '|' + C.refs.join(); if (s.dataset.key === key) return; s.dataset.key = key;
+  const pic = C.picture || '', modes = `<div id="modes"><button data-m="3d" class="${MODE === '3d' ? 'on' : ''}">3D</button><button data-m="2d" class="${MODE === '2d' ? 'on' : ''}">Picture</button>${C.refs.length ? `<button data-m="refs" class="${MODE === 'refs' ? 'on' : ''}">References · ${C.refs.length}</button>` : ''}</div>`;
+  const none = '<div class="msg0">Nothing to show yet. Choose a type under “3D body” and press “Save &amp; update pictures”, add a picture or a model, or ask in the chat.</div>';
+  s.innerHTML = modes + (MODE === '3d' ? (can3d ? `<iframe title="${esc(C.name)} in 3D" src="/character-view?id=${C.id}&t=${C.built}" allow="xr-spatial-tracking; fullscreen" allowfullscreen></iframe>` : none)
+    : MODE === '2d' ? (f.picture ? `<img src="/character-file/${C.id}/${f.picture}?t=${C.built}" alt="${esc(C.name)}, cut out on a clear background">` : pic ? `<img src="${esc(pic)}" alt="${esc(C.name)}">` : none)
+    : `<div class="thumbs refs">${C.refs.map(r => `<figure><img src="/character-file/${C.id}/refs/${r}" alt="Reference picture ${esc(r)}"><button data-f="refs/${r}" aria-label="Remove this reference picture">×</button></figure>`).join('')}</div>`);
+  s.querySelectorAll('#modes button').forEach(b => b.onclick = () => { MODE = b.dataset.m; drawStage(); });
+  s.querySelectorAll('.refs img').forEach(i => i.onclick = () => window.open(i.src, '_blank'));
+  s.querySelectorAll('.refs button').forEach(b => b.onclick = async () => { const r = await api(`/api/character/${C.id}/file-delete`, {file:b.dataset.f}); if (r.character) { Object.assign(C, r.character); drawStage(); drawForms(); } });
+  drawForms(); }
+function drawForms() { if (!C || !$('forms')) return; const f = C.forms, chip = (on, yes, no) => `<span class="chip ${on ? 'has' : ''}">${on ? '✓ ' + yes : no}</span>`;
+  $('forms').innerHTML = chip(f.body, `3D body (${esc(kindLabel(f.body))}): acts in films`, 'no 3D body') + chip(f.mesh, f.mesh === 'model.glb' ? '3D model (your own .glb)' : '3D model', 'no 3D model')
+    + chip(f.picture, f.picture === 'sprite.png' ? '2D picture (cut-out)' : '2D picture (your own)', 'no 2D picture') + chip(C.voice, 'voice', 'no voice') + chip(C.refs.length, `${C.refs.length} reference picture${C.refs.length === 1 ? '' : 's'}`, 'no reference pictures'); }
+const mark = () => { dirty = true; if ($('saveNote')) $('saveNote').textContent = 'Changed. Save to keep it and see new pictures.'; };
+function readForm() { const look = {...(C.look || {})}, m = $('main');
+  m.querySelectorAll('input[type=color]').forEach(i => { const base = (META.kinds[C.kind] || {look:{}}).look[i.dataset.k]; if (i.value !== base || i.dataset.k in look) look[i.dataset.k] = i.value; });
+  m.querySelectorAll('select[data-s]').forEach(s => look[s.dataset.s] = s.value);
+  if (m.querySelector('input[data-e]')) look.extras = [...m.querySelectorAll('input[data-e]:checked')].map(x => x.dataset.e);
+  if ($('fFace')) { const a = META.avatars.find(x => x.id === $('fFace').value); if (a) { look.avatar = a.id; if (a.skin) look.skin = a.skin; if (a.hair) look.hair = a.hair; } else delete look.avatar; }
+  return {name:$('fName').value.trim(), about:$('fAbout').value.trim(), appearance:$('fLooks').value.trim(), kind:$('fKind').value, scale:+$('fScale').value, look, voice:C.voice || null}; }
+async function saveNow(build = true) { const say = t => $('saveNote').textContent = t; say('Saving…');
+  const r = await api(`/api/character/${C.id}/save`, {character:readForm(), build}); if (!r.ok) { say(r.error || 'Not saved.'); return false; }
+  dirty = false; C = {...C, ...r.character}; say(r.building ? 'Saved. Blender is making the pictures and the 3D model again…' : build && (C.forms.body || C.forms.mesh) ? 'Saved. The studio is busy, so the pictures will be made when you press this again.' : 'Saved.');
+  drawList(); drawForms(); $('chatName').textContent = 'Chat about ' + C.name; poll(); return true; }
+function wire() { const m = $('main'), say = t => $('fileNote').textContent = t;
+  m.querySelectorAll('#fName,#fAbout,#fLooks,#fScale,input[type=color],select[data-s],input[data-e],#fFace').forEach(e => e.addEventListener('input', mark));
+  $('fKind').onchange = () => { const keep = readForm(); C = {...C, ...keep, kind:$('fKind').value, look:{}}; drawMain(); mark(); };       // another type has other colours and shapes
+  $('bSave').onclick = () => saveNow(true);
+  $('bDelete').onclick = async e => { if (!sure(e.currentTarget, 'Press again to delete')) return; const r = await api(`/api/character/${C.id}/delete`, {}); if (r.error) { $('saveNote').textContent = r.error; return; }
+    cur = ''; C = null; localStorage.removeItem('sf-character'); history.replaceState(null, '', '/characters'); await loadAll(); };
+  const put = async (what, data, ext, label) => { const r = await api(`/api/character/${C.id}/file`, {what, data, ext, label}); if (!r.ok) { say(r.error || 'That file could not be kept.'); return false; } Object.assign(C, r.character); return r; };
+  $('bRef').onclick = () => $('xRef').click(); $('bArt').onclick = () => $('xArt').click(); $('bModel').onclick = () => $('xModel').click();
+  $('xRef').onchange = async e => { const got = []; await gather([...e.target.files], got, say); e.target.value = ''; let n = 0; for (const p of got) if (await put('ref', p.data, p.ext, p.label)) n++;
+    if (n) { say(`${n} reference picture${n === 1 ? '' : 's'} added. Ask in the chat to design the character from them.`); MODE = 'refs'; drawStage(); drawList(); } };
+  $('xArt').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const ext = f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg';
+    if (await put('art', await dataUrl(f), ext, 'art')) { say('That picture is now the character’s 2D form.'); MODE = '2d'; $('stage').dataset.key = ''; drawStage(); await loadAll(true); } };
+  $('xModel').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; say('Bringing the model in…');
+    const r = await put('model', await dataUrl(f), 'glb', 'model'); if (r) { say(r.building ? 'The model is in. Blender is making its pictures…' : 'The model is in.'); MODE = '3d'; $('stage').dataset.key = ''; drawStage(); poll(); } };
+  $('bLink').onclick = async () => { const url = $('fLink').value.trim(); if (!url) return; say('Fetching…'); const r = await api(`/api/character/${C.id}/link`, {url}); if (!r.ok) { say(r.error || 'That link could not be used.'); return; }
+    Object.assign(C, r.character); $('fLink').value = ''; say(r.what === 'model' ? 'The model behind the link is now the character’s 3D model.' : 'The picture behind the link was added as a reference. Check you may use it before sharing a story that shows it.');
+    MODE = r.what === 'model' ? '3d' : 'refs'; $('stage').dataset.key = ''; drawStage(); drawList(); poll(); };
+  $('bUse').onclick = async () => { const say = t => $('useNote').textContent = t, story = $('uStory').value; if (!story) return; if (dirty && !(await saveNow(false))) return;
+    say('Adding…'); const r = await api(`/api/character/${C.id}/use`, {story, ask:$('uAsk').checked, agent:$('agent').value}); if (!r.ok) { say(r.error || 'That did not work.'); return; }
+    const where = r.kind === 'film' ? 'the film’s cast' : r.kind === 'page' ? 'the story book’s files' : 'the cinematic story’s characters';
+    $('useNote').innerHTML = `${esc(r.name)} is in ${where}${r.voice && r.kind === 'film' ? ', with their voice' : ''}. ${r.asked ? (r.queued ? 'The request to bring them in is waiting its turn in that story’s chat.' : 'That story’s chat is bringing them in now.') : 'Tell that story’s chat what they should do.'} <a href="/" style="color:var(--accent)">Go to your stories</a>`; poll(); }; }
+
+/* ---- the character's voice: the voices installed here, and ElevenLabs for one made to order */
+function drawVoice() { const v = C.voice || {}, E = META.eleven_voices || [], eng = v.engine || (META.piper_voices.length ? 'piper' : 'flite'), ek = META.eleven && META.eleven.key;
+  const names = eng === 'elevenlabs' ? E.map(x => [x.id, x.name]).concat(v.voice && !E.some(x => x.id === v.voice || x.name === v.voice) ? [[v.voice, v.voice]] : []) : (eng === 'piper' ? META.piper_voices : META.flite_voices).map(x => [x, x]);
+  $('voiceCard').innerHTML = `<h3>Voice</h3>
+    <div class="two"><label>Engine<select id="vEng"><option value="piper" ${eng === 'piper' ? 'selected' : ''} ${META.piper_voices.length ? '' : 'disabled'}>Natural (Piper, on this computer)</option><option value="flite" ${eng === 'flite' ? 'selected' : ''}>Synthetic (Flite, on this computer)</option><option value="elevenlabs" ${eng === 'elevenlabs' ? 'selected' : ''} ${ek ? '' : 'disabled'}>ElevenLabs (cloud)</option></select></label>
+      <label>Voice<select id="vVoice"><option value="">No voice yet</option>${names.map(([id, n]) => `<option value="${esc(id)}" ${v.voice === id || v.voice === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label>Speed<input id="vSpeed" type="range" min="0.7" max="1.5" step="0.01" value="${(2.2 - (v.stretch || 1)).toFixed(2)}"></label>
+      <label>Pitch<input id="vPitch" type="range" min="0.6" max="1.8" step="0.01" value="${v.pitch || 1}"></label></div>
+    <div class="row"><input id="vText" placeholder="What to say when you press Listen" aria-label="What the voice should say" maxlength="300"><button id="vPlay">▶ Listen</button></div>
+    <p class="hint" id="vNote" role="status">${eng === 'elevenlabs' ? 'Listening sends the words to ElevenLabs and uses your credits.' : ''}</p>
+    <details id="elBox"><summary>Make a voice for this character with ElevenLabs</summary>
+      ${ek ? `${META.eleven.problem ? `<p class="hint" style="color:var(--warn)">Your key was found, but: ${esc(META.eleven.problem)}</p>` : ''}
+      <label>Design a new voice from a description<textarea id="elDesc" rows="2" maxlength="1000" placeholder="An old sea captain: deep, gravelly, slow and warm, with a soft Cornish accent."></textarea></label>
+      <div class="row"><button id="elDesign">Design voices</button><span class="hint" style="flex:3">Sends the description to ElevenLabs and uses your credits. You hear a few tries; nothing is added to your account until you keep one.</span></div>
+      <div id="elPreviews"></div>
+      <label style="margin-top:8px">Or find a voice in the ElevenLabs voice library<span class="row"><input id="elQ" placeholder="gruff pirate, gentle grandmother, excited child…"><button id="elFind">Find</button></span></label>
+      <div id="elShared"></div>
+      <label style="margin-top:8px">Or copy a real voice from recordings <span class="hint">(audio files with a minute or more of clear speech; they are sent to ElevenLabs)</span><input type="file" id="elWavs" multiple accept="audio/*"></label>
+      <label class="inline"><input type="checkbox" id="elMine"> This is my own voice, or the person whose voice it is has agreed to this</label>
+      <div class="row"><button id="elClone">Copy this voice</button><span class="hint" id="elNote" role="status" style="flex:3"></span></div>`
+      : '<p class="hint">ElevenLabs is not set up on this computer. Put your ElevenLabs key on the first line of the file <code>~/.config/storyforge/elevenlabs_key</code> (or set <code>ELEVENLABS_API_KEY</code>) and start the studio again. Then you can design a voice from a description, pick one from their voice library, or copy your own voice, and use it for this character in every story. The key stays in that file; the studio never shows or stores it elsewhere.</p>'}
+    </details>`;
+  const read = () => { const voice = $('vVoice').value; C.voice = voice ? {...(C.voice || {}), engine:$('vEng').value, voice, stretch:+(2.2 - $('vSpeed').value).toFixed(2), pitch:+$('vPitch').value} : null; mark(); drawForms(); };
+  $('vEng').onchange = () => { const e = $('vEng').value; C.voice = {engine:e, voice:e === 'flite' ? 'slt' : e === 'piper' ? META.piper_voices[0] : (E[0] || {}).id || '', stretch:1, pitch:1}; if (!C.voice.voice) C.voice = null; mark(); drawVoice(); drawForms(); };
+  ['vVoice', 'vSpeed', 'vPitch'].forEach(i => $(i).oninput = read);
+  $('vPlay').onclick = async () => { const say = t => $('vNote').textContent = t; if (!C.voice) { say('Choose a voice first.'); return; } say('Making the sample…');
+    const r = await api(`/api/character/${C.id}/sample`, {voice:C.voice, text:$('vText').value}); if (!r.ok) { say(r.error || 'No sample could be made.'); return; } say(''); $('player').src = r.url; $('player').play(); };
+  if (!ek) return;
+  const note = t => $('elNote').textContent = t, took = async (id, name) => { META.eleven_voices = [...E.filter(x => x.id !== id), {id, name}]; C.voice = {engine:'elevenlabs', voice:id, stretch:1, pitch:1}; mark(); drawVoice(); drawForms(); $('elBox').open = true;
+    $('vNote').textContent = `“${name}” is now this character’s voice. Press Save to keep it, and Listen to hear it.`; };
+  $('elDesign').onclick = async e => { const d = $('elDesc').value.trim(); if (d.length < 20) { note('Describe the voice in a sentence first.'); return; } if (!sure(e.currentTarget, 'Press again: this uses credits')) return;
+    note('ElevenLabs is making a few voices. This takes up to a minute…'); const r = await api('/api/eleven/design', {description:d, sure:true}); if (!r.ok) { note(r.error || 'No voices came back.'); return; } note('Listen, then keep the one that fits.');
+    $('elPreviews').innerHTML = r.previews.map((p, i) => `<div class="vrow"><b>Try ${i + 1}</b><audio controls preload="none" src="${p.url}"></audio><button class="small" data-id="${p.id}">Keep this one</button></div>`).join('');
+    $('elPreviews').querySelectorAll('button').forEach(b => b.onclick = async () => { b.disabled = true; const k = await api('/api/eleven/keep', {id:b.dataset.id, name:C.name, description:d}); if (!k.ok) { note(k.error || 'It could not be kept.'); b.disabled = false; return; } took(k.voice, C.name); }); };
+  $('elFind').onclick = async () => { note('Looking…'); const r = await api('/api/eleven/shared', {q:$('elQ').value.trim()}); if (!r.ok) { note(r.error || 'Nothing came back.'); return; } note(r.voices.length ? '' : 'No voices matched.');
+    $('elShared').innerHTML = r.voices.map((x, i) => `<div class="vrow"><b>${esc(x.name)}<small>${esc(x.about || x.description.slice(0, 80))}${x.free ? '' : ' · needs a paid plan'}</small></b>${x.preview ? `<audio controls preload="none" src="${esc(x.preview)}"></audio>` : ''}<button class="small" data-i="${i}">Use this voice</button></div>`).join('');
+    $('elShared').querySelectorAll('button').forEach(b => b.onclick = async () => { const x = r.voices[+b.dataset.i]; b.disabled = true; const k = await api('/api/eleven/add-shared', {owner:x.owner, id:x.id, name:x.name}); if (!k.ok) { note(k.error || 'It could not be added.'); b.disabled = false; return; } took(k.voice, x.name); }); };
+  $('elQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('elFind').click(); } });
+  $('elClone').onclick = async () => { const files = [...$('elWavs').files]; if (!files.length) { note('Choose the recordings first.'); return; } if (!$('elMine').checked) { note('Tick the box first: only copy your own voice, or one whose owner has agreed.'); return; }
+    note('Preparing the recordings…'); let wavs; try { wavs = await Promise.all(files.slice(0, 8).map(toWav)); } catch (e) { note('A recording could not be read: ' + e.message); return; }
+    note('Sending to ElevenLabs…'); const r = await api('/api/eleven/clone', {name:C.name, wavs, mine:true}); if (!r.ok) { note(r.error || 'The voice could not be copied.'); return; } took(r.voice, C.name); }; }
+/* any audio file as a 16-bit mono WAV, which is what the studio keeps and sends */
+async function toWav(file) { const ac = new (window.AudioContext || window.webkitAudioContext)(); try { const buf = await ac.decodeAudioData(await file.arrayBuffer()), n = Math.min(buf.length, buf.sampleRate * 180), ch = buf.numberOfChannels;
+    const out = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, buf.sampleRate, true); out.setUint32(28, buf.sampleRate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * 2, true);
+    const D = [...Array(ch)].map((_, c) => buf.getChannelData(c)); for (let i = 0; i < n; i++) { let s = 0; for (let c = 0; c < ch; c++) s += D[c][i]; s = Math.max(-1, Math.min(1, s / ch)); out.setInt16(44 + i * 2, s * 32767, true); }
+    return await dataUrl(new Blob([out], {type:'audio/wav'})); } finally { ac.close(); } }
+
+/* ---- the chat about this character */
+const num = n => n == null ? '' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n));
+function drawIdeas() { const ideas = C ? ['Design them from the pictures', 'Make them friendlier', 'Suggest a voice that fits', 'What is missing?'] : [];
+  $('ideas').innerHTML = ideas.map(t => `<button>${esc(t)}</button>`).join(''); $('ideas').querySelectorAll('button').forEach(b => b.onclick = () => { $('prompt').value = b.textContent; $('prompt').focus(); }); }
+function drawChat(working) { const c = $('chat'), msgs = (C && C.chat) || [];
+  c.innerHTML = (msgs.length ? '' : `<div class="msg intro">${C ? 'This is this character’s own chat. Talk them through, typed or dictated: who they are, what they look like, how they sound. Attach pictures or a video to show what you mean. The assistant shapes the character and reports back here.' : 'Open or make a character to talk about them here. Or just type who you have in mind and press Send: a new character is started from your words.'}</div>`)
+    + msgs.map(m => `<div class="msg ${m.role === 'you' ? 'you' : 'claude'}">${esc(m.text)}${m.role === 'claude' && m.metrics ? `<span class="meta">${[m.metrics.agent_seconds && Math.round(m.metrics.agent_seconds) + 's', m.metrics.tokens_out && num(m.metrics.tokens_out) + ' tokens out', m.metrics.cost_usd && '$' + m.metrics.cost_usd.toFixed(2)].filter(Boolean).join(' · ')}</span>` : ''}</div>`).join('')
+    + (working ? `<div class="msg claude working">${esc(working)}</div>` : ''); c.scrollTop = c.scrollHeight; }
+$('bAsk').onclick = async () => { const text = $('prompt').value.trim(), say = t => $('chatNote').textContent = t; if (!text) { if (CHATPICS.length) say('Say what these pictures are for, then send.'); return; }
+  if (!C) { say('Starting a new character…'); const r = await api('/api/characters/new', {about:text, pictures:CHATPICS, design:true, agent:$('agent').value}); if (!r.ok) { say(r.error || 'The character could not be started.'); return; }
+    $('prompt').value = ''; CHATPICS = []; drawThumbs($('cThumbs'), CHATPICS); say(''); await loadAll(true); await open(r.id); poll(); return; }
+  if (dirty && !(await saveNow(false))) { say('Your changes could not be saved, so nothing was sent.'); return; }
+  const r = await api(`/api/character/${C.id}/ask`, {prompt:text, pictures:CHATPICS, agent:$('agent').value}); if (!r.ok) { say(r.error || 'The studio is busy; try again in a moment.'); return; }
+  $('prompt').value = ''; CHATPICS = []; drawThumbs($('cThumbs'), CHATPICS); say((r.notes || []).join(' ')); await open(C.id, true); poll(); };
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
+$('bClear').onclick = async () => { if (!C) return; const r = await api(`/api/character/${C.id}/newchat`, {}); if (r.error) { $('chatNote').textContent = r.error; return; } C.chat = []; drawChat(); };
+const chatFiles = async files => { await gather(files, CHATPICS, t => $('chatNote').textContent = t); drawThumbs($('cThumbs'), CHATPICS); };
+$('bAttach').onclick = () => $('cFiles').click(); $('cFiles').onchange = e => { chatFiles([...e.target.files]); e.target.value = ''; };
+$('prompt').addEventListener('paste', e => { const f = [...(e.clipboardData || {}).files || []]; if (f.length) { e.preventDefault(); chatFiles(f); } });
+['dragover', 'dragleave', 'drop'].forEach(n => $('composer').addEventListener(n, e => { e.preventDefault(); $('composer').classList.toggle('drop', n === 'dragover'); if (n === 'drop') chatFiles([...e.dataTransfer.files]); }));
+$('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
+$('bMic').onclick = () => { if (!SR) { $('micNote').textContent = 'Dictation is not available in this browser.'; return; } if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = false; const base = $('prompt').value; let said = '';
+  rec.onresult = e => { said = [...e.results].map(r => r[0].transcript).join(' '); $('prompt').value = (base ? base + ' ' : '') + said; };
+  rec.onend = () => { rec = null; $('bMic').classList.remove('live'); $('micNote').textContent = ''; }; rec.onerror = e => { $('micNote').textContent = 'Dictation stopped: ' + e.error; };
+  rec.start(); $('bMic').classList.add('live'); $('micNote').textContent = 'Listening… press again to stop.'; };
+
+/* ---- what the studio is doing: one job at a time, shared with the stories */
+async function poll() { const j = await api('/api/job'); if (j.error) return; JOB = j; const st = $('status'), mine = C && j.character === C.id, agent = (META.agents || []).find(a => a.id === j.title), name = agent ? agent.label : ['character', 'scene'].includes(j.title) ? 'Blender' : j.title;
+  st.className = 'pill ' + (j.running ? 'run' : j.code ? 'err' : j.code === 0 ? 'ok' : ''); st.textContent = j.running ? `${name} working…${j.percent != null ? ' ' + j.percent + '%' : ''}` : j.code ? `${name} failed` : j.code === 0 ? `${name} done` : 'idle';
+  if (j.running && mine && agent) drawChat((j.steps || []).slice(-6).map(s => '• ' + s).join('\n') || 'Thinking…');
+  if (wasBusy && !j.running) { await loadAll(true); if (C) { await open(C.id, true); if ($('stage')) drawStage(); if (j.code && mine && $('saveNote')) $('saveNote').textContent = 'The pictures could not be made: ' + String(j.log || '').trim().split('\n').slice(-2).join(' ').slice(-240); else if (mine && $('saveNote') && !dirty) $('saveNote').textContent = 'The pictures and the 3D model are up to date.'; } }
+  else if (j.running && mine && C && ++poll.n % 4 === 0) { const c = await api('/api/character/' + C.id); if (!c.error && !dirty) { C = {...c}; drawList(); } }
+  wasBusy = j.running; }
+poll.n = 0; setInterval(poll, 1500); loadAll(); poll(); drawChat();
+</script>
+<script src="/guide.js"></script>
+</body>
+</html>

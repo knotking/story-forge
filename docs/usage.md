@@ -13,6 +13,22 @@ uv run storyforge studio     # opens http://127.0.0.1:8765
 
 You need Blender installed and Claude Code signed in (`claude` in a terminal). Chrome or Edge is best: dictation only works there.
 
+## The welcome
+
+The first time the studio is opened it plays a short animated welcome: six scenes that say what story-forge is and
+what it can do, staged in depth so the view flies from one scene into the next and leans with the pointer.
+**Skip** (top right) or Esc closes it at any moment and opens the studio; a click, the arrow keys or the bars at the
+bottom move through it. It plays once. To see it again, press **? Guide** on the story list and then **▶ Welcome**.
+It has music, made in the browser itself. A browser only lets a page make sound after a click or a key press, so
+the music starts on your first one; the **Sound** button beside Skip turns it off and remembers that. With "reduce motion" set on the computer it changes scenes with a plain fade.
+
+## The guide
+
+The first time you see each screen (the story list, an open story, the Characters page, the Scenes page) a short tour starts by itself:
+it lights up one control at a time and says what it is for. **Next** and **Back** (or the arrow keys) move through it;
+**Skip** or Esc closes it. Press **? Guide** in the top bar to take the tour of the current screen again. The steps are
+in `storyforge/guide.js`.
+
 ## 1. Home: your stories and your library
 
 The studio opens on **Stories**: every story as a card with a picture, its title and its size. Click a card to open that story's board.
@@ -24,10 +40,42 @@ The **Library** tab next to it holds what you can reuse in any story:
 | Section | How things get there | How to reuse them |
 |---|---|---|
 | Characters | "To library" on a character in a story's Characters tab (keeps look, voice and picture) | "＋ From library…" in another story's Characters tab, or ask in the chat |
+| Scenes | Built on the Scenes page: a place with characters from the library standing in it | "Use in a story" on the Scenes page, or ask in the chat ("start from the park scene in the library") |
 | Music | "Music to library" in a story's Sound tab | "Music from library…" in another story's Sound tab |
 | Skills | Written under Skills inside any story | The chat uses them by itself |
 
 A library character is copied into the story. Changing it later in the library does not change stories that already use it.
+
+### Characters: made once, used in any story
+
+**＋ Make or edit characters**, at the top of the Library's Characters section, opens the character library's own page. A character there is more than a look: it has who they are, what they look like in words, a voice, and up to three forms (a 3D body that acts in films, a 3D model, a 2D picture).
+
+| You want to | Do this |
+|---|---|
+| Make one by talking | Press **＋ New character**, say who they are, and leave "Let the assistant design them" ticked. Or just type in the chat on the right. |
+| Make one from pictures or a video | Add them in the New character form, or drop them on the chat. A video gives six frames. They stay on this computer. |
+| Pull one from the web | Type a name under **From the web**. The studio looks it up on Wikipedia (your search words are sent there) and brings back who they are and a picture to design from, with the picture's credit and licence. You can also paste a direct link to a picture or a `.glb` model. |
+| Use your own drawing or model | **Set 2D picture…** (a PNG with a clear background works best) or **Set 3D model (.glb)…** |
+| See them in 3D | The **3D** view: drag to walk around them, **Stand beside** for eye height, **Full screen** to fill the screen. With a headset connected, **Enter VR** appears. The view loads its 3D library from the internet. |
+| Give them a voice | Choose an engine and a voice and press **Listen**. With an ElevenLabs key you can also design a voice from a description, pick one from the ElevenLabs voice library, or copy your own voice from recordings. Those use your ElevenLabs credits, and each asks before it does. |
+| Put them in a story | **Use in a story**: choose the story and press **Add to story**. A film gets the 3D body (or the model, or the picture as a standing card); a story book gets the cut-out picture and the model as files; a cinematic story gets the description and pictures to draw from. Leave the box ticked to have that story's chat bring them in. |
+
+A character that is a known figure from a film, a comic or a game belongs to its owner: fine for your own stories, yours to check before sharing them.
+
+The full guide, with the command line, where files are kept and what leaves this computer, is in [characters.md](characters.md).
+
+### Scenes: a place with your characters in it
+
+**＋ Build or edit scenes**, at the top of the Library's Scenes section, opens the scene library's own page. A scene is a place (a park, a street, a forest clearing, a cookie shop, a kitchen, a bedroom, a moon or an empty stage), a time of day, and characters from your library standing in it.
+
+| To do this | Do this |
+|---|---|
+| Build one by talking | Press **＋ New scene**, say what the place is, and leave "Let the assistant set it up from this" ticked. |
+| Place people yourself | Under "Who is here", choose a character and press **Add to scene**, then drag them on the floor plan and drag their small dot to turn them. The keyboard works too: arrow keys move, `[` and `]` turn. |
+| See the result | Press **Save & update picture**. The 3D view lets you walk around; **Stand inside** puts you in front of the characters. |
+| Start a story from it | Under "Use in a story", choose the story and press **Add to story**. |
+
+The full guide is in [scenes.md](scenes.md).
 
 ## 2. Add a story
 
@@ -45,11 +93,11 @@ Press **Create story**. You land on the new story's board, and the chat shows th
 
 | Area | What it is for |
 |---|---|
-| **Top bar** | ← Stories (back to home), Undo, Versions, Before / after, Play, Rebuild preview, Share, Render video, and 🎨 Colours at the far right (also on the home screen) |
+| **Top bar** | ← Stories (back to home), Undo, Versions, Before / after, Play, Rebuild preview, Share, Render video, and ? Guide and ⚙ Settings at the far right (also on the home screen) |
 | **Left menu, Studio** | People (characters built from a photo, video or camera), Skills |
 | **Left menu, This story** | Script, Characters, Sound, Share, Usage, Code |
 | **Middle** | Progress bar, the film or a preview frame, the strip of frames, the timeline |
-| **Right** | The one chat: requests, progress, replies and problems all appear here |
+| **Right** | The open story's own chat: requests, progress, replies and problems for that story appear here. Each story keeps a separate conversation; Clear empties only the open one |
 
 Drag the right edge of the menu or the left edge of the chat to resize the panes. Double-click an edge to reset it.
 
@@ -85,16 +133,39 @@ Each request runs the same steps, shown as a bar above the film and a checklist 
 | Usage | Tokens, cost and time of each chat request |
 | Code | The story's `scene.py`, for people who want to see it |
 
-## 4b. The two kinds of story
+## 4b. The kinds of story
 
-Every story is one of two kinds. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
+Three kinds are built in, and a skill can add more. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
 
 | Kind | What it is | Its template skill | Where it lives |
 |---|---|---|---|
 | **Film** | A narrated 3D animated film you watch, rendered by Blender | `film-story` | `stories/<name>/story.json` and `scene.py` |
 | **Story book** | An interactive 3D web page you steer, tap and take part in | `story-book`, with the starter page `storyforge/template_book/index.html` | `stories/<name>/page/`, starting at `index.html` |
+| **One a skill adds** | Whatever that skill makes, as a web page | The skill itself, marked `makes: <name>` | `stories/<name>/page/`, starting at `index.html` |
+| **Cinematic** | A short hand-drawn 2D animated film (ink lines, cel shading, painted backgrounds), drawn in code, with music, effects and optional narration | `cinematic-story`, with the starter project `storyforge/template_cinematic/` | `stories/<name>/cinematic/` (the drawing and sound code) and `stories/<name>/page/index.html` (the film built from it) |
 
 The skills are in `.claude/skills/` and show in the Skills list. Edit them there, or ask in the chat, to change how every future story of that kind is made.
+
+**Adding your own kind of story**
+
+A skill can add a kind of its own: a comic strip, a slide show, a quiz, a poster, anything that can be shown as a web page.
+
+- **In the studio:** open Skills inside any story, write the skill, and fill in "Does it make a new kind of story?" with a short name such as Comic strip. Or ask in the chat: "add a skill for making comic strips".
+- **From a packaged skill:** choose its `.zip` under "Or bring in a skill someone packaged", or run `python3 -m storyforge skill add <zip or folder> --makes "Comic strip"`. Only its text, picture and sound files are kept, nothing in it is run, and a skill is instructions the assistant will follow: only bring in skills you trust.
+- **Using it:** the name then appears under "What kind of story" when you add a story (`python3 -m storyforge new <name> --kind <skill>` from a terminal). The story is the page `stories/<name>/page/index.html`, played as it is, and the chat follows that skill for it.
+- **In the skill's file** this is one front-matter line, `makes: Comic strip`. If the skill's folder holds `template/` with an `index.html`, new stories of the kind start as a copy of it (keep its files in that one folder).
+- **Limits:** the result has to be a web page, and the studio's chat can only edit files and run `python3 -m storyforge` commands. A skill that needs its own tools (as the cinematic one did) needs code added to story-forge, in a terminal with Claude Code.
+
+**Cinematic stories**
+
+- **Make one:** press ＋ Add story, choose Cinematic, and say who it is about, where and what happens. From a terminal: `python3 -m storyforge new <name> --cinematic`.
+- **Play it:** the story board plays the built page: click it or press space (sound on), arrow keys step a frame.
+- **Its commands:** `python3 -m storyforge cine <name> build` (rebuild the page), `audio` (narration, score and effects), `stills 1,4.5,9` (pictures at those seconds, in `build/stills/`), `design` (a design sheet) and `render` (the MP4 in `build/`; add `--draft` for half size).
+- **Change it without code:** under the film, open **Voice-over, look and sound**: the narrator's voice, pace and pitch (Listen plays a sample), what each line says, whether the words show on screen, the look of the whole film (Painted, Vivid, Faded, Sepia, Ink, Dusk) and the volume of voice, music and effects. Save and rebuild makes the sound and the page again; Undo brings the old one back. Anything else (new shots, different music) is a request for the chat.
+- **The video file:** press ● Render video under the film (about a minute), then ⬇ Download video. A note says when the film has changed since the file was made.
+- **What it needs:** uv and Chrome or Chromium. No Blender. The first run of `audio`, `stills` or `render` lets uv fetch numpy, scipy, a browser driver and ffmpeg into its cache (about 100 MB).
+- **Finished examples:** `stories/einstein_inventions` (the model for the kind), `stories/how_ww2_was_won` (ten shots of history, with sea, weather and soldiers) and `stories/bhagavad_gita` (thirteen scenes, twelve named characters, narrated and titled in Hindi). Open any of them from Stories and press play.
+- **Another language:** ask for it in the chat ("make the narrator speak Hindi in a soft, slow voice"). The narration, subtitles and on-screen words are translated, the scenes are re-timed to the new lines, and the voice has to be one Piper offers for that language: `uv run storyforge doctor` lists the ones installed. A new voice is a download of about 60 MB into your home folder, so the assistant says so first. Check a translation with someone who speaks the language.
 
 **Story books**
 
@@ -117,7 +188,7 @@ Pages are served from their own address (the studio's port plus one), separate f
 
 ## 4c. Models
 
-The **Models** tab on the home screen is the local model garden. It shows this computer's graphics card and how full it is, the open models that fit on it, and which are downloaded and running. Text models (such as Gemma) can be downloaded there with one button; they run through Ollama, which the studio keeps in your home folder. The downloaded helper model powers "✨ Suggest the basics" in the add-story form and the story book's questions, on this computer only. Voice, music, picture and 3D models are listed so you can see what fits, but are not connected yet.
+**⚙ Settings** (top right) has three sections: Appearance (background and highlight colour), Guide and welcome (play either again), and AI models on this computer, the local model garden. It shows this computer's graphics card and how full it is, the open models that fit on it, and which are downloaded and running. Text models (such as Gemma) can be downloaded there with one button; they run through Ollama, which the studio keeps in your home folder. The downloaded helper model powers "✨ Suggest the basics" in the add-story form and the story book's questions, on this computer only. Voice, music, picture and 3D models are listed so you can see what fits, but are not connected yet.
 
 ## 5. Render and share
 

@@ -1,0 +1,28 @@
+{
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.0, "pitch": 1.0},
+  "lead": 0.8,
+  "tail": 3.0,
+  "poster": 26.6,
+  "lines": [
+    {"text": "What if the thing you have been avoiding for three weeks only needed two minutes?", "gap": 1.2},
+    {"text": "You know the pile: the run you keep planning, the report you have not opened, the dishes building a civilization in the sink.", "gap": 1.0},
+    {"text": "Every day, you promise to get to it later.", "gap": 2.1},
+    {"text": "Here is why: your brain never sees the first step.", "gap": 1.7},
+    {"text": "It sees the whole mountain at once, and a mountain looks like a monster.", "gap": 0.9},
+    {"text": "So you back away, and the monster grows.", "gap": 2.0},
+    {"text": "Now meet the two-minute rule.", "gap": 1.2},
+    {"text": "If something takes less than two minutes, do it now.", "gap": 1.5},
+    {"text": "If it is bigger than that, do only the first two minutes.", "gap": 1.6},
+    {"text": "Do not go for a run, just put on your running shoes.", "gap": 1.5},
+    {"text": "Do not write the report, just open the document and type one sentence.", "gap": 1.5},
+    {"text": "Do not clean the kitchen, just wash one dish.", "gap": 1.7},
+    {"text": "It sounds too small to matter, but starting was always the hard part.", "gap": 1.3},
+    {"text": "A thing at rest stays stuck, but a thing in motion keeps moving.", "gap": 1.5},
+    {"text": "Once your shoes are on, the street is not far.", "gap": 1.9},
+    {"text": "One sentence becomes a paragraph.", "gap": 1.2},
+    {"text": "One dish becomes an empty sink.", "gap": 1.5},
+    {"text": "And every time you start, the monster gets a little smaller.", "gap": 1.2},
+    {"text": "You do not have to finish anything today.", "gap": 1.4},
+    "So pick one thing from your pile, set a timer for two minutes, and begin."
+  ]
+}

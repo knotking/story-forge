@@ -2,7 +2,14 @@
 
     python3 -m storyforge setup                  check a new machine and install voices (add --check to only report)
     python3 -m storyforge doctor                 check Blender and voice engines
-    python3 -m storyforge new <name>             scaffold stories/<name>/ as a film (add --book for a story book: an interactive page)
+    python3 -m storyforge new <name>             scaffold stories/<name>/ as a film (add --book for a story book: an interactive page,
+                                                 or --cinematic for a hand-drawn 2D animation)
+    python3 -m storyforge cine <story> build     a cinematic story: join its drawing code into page/index.html (also: audio,
+                                                 stills 1,4.5,9, design, render [--draft] [--from 3 --to 8])
+    python3 -m storyforge pyfilm <story> voice   a story drawn in Python (a skill's kind): speak its narration (also: cast, stills 4,12.5,
+                                                 render [--from 10 --to 20]); see pyfilm.py
+    python3 -m storyforge skill list             the skills, and which add a kind of story (also: skill add <zip or folder> [--makes "Comic
+                                                 strip"], skill remove <name>); new <name> --kind <skill> starts a story of that kind
     python3 -m storyforge look <story>           open a story book's page unseen and save a picture of it (--press "#bStart,#bNext" clicks first)
     python3 -m storyforge voices <story>         synthesize voices, music and sound effects
     python3 -m storyforge cast <story>           render portraits of the story's characters
@@ -14,6 +21,12 @@
     python3 -m storyforge make <story>           voices + build + render
     python3 -m storyforge export <story> reel    the film shaped for a platform (youtube, shorts, reel, instagram) + caption
     python3 -m storyforge avatar <id>            build a photo/video/camera character in the background and render pictures of it
+    python3 -m storyforge character list         the character library: characters made once and reused in any kind of story (also:
+                                                 show <id>, new "<name>" [--about ".."], picture <id>, use <id> <story>, web "<who>",
+                                                 web "<page title>" --pull [--into <id>], pull <id> <link to a picture or .glb>, delete <id>)
+    python3 -m storyforge scene list             the scene library: places with characters standing in them, reused in any kind of story
+                                                 (also: show <id>, new "<name>" [--set park --time evening --about ".."], add <id> <character id>
+                                                 [--at x,y --facing deg], picture <id>, use <id> <story>, delete <id>)
     python3 -m storyforge pack <story>           bundle a story into one file to send to someone (unpack <file> adds it)
     python3 -m storyforge post <story> youtube   upload to YouTube, private by default (after youtube-login; untested)
     python3 -m storyforge launcher               add story-forge to the desktop's application menu
@@ -121,9 +134,54 @@ def cmd_setup(a):
 def cmd_new(a):
     from . import storyfiles
     d = os.path.join(REPO, "stories", a.name)
-    try: storyfiles.new_story(d, "book" if a.book else "film")
-    except ValueError: sys.exit(f"{d} already exists")
+    try: storyfiles.new_story(d, a.kind or ("cinematic" if a.cinematic else "book" if a.book else "film"))
+    except ValueError as e: sys.exit(f"not created: {e}")
+    if a.kind: return print("created", d, f"- its page is page/index.html; follow .claude/skills/{a.kind}/SKILL.md to make it")
+    if a.cinematic: return print("created", d, "- a cinematic story: edit cinematic/src/ (beats.json and the drawing code) and cinematic/audio/audio.py")
     print("created", d, "- a story book: edit page/index.html (start with STORY at the top of its script)" if a.book else "- edit story.json (the words) and scene.py (the pictures)")
+
+
+def cmd_cine(a):
+    """A cinematic story's own loop: build the page, make its sound, look at stills, render the MP4."""
+    from . import cinematic
+    d = story_dir(a.story)
+    if not cinematic.is_cinematic(d): sys.exit(f"{d} is not a cinematic story (it has no cinematic/src/beats.json)")
+    if a.what == "audio":
+        for n in cinematic.voices(d): print(f"  narration at {n['t']:6.2f} s, {n['d']:5.2f} s long: {n['text'][:60]}")
+        cinematic.build(d); cinematic.tool(d, "audio")
+    cinematic.build(d)
+    if a.what == "stills":
+        if not a.times: sys.exit("give the times in seconds, for example: cine <story> stills 1,4.5,9")
+        cinematic.tool(d, "stills", a.times, *(["--scale", "0.5"] if a.draft else []))
+    elif a.what == "design": cinematic.tool(d, "design")
+    elif a.what == "render":
+        cinematic.tool(d, "render", *(["--scale", "0.5"] if a.draft else []), *(["--from", a.start] if a.start else []), *(["--to", a.to] if a.to is not None else []))
+
+
+def cmd_pyfilm(a):
+    """A story whose frames are drawn in Python: speak the narration, draw the character sheet or stills, render the video and its page."""
+    from . import pyfilm
+    d = story_dir(a.story)
+    if a.what == "voice": return pyfilm.voice(d)
+    pyfilm.tool(d, a.what, *([a.times] if a.times else []), *(["--from", a.start] if a.start else []), *(["--to", a.to] if a.to is not None else []))
+
+
+def cmd_skill(a):
+    """List skills, bring one in from a .zip or folder, or remove one. A skill with `makes:` adds a kind of story."""
+    from . import skillfiles
+    if a.what == "list":
+        for s in skillfiles.skills(): print(f"  {s['name']:<24} " + (f"[makes: {s['makes']}] " if s["makes"] else "") + s["description"][:90])
+        return
+    if not a.target: sys.exit("say which: skill add <zip or folder>, or skill remove <name>")
+    try:
+        if a.what == "remove": skillfiles.remove_skill(a.target); return print("removed", a.target)
+        name, kept, left = skillfiles.add_skill(os.path.expanduser(a.target), makes=a.makes, replace=a.replace, name=a.name)
+    except ValueError as e: sys.exit(f"not done: {e}")
+    s = skillfiles.read(name); print(f"added skill '{name}' ({len(kept)} files) in .claude/skills/{name}/")
+    if left: print(f"left out {len(left)} files with names or kinds a skill does not keep: " + ", ".join(left[:8]) + (" ..." if len(left) > 8 else ""))
+    print(f"It adds a kind of story: {s['makes']}. Start one with: python3 -m storyforge new <name> --kind {name}" if s["makes"] else
+          "It is a recipe the assistant uses when it fits. To make it a kind of story, add it again with --makes \"Short Name\" --replace.")
+    print("A skill is instructions the assistant will follow, and may hold scripts: read it if you are not sure about where it came from.")
 
 
 def cmd_look(a):
@@ -226,6 +284,98 @@ def cmd_avatar(a):
     print("avatar pictures:", d)
 
 
+def cmd_character(a):
+    """The character library (see charfiles.py): list, show, make, build pictures and a 3D model, use in a story, pull from the web."""
+    from . import charfiles as cf
+    need = lambda what: a.target or sys.exit(f"say {what}: see `storyforge --help`")
+    try:
+        if a.what == "list":
+            for e in cf.everything():
+                f = e["forms"]; has = ", ".join(x for x in (f["body"] and f"body ({f['body']})", f["mesh"] and "3D model", f["picture"] and "2D picture", e.get("voice") and "voice") if x)
+                print(f"  {e['id']:<24} {e['name']:<24} {has or 'only a description so far'}")
+            return
+        if a.what == "show":
+            e = cf.get(need("which character")); d = os.path.relpath(cf.folder(e["id"]), REPO)
+            print(json.dumps({k: e[k] for k in (*cf.FIELDS, "forms") if k in e}, indent=2))
+            print(f"record: library/characters/{e['id']}.json   portrait: library/characters/{e['id']}.png   folder: {d}/")
+            if e["refs"]: print("reference pictures (open them with the Read tool): " + ", ".join(f"{d}/refs/{r}" for r in e["refs"]))
+            return
+        if a.what == "new":
+            cid = cf.create(need("a name"), about=a.about or "")
+            return print(f"created the character '{cid}': edit library/characters/{cid}.json, then run: storyforge character picture {cid}")
+        if a.what == "delete":
+            cf.delete(need("which character")); return print("deleted", a.target)
+        if a.what == "web":
+            if a.pull:
+                r = cf.web_pull(need("the page title"), a.lang, cid=a.into); print(f"pulled '{r['source']['title']}' into the character '{r['id']}'. {r['note']}")
+                return print(f"See it with: storyforge character show {r['id']}   (the words are CC BY-SA from Wikipedia; the picture is a reference, with its licence under \"source\")")
+            for r in cf.web_search(need("who or what to look for"), a.lang): print(f"  {r['title']}" + (f" - {r['description']}" if r["description"] else "") + (" [has a picture]" if r["thumb"] else ""))
+            return print('Pull one with: storyforge character web "<title>" --pull')
+        if a.what == "pull":
+            r = cf.pull_url(need("which character"), a.more or sys.exit("give the link too: character pull <id> <link>"))
+            return print(f"kept as {r['file']} in library/characters/{a.target}/ ({'its 3D model' if r['what'] == 'model' else 'a reference picture'})")
+        if a.what == "use":
+            r = cf.use(need("which character"), story_dir(a.more or sys.exit("say which story too: character use <id> <story>")))
+            return print(f"{r['name']} is in the story as \"{r['id']}\"" + (f" (files: {', '.join(r['files'])})" if r["files"] else "") + f".\n{r['say']}")
+        if a.what == "picture":
+            e = cf.get(need("which character"))
+            if not e["forms"]["body"] and not os.path.isfile(cf.folder(e["id"], "model.glb")):
+                return print(f"{e['name']} has no body or 3D model, so there is nothing to build" + ("; its picture is its 2D form." if e["forms"]["picture"] else ". Give it a \"kind\" first."))
+            run_blender(["--python", RUN, "--", "character", e["id"]], cf.folder(e["id"], "build.log"))
+            print(f"portrait: library/characters/{e['id']}.png (look at it with the Read tool)\ncut-out picture and 3D model: {os.path.relpath(cf.folder(e['id']), REPO)}/sprite.png and view.glb")
+    except ValueError as e:
+        sys.exit(f"not done: {e}")
+
+
+def cmd_scene(a):
+    """The scene library (see scenefiles.py): list, show, make, stand characters in one, build its picture and 3D model, use in a story."""
+    from . import scenefiles as sf
+    need = lambda what: a.target or sys.exit(f"say {what}: see `storyforge --help`")
+    try:
+        if a.what == "list":
+            for e in sf.everything():
+                s = sf.SETS[e["set"]]; who = ", ".join(c["name"] for c in e["characters"]) or "nobody yet"
+                print(f"  {e['id']:<28} {e['name']:<28} {s['label'].lower()}{' (' + e['time'] + ')' if len(s['times']) > 1 else ''}: {who}")
+            return
+        if a.what == "sets":
+            for k, s in sf.SETS.items(): print(f"  {k:<12} {s['label']:<16} acting area x {s['area'][0]}..{s['area'][1]}, y {s['area'][2]}..{s['area'][3]}; time: {', '.join(s['times'])}. {s['about']}")
+            return
+        if a.what == "show":
+            e = sf.get(need("which scene")); s = sf.SETS[e["set"]]
+            print(json.dumps({k: e[k] for k in sf.FIELDS if k in e}, indent=2))
+            print(f"record: library/scenes/{e['id']}.json   picture: library/scenes/{e['id']}.png" + ("" if e["picture"] else " (not made yet)") + (" (older than the record: build it again)" if e["stale"] else ""))
+            print(f"set '{e['set']}': acting area x {s['area'][0]}..{s['area'][1]}, y {s['area'][2]}..{s['area'][3]} (the camera side is -Y); time of day: {', '.join(s['times'])}")
+            print("what stands there: " + (", ".join(f"{t['name']} at ({t['at'][0]}, {t['at'][1]}), {t['size'][0]} x {t['size'][1]} m" for t in s["things"]) or "nothing"))
+            gone = [c["id"] for c in e["characters"] if c.get("missing")]
+            if gone: print("no longer in the character library (left out when it is built): " + ", ".join(gone))
+            return
+        if a.what == "new":
+            if a.set and a.set not in sf.SETS: sys.exit(f"unknown set {a.set!r}; choose from {', '.join(sf.SETS)}")
+            if a.time and a.time not in sf.SETS[a.set or "stage"]["times"]: sys.exit(f"the {a.set or 'stage'} set has no time {a.time!r}; it has: {', '.join(sf.SETS[a.set or 'stage']['times'])}")
+            sid = sf.create(need("a name"), about=a.about or "", set=a.set or "stage", time=a.time or "")
+            return print(f"created the scene '{sid}': add characters with `storyforge scene add {sid} <character id>`, then run: storyforge scene picture {sid}")
+        if a.what == "delete":
+            sf.delete(need("which scene")); return print("deleted", a.target)
+        if a.what == "add":
+            at = None
+            if a.at:
+                try: at = [float(v) for v in a.at.split(",")]; assert len(at) == 2
+                except (ValueError, AssertionError): sys.exit("give the place as x,y in metres, for example: --at -1.5,0.5")
+            e = sf.add_character(need("which scene"), a.more or sys.exit("say which character too: scene add <id> <character id>"), at, a.facing)
+            c = next(c for c in e["characters"] if c["id"] == a.more)
+            return print(f"{c['name']} stands in '{e['id']}' at ({c['at'][0]}, {c['at'][1]}) facing {c['facing']:g}. See it with: storyforge scene picture {e['id']}")
+        if a.what == "use":
+            r = sf.use(need("which scene"), story_dir(a.more or sys.exit("say which story too: scene use <id> <story>")))
+            return print(f"The scene '{r['name']}' is in the story as \"{r['id']}\"" + (f" (files: {', '.join(r['files'])})" if r["files"] else "")
+                         + (f" (cast: {', '.join(r['cast'].values())})" if r["cast"] else "") + f".\n{r['say']}")
+        if a.what == "picture":
+            e = sf.get(need("which scene"))
+            run_blender(["--python", RUN, "--", "scene", e["id"]], sf.folder(e["id"], "build.log"))
+            print(f"picture: library/scenes/{e['id']}.png (look at it with the Read tool)\n3D model: {os.path.relpath(sf.folder(e['id']), REPO)}/view.glb")
+    except ValueError as e:
+        sys.exit(f"not done: {e}")
+
+
 def cmd_previs(a):
     """Gray-box previs and a shot sheet: motion references to hand to an AI video model."""
     d = story_dir(a.story); blend = out(d, name_of(d) + ".blend")
@@ -255,7 +405,7 @@ def cmd_unpack(a):
         names = [n for n in z.namelist() if not n.endswith("/")]; roots = {n.split("/")[0] for n in names}
         if len(roots) != 1: sys.exit("This does not look like a story-forge pack.")
         name = roots.pop(); dest = os.path.join(REPO, "stories", name); rels = [n[len(name) + 1:] for n in names]
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) or "story.json" not in rels or not ("scene.py" in rels or "page/index.html" in rels) \
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) or "story.json" not in rels or not ("scene.py" in rels or "page/index.html" in rels or "cinematic/src/beats.json" in rels or "film/video.py" in rels) \
                 or any(not (storyfiles.pack_ok(r) or r == name + ".mp4") for r in rels): sys.exit("This does not look like a story-forge pack.")
         if os.path.exists(dest): sys.exit(f"You already have a story called {name}. Rename or remove it first.")
         for n, r in zip(names, rels):
@@ -321,11 +471,27 @@ def main():
     sub.add_parser("launcher").set_defaults(fn=cmd_launcher)
     sub.add_parser("youtube-login").set_defaults(fn=cmd_youtube_login)
     p = sub.add_parser("avatar"); p.add_argument("id"); p.set_defaults(fn=cmd_avatar)
+    p = sub.add_parser("character"); p.add_argument("what", choices=["list", "show", "new", "picture", "use", "web", "pull", "delete"]); p.add_argument("target", nargs="?"); p.add_argument("more", nargs="?")
+    p.add_argument("--about", help="for new: who the character is"); p.add_argument("--pull", action="store_true", help="for web: make a character from the page with this title")
+    p.add_argument("--into", help="for web --pull: add the page to this character instead of making a new one"); p.add_argument("--lang", default="en", help="for web: which Wikipedia"); p.set_defaults(fn=cmd_character)
+    p = sub.add_parser("scene"); p.add_argument("what", choices=["list", "sets", "show", "new", "add", "picture", "use", "delete"]); p.add_argument("target", nargs="?"); p.add_argument("more", nargs="?")
+    p.add_argument("--set", help="for new: which set it is built on (see: scene sets)"); p.add_argument("--time", help="for new: day or evening, on the sets that have both")
+    p.add_argument("--about", help="for new: what this place is"); p.add_argument("--at", help="for add: where they stand, as x,y in metres"); p.add_argument("--facing", type=float, help="for add: degrees; 0 looks at the camera")
+    p.set_defaults(fn=cmd_scene)
     p = sub.add_parser("pack"); p.add_argument("story"); p.add_argument("--video", action="store_true", help="include the finished video"); p.set_defaults(fn=cmd_pack)
     p = sub.add_parser("unpack"); p.add_argument("file"); p.set_defaults(fn=cmd_unpack)
     p = sub.add_parser("post"); p.add_argument("story"); p.add_argument("platform"); p.add_argument("--public", action="store_true"); p.set_defaults(fn=cmd_post)
     p = sub.add_parser("setup"); p.add_argument("--check", action="store_true", help="only report, install nothing"); p.set_defaults(fn=cmd_setup)
-    p = sub.add_parser("new"); p.add_argument("name"); p.add_argument("--book", action="store_true", help="a story book (an interactive page) instead of a film"); p.set_defaults(fn=cmd_new)
+    p = sub.add_parser("new"); p.add_argument("name"); p.add_argument("--book", action="store_true", help="a story book (an interactive page) instead of a film")
+    p.add_argument("--cinematic", action="store_true", help="a cinematic story (hand-drawn 2D animation) instead of a film")
+    p.add_argument("--kind", help="a kind of story that a skill adds: the skill's name (see: skill list)"); p.set_defaults(fn=cmd_new)
+    p = sub.add_parser("skill"); p.add_argument("what", choices=["list", "add", "remove"]); p.add_argument("target", nargs="?"); p.add_argument("--makes", help="the kind of story this skill adds, e.g. \"Comic strip\"")
+    p.add_argument("--name", help="save it under this name"); p.add_argument("--replace", action="store_true"); p.set_defaults(fn=cmd_skill)
+    p = sub.add_parser("cine"); p.add_argument("story"); p.add_argument("what", choices=["build", "audio", "stills", "design", "render"])
+    p.add_argument("times", nargs="?", help="for stills: comma-separated seconds"); p.add_argument("--draft", action="store_true", help="half size, faster")
+    p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.set_defaults(fn=cmd_cine)
+    p = sub.add_parser("pyfilm"); p.add_argument("story"); p.add_argument("what", choices=["voice", "cast", "stills", "render"]); p.add_argument("times", nargs="?", help="for stills: comma-separated seconds")
+    p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.set_defaults(fn=cmd_pyfilm)
     p = sub.add_parser("look"); p.add_argument("story"); p.add_argument("--press", help="CSS selectors to click in order, separated by commas"); p.add_argument("--wait", type=float, default=4.0, help="seconds to wait before the picture")
     p.add_argument("--out", help="picture file name inside build/ (default look.png)"); p.set_defaults(fn=cmd_look)
     for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("previs", cmd_previs), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):
@@ -337,7 +503,10 @@ def main():
     p.set_defaults(fn=cmd_export)
     p = sub.add_parser("studio"); p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true"); p.set_defaults(fn=cmd_studio)
-    a = ap.parse_args(); a.fn(a)
+    argv = sys.argv[1:]
+    for i, v in enumerate(argv[:-1]):                    # "--at -1.5,0.5": a place that starts with a minus sign is still a value, not an option
+        if v == "--at" and re.fullmatch(r"-[\d.]+,-?[\d.]+", argv[i + 1]): argv[i:i + 2] = ["--at=" + argv[i + 1]]; break
+    a = ap.parse_args(argv); a.fn(a)
 
 
 if __name__ == "__main__":

@@ -142,11 +142,20 @@ def elevenlabs_key():
     return key
 
 
-def _eleven_call(url, body=None, timeout=120):
-    import urllib.request, urllib.error
+def _eleven_call(url, body=None, timeout=120, form=None):
+    """One request to ElevenLabs. `body` is sent as JSON; `form` as an upload: [(field, value)] where a value is text or (file name, bytes)."""
+    import urllib.request, urllib.error, uuid
     key = elevenlabs_key()
     if not key: raise RuntimeError("ElevenLabs is not set up: put your key in ~/.config/storyforge/elevenlabs_key")
-    req = urllib.request.Request(url, json.dumps(body).encode() if body is not None else None, {"xi-api-key": key, "Content-Type": "application/json"})
+    data = json.dumps(body).encode() if body is not None else None; kind = "application/json"
+    if form is not None:
+        edge = uuid.uuid4().hex; kind = "multipart/form-data; boundary=" + edge; data = b""
+        for field, v in form:
+            head = f'--{edge}\r\nContent-Disposition: form-data; name="{field}"'
+            if isinstance(v, tuple): data += (head + f'; filename="{v[0]}"\r\nContent-Type: audio/wav\r\n\r\n').encode() + v[1] + b"\r\n"
+            else: data += (head + "\r\n\r\n" + str(v) + "\r\n").encode()
+        data += f"--{edge}--\r\n".encode()
+    req = urllib.request.Request(url, data, {"xi-api-key": key, "Content-Type": kind})
     try:
         return urllib.request.urlopen(req, timeout=timeout).read()
     except urllib.error.HTTPError as e:
@@ -200,6 +209,66 @@ def elevenlabs_say(text, path, voice, model="eleven_multilingual_v2", pitch=1.0,
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(pcm[:len(pcm) // 2 * 2])
         os.makedirs(ELEVEN_CACHE, exist_ok=True); _sh.copyfile(path, kept)
     if pitch != 1.0: repitch(path, pitch)
+
+
+# ---- ElevenLabs beyond reading lines: a voice made to order for a character. Each of these uses the person's ElevenLabs account
+# (credits, and a place among their voices), so the studio only calls them when the person presses the button for it.
+
+def elevenlabs_design(description, text=""):
+    """Voices invented from a description ("a gruff old sea captain, slow and warm"). Returns [{"id", "file", "seconds"}]: a few
+    tries to listen to, kept as MP3 files in the cache. Nothing is added to the account until elevenlabs_keep(id, ...)."""
+    import base64
+    description = " ".join(str(description).split())
+    if len(description) < 20: raise ValueError("describe the voice in a sentence: who is speaking, their age, accent and manner")
+    body = {"voice_description": description[:1000]}
+    if 100 <= len(text or "") <= 1000: body["text"] = text
+    else: body["auto_generate_text"] = True
+    d = json.loads(_eleven_call("https://api.elevenlabs.io/v1/text-to-voice/design", body, timeout=180)); out = []
+    os.makedirs(os.path.join(ELEVEN_CACHE, "design"), exist_ok=True)
+    for p in d.get("previews", []):
+        gid = "".join(c for c in str(p.get("generated_voice_id", "")) if c.isalnum())[:64]
+        if not gid or not p.get("audio_base_64"): continue
+        f = os.path.join(ELEVEN_CACHE, "design", gid + ".mp3"); open(f, "wb").write(base64.b64decode(p["audio_base_64"]))
+        out.append({"id": gid, "file": f, "seconds": p.get("duration_secs")})
+    if not out: raise RuntimeError("ElevenLabs returned no voices for that description")
+    return out
+
+
+def elevenlabs_keep(generated_id, name, description):
+    """Add a designed voice to the person's ElevenLabs account under `name`. Returns its voice id, ready for {"engine": "elevenlabs", "voice": id}."""
+    d = json.loads(_eleven_call("https://api.elevenlabs.io/v1/text-to-voice", {"voice_name": str(name)[:80], "voice_description": " ".join(str(description).split())[:1000],
+                                                                             "generated_voice_id": generated_id}))
+    _eleven["at"] = 0.0
+    return d["voice_id"]
+
+
+def elevenlabs_clone(name, wavs, description=""):
+    """An instant copy of a real voice from recordings (paths of WAV files; a minute or more of clean speech works best), added to the
+    person's account. Only for the person's own voice or one they have permission to copy: the studio asks them to confirm that first."""
+    form = [("name", str(name)[:80])] + ([("description", str(description)[:500])] if description else [])
+    for w in wavs: form.append(("files", (os.path.basename(w), open(w, "rb").read())))
+    if len(form) < 2 or not any(isinstance(v, tuple) for _, v in form): raise ValueError("choose at least one recording of the voice")
+    d = json.loads(_eleven_call("https://api.elevenlabs.io/v1/voices/add", form=form, timeout=300))
+    _eleven["at"] = 0.0
+    return d["voice_id"]
+
+
+def elevenlabs_shared(search="", page_size=12):
+    """Voices other people share in the ElevenLabs voice library, matching the search words: [{"id", "owner", "name", "description", "preview", "free"}]."""
+    import urllib.parse
+    q = urllib.parse.urlencode({"page_size": max(1, min(30, int(page_size))), **({"search": str(search)[:80]} if search else {"featured": "true"})})
+    d = json.loads(_eleven_call("https://api.elevenlabs.io/v1/shared-voices?" + q, timeout=30))
+    return [{"id": v["voice_id"], "owner": v["public_owner_id"], "name": v.get("name") or v["voice_id"], "description": (v.get("description") or "")[:200],
+             "about": ", ".join(x for x in (v.get("gender"), v.get("age"), v.get("accent"), v.get("use_case")) if x), "preview": v.get("preview_url"),
+             "free": bool(v.get("free_users_allowed"))} for v in d.get("voices", [])]
+
+
+def elevenlabs_add_shared(owner, voice_id, name):
+    """Add a voice from the shared library to the person's account. Returns its voice id there."""
+    ok = lambda x: "".join(c for c in str(x) if c.isalnum())[:80]
+    d = json.loads(_eleven_call(f"https://api.elevenlabs.io/v1/voices/add/{ok(owner)}/{ok(voice_id)}", {"new_name": str(name)[:80]}, timeout=60))
+    _eleven["at"] = 0.0
+    return d["voice_id"]
 
 
 def seconds(path):

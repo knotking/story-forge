@@ -1,0 +1,15 @@
+{
+  "name": "Hawkeye",
+  "about": "An archer with no powers at all who never misses. He is down to earth, a bit tired, and funny about being the ordinary one among giants. He wants to finish the job and get back to his family.",
+  "appearance": "A fit man with short brown hair in a purple sleeveless vest and black trousers, with an arm guard, a quiver of purple-feathered arrows on his back and a tall bow.",
+  "kind": "hero:hawk",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.03,
+    "pitch": 1.04
+  },
+  "from": "The Avengers (Marvel); story-forge's own hero figures",
+  "look": {},
+  "scale": 1.0
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Thor",
+  "about": "A prince from a kingdom in the sky who commands thunder and loves a good feast. He is loud, warm and noble, speaks grandly as if every sentence were a toast, and laughs easily. He wants to prove himself worthy.",
+  "appearance": "A huge, broad-shouldered man with long blond hair and a short beard, dark armour with silver discs on the chest, a long red cape, and a heavy square hammer with a short handle.",
+  "kind": "hero:thor",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_GB-alan-medium",
+    "stretch": 1.06,
+    "pitch": 0.88
+  },
+  "from": "The Avengers (Marvel); story-forge's own hero figures",
+  "look": {},
+  "scale": 1.0
+}

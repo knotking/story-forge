@@ -1,0 +1,96 @@
+{
+  "title": "How the Second World War Was Won",
+  "duration": 114.7,
+  "fps": 24,
+  "cues": {
+    "radar": 0.0,
+    "radar-say1": 1.8,
+    "radar-say2": 8.34,
+    "codes": 14.5,
+    "codes-say1": 15.5,
+    "convoy": 25.1,
+    "convoy-say1": 26.1,
+    "east": 33.5,
+    "east-say1": 34.5,
+    "east-say2": 39.88,
+    "factory": 46.9,
+    "factory-say1": 47.9,
+    "midway": 55.5,
+    "midway-say1": 56.5,
+    "dday": 63.5,
+    "dday-say1": 64.5,
+    "elbe": 74.1,
+    "elbe-say1": 75.1,
+    "elbe-say2": 80.58,
+    "tokyo": 86.0,
+    "tokyo-say1": 87.0,
+    "tokyo-say2": 93.86,
+    "dawn": 97.1,
+    "dawn-say1": 98.1,
+    "dawn-say2": 106.5
+  },
+  "narration": [
+    {
+      "at": "radar-say1",
+      "text": "Nineteen forty. Most of Europe had fallen, and Britain stood nearly alone."
+    },
+    {
+      "at": "radar-say2",
+      "text": "Radar, and a few thousand airmen, kept the invasion away."
+    },
+    {
+      "at": "codes-say1",
+      "text": "At Bletchley Park, building on Polish work, codebreakers cracked the Enigma cipher, and read the enemy's orders."
+    },
+    {
+      "at": "convoy-say1",
+      "text": "On the Atlantic, convoys fought through the submarines to keep the islands fed and armed."
+    },
+    {
+      "at": "east-say1",
+      "text": "In the east, the Soviet Union fought the largest battles of the war."
+    },
+    {
+      "at": "east-say2",
+      "text": "At Stalingrad, a whole German army was surrounded, and the tide turned."
+    },
+    {
+      "at": "factory-say1",
+      "text": "Then came the factories. America alone built three hundred thousand aircraft."
+    },
+    {
+      "at": "midway-say1",
+      "text": "In the Pacific, at Midway, four Japanese carriers were sunk in a single battle."
+    },
+    {
+      "at": "dday-say1",
+      "text": "On the sixth of June, nineteen forty-four, the Allies landed in Normandy: the largest invasion by sea in history."
+    },
+    {
+      "at": "elbe-say1",
+      "text": "Armies closed in from east and west, and met on the river Elbe."
+    },
+    {
+      "at": "elbe-say2",
+      "text": "In May, nineteen forty-five, Germany surrendered."
+    },
+    {
+      "at": "tokyo-say1",
+      "text": "In August, after two atomic bombs and a Soviet attack, Japan surrendered too."
+    },
+    {
+      "at": "tokyo-say2",
+      "text": "The war was over."
+    },
+    {
+      "at": "dawn-say1",
+      "text": "It was won by many nations together: by codebreakers and factory workers, as much as soldiers."
+    },
+    {
+      "at": "dawn-say2",
+      "text": "And it cost more than sixty million lives."
+    }
+  ],
+  "fadeOut": 2.5,
+  "poster": 80.1
+}

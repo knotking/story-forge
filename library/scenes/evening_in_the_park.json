@@ -1,0 +1,32 @@
+{
+  "name": "Evening in the Park",
+  "about": "The park just after sunset, with the lamp lit. Mira is showing Nana Rose her newest invention while Pepper waits on the path, hoping somebody will throw a ball.",
+  "set": "park",
+  "time": "evening",
+  "characters": [
+    {
+      "id": "mira_the_inventor",
+      "at": [
+        -1.2,
+        -0.6
+      ],
+      "facing": 60.0
+    },
+    {
+      "id": "nana_rose",
+      "at": [
+        0.4,
+        -0.2
+      ],
+      "facing": -50.0
+    },
+    {
+      "id": "pepper",
+      "at": [
+        -0.2,
+        -1.9
+      ],
+      "facing": 20.0
+    }
+  ]
+}

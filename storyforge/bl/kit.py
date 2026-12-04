@@ -3,7 +3,7 @@
 Everything here runs inside Blender. Call `use(scene)` first; objects are then created in that scene.
 Times are in seconds; `F(sec)` converts to a frame number.
 """
-import bpy, bmesh, math, random
+import bpy, bmesh, math, os, random
 from mathutils import Vector, Matrix, Euler
 
 
@@ -209,6 +209,13 @@ def camera(name, lens, start, cam_keys, target_keys):
     return c
 
 
+class Place:
+    """A library scene built into a film (see Story.library_scene): the set's handles and the Actors standing in it."""
+
+    def __init__(self, name, about, set_, time, handles):
+        self.name = name; self.about = about; self.set = set_; self.time = time; self.handles = handles; self.actors = {}
+
+
 class Story:
     """Timing for a narrated story: when each voice line starts and how long it lasts."""
 
@@ -232,13 +239,37 @@ class Story:
         spec = self.cfg.get("cast", {}).get(cast_id)
         if spec is None:
             raise KeyError(f"no character {cast_id!r} under \"cast\" in story.json")
+        path = spec.get("path")
+        if path and not os.path.isabs(path):               # a model or picture file: kept in the story's folder, or in the shared library (a path from the repo's top)
+            repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            path = next((p for p in (os.path.join(self.dir, path), os.path.join(repo, path)) if os.path.exists(p)), path)
         a = cast.make(spec["kind"], spec.get("name") or cast_id.title(), look=spec.get("look"), scale=spec.get("scale", 1.0),
-                      **({"path": spec["path"], "height": spec.get("height")} if spec["kind"] == "file" else {}))
+                      **({"path": path, "height": spec.get("height")} if spec["kind"] in ("file", "picture") else {}))
         a.story = self; self.actors.append(a); a.root["sf_cast"] = cast_id
         dx, dy = (self.cfg.get("placements", {}).get(cast_id) or (0, 0))[:2]      # moved by hand in the studio: shifts the whole path
         if dx or dy:
             holder = empty(a.root.name + "_Place"); holder.location = (dx, dy, 0); a.root.parent = holder
         return a
+
+    def library_scene(self, scene_id):
+        """Start from a scene of the scene library that was brought into this story (`storyforge scene use <id> <story>`, listed under
+        "scenes" in story.json): build its set with its time of day and stand its characters at their spots. Returns a Place:
+        `.handles` is what the set's build() returns, `.actors` holds each character's Actor by cast id (already placed, at second 0),
+        `.name`, `.about`, `.set` and `.time` say what it is. Direct the actors from there."""
+        import importlib
+        from .. import scenefiles
+        spec = self.cfg.get("scenes", {}).get(scene_id)
+        if spec is None:
+            raise KeyError(f"no scene {scene_id!r} under \"scenes\" in story.json (bring it in with: storyforge scene use {scene_id} <story>)")
+        info = scenefiles.SETS.get(spec.get("set"))
+        if info is None:
+            raise ValueError(f"scene {scene_id!r} is built on an unknown set {spec.get('set')!r}")
+        mod = importlib.import_module("storyforge.bl.sets." + spec["set"])
+        handles = mod.build(self.scene, **({"time": spec.get("time") or "day"} if len(info["times"]) > 1 else {}))
+        place = Place(spec.get("name") or scene_id, spec.get("about") or "", spec["set"], spec.get("time") or info["times"][0], handles)
+        for c in spec.get("characters") or []:
+            place.actors[c["cast"]] = self.cast(c["cast"]).place(0, tuple(c["at"][:2]), facing=c.get("facing") or 0)
+        return place
 
     def actor(self, cast_id):
         """Older form of cast(): returns the raw parts - (root, head, arms) for a robot, (root, arms) for a baker, else root."""

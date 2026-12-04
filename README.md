@@ -12,6 +12,25 @@ idea ─▶ story.json (words, voices, music, effects) ─▶ voices + music ─
 
 **Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md)
 
+## Sample output
+
+Three finished cinematic stories (hand-drawn 2D animation, drawn in code, no Blender) come with the repository. Each was made from a
+one-line request, and each plays in the studio with narration, music and sound effects.
+
+| | Story | The request | What it shows |
+|---|---|---|---|
+| <img src="stories/how_ww2_was_won/page/poster.jpg" width="260"> | **How the Second World War Was Won**<br>`stories/how_ww2_was_won` · 1 min 55 s · English | "create another movie using this skill: How the world war 2 was won" | Ten shots from the radar masts of 1940 to the dawn after: the codebreakers, the Atlantic convoys, Stalingrad, the factories, Midway, Normandy, the meeting on the Elbe and the surrender in Tokyo Bay |
+| <img src="stories/bhagavad_gita/page/poster.jpg" width="260"> | **भगवद् गीता (The Bhagavad Gita)**<br>`stories/bhagavad_gita` · 3 min 23 s · Hindi | "create cinematic on bhagawat gita, give all the characters and combine the stories into one story. make it easy to understand", then "change the voice to a soft meditative voice and speak in hindi" | Thirteen scenes with twelve named characters: the two sides at Kurukshetra, Arjuna's doubt, four teachings each with its own picture, the universal form, and Arjuna standing again |
+| <img src="stories/einstein_inventions/page/poster.jpg" width="260"> | **Einstein's Inventions**<br>`stories/einstein_inventions` · 1 min 43 s · English | "create story on einstein inventions - all of them" | The patents and gadgets, one shot each, then the ideas on a blackboard and the night sky |
+
+To watch one, start the studio (`uv run storyforge studio`), open the story from Stories and press play. The page itself is
+`stories/<name>/page/index.html`, one file with the sound inside, and opens in any browser. For the MP4, press ● Render video under the
+film and then ⬇ Download video, or run `uv run storyforge cine <name> render` (about a minute; the file lands in `stories/<name>/build/`).
+
+Worth knowing before showing them to anyone: the facts in the two history films and the retelling and Hindi translation of the Gita were
+written by the assistant and have not been checked by a historian, a scholar or a Hindi speaker. The Gita film needs the Hindi Piper voice
+`hi_IN-priyamvada-medium` only if you rebuild its sound; playing it needs nothing.
+
 ## Quick start
 
 With [uv](https://docs.astral.sh/uv/) installed, from a fresh clone:
@@ -41,6 +60,8 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `new <name>` | Start a story from the template in `stories/<name>/` |
 | `voices <story>` | Synthesize voice lines, music and sound effects; write subtitles (`.srt`) |
 | `cast <story>` | Render portraits of the story's characters |
+| `scene list` | The scene library: places with library characters standing in them, reused in any kind of story. Also `sets`, `show`, `new "<name>" --set park --time evening`, `add <id> <character id> --at x,y --facing deg`, `picture <id>` (picture and 3D model), `use <id> <story>`, `delete`. See [docs/scenes.md](docs/scenes.md). |
+| `character list` | The character library: characters made once and reused in any kind of story. Also `show`, `new`, `picture <id>` (portrait, cut-out and 3D model), `use <id> <story>`, `web "<who>"` (look one up on Wikipedia), `pull <id> <link>`, `delete` |
 | `build <story>` | Build the Blender scene and save it as `build/<story>.blend` |
 | `stills <story> 1,240,600` | Render preview frames as PNGs (half resolution, fast) |
 | `previs <story>` | Gray-box previs for AI video models: the film and one clip per shot with the shot name, lens and timecode stamped on, a start frame per shot, `shots.json` and a prompt sheet (about 35 s for a 30 s film) |
@@ -60,8 +81,16 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 
 `python3 -m storyforge studio`, then open http://127.0.0.1:8765 (it only listens on this computer).
 
-- **One chat window** (right) is where everything happens: new stories, changes, results and problems all go
-  through it, across all your stories. It is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
+- **Characters** (a tab on the home screen, or http://127.0.0.1:8765/characters) is the character library: make a character by talking it through with
+  the assistant, from pictures or a video, or by looking it up on the web; give it a voice (with an ElevenLabs key: design one from a description,
+  pick one from their voice library, or copy your own); walk around it in 3D, full screen or in a headset; and put it into any story. A film gets
+  its jointed 3D body, a story book its cut-out picture and model, a cinematic story its description to draw from. See [docs/characters.md](docs/characters.md).
+- **Scenes** (in the Library, or http://127.0.0.1:8765/scenes) is the scene library: choose a place (a park, a street, a kitchen and more) and a time
+  of day, stand characters from your library on its floor plan, turn them, and see the result in 3D. Build it by hand or by chat, then start any
+  story from it: a film gets the characters and the place ready to direct, a story book its picture and 3D model, a cinematic story its
+  description to draw from. See [docs/scenes.md](docs/scenes.md).
+- **The chat** (right) belongs to the open story, and each story keeps its own conversation. It is where everything happens: new stories, changes, results and problems all go
+  through it. It is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
   Rosie a deeper voice"). Claude Code does the work: it edits the story and
   replies in plain words while you watch its steps; the preview then rebuilds by itself. Every change can be
   undone, and Before / after shows frames side by side. Click a timeline line, a frame or a character to point at it.
@@ -76,7 +105,7 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   in place of the generated voice. They are saved as WAV files in the story's `sounds/` folder.
 - **Subtitles** can be burned into the picture (Sound tab); they re-flow for vertical and square versions.
 - **Usage** shows time, tokens and cost per agent and per request, as reported by each agent's tool.
-- **🎨 Colours** (top right) switches the app between dark, midnight, warm and light, with six highlight colours.
+- **⚙ Settings** (top right) holds the colours (dark, midnight, warm and light, with six highlight colours), the AI models that run on this computer, and the guide and welcome.
 - **Progress**: while the studio works, a bar above the film shows every step of the workflow (writing, voices and
   sound, scene, preview frames, draft video, 3D view), which one is running, the overall percent and the time left.
   Video steps count real frames; the others go by how long that step took last time for the story.
@@ -153,7 +182,8 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 ## Working with Claude
 
 - **Claude Code in this folder.** `CLAUDE.md` tells Claude how the toolkit works; ask for a story or a
-  change in plain words, or run the `/film-story` skill (or `/story-book` for an interactive story book).
+  change in plain words, or run the `/film-story` skill (or `/story-book` for an interactive story book, or `/cinematic-story` for a
+  hand-drawn 2D animation).
 - **The studio's chat.** Runs Claude Code on this machine against the open story; see above. The agent layer
   (`storyforge/agents.py`) also has Codex and Gemini adapters, switched off and never seen working; turn them on
   with `STORYFORGE_AGENTS=claude,codex,gemini`.
@@ -165,6 +195,8 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 ```
 storyforge/
   cli.py, studio.py, studio.html   command line and browser studio
+  charfiles.py, characters.html, character_view.html   the character library, its page and its 3D view
+  scenefiles.py, scenes.html, scene_view.html          the scene library, its page and its 3D view
   agents.py                        the agent layer: Claude Code (plus Codex and Gemini adapters, off), progress and metrics
   tts.py, music.py, timing.py      voice, music/effects, timeline (no Blender needed)
   bl/kit.py                        Blender helpers: materials, shapes, keyframes, cameras, sound, output
@@ -172,7 +204,9 @@ storyforge/
   bl/sets/                         cookie_shop, stage
   template/                        what `new` copies
 stories/pip_and_the_cookie_shop/   example: a robot, a baker and a cookie (45 s)
-stories/luna_and_the_lost_kitten/  example with acting: a girl and a kitten in the park (31 s)
+stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)
+stories/how_ww2_was_won/           cinematic example: ten shots, weather, sea and crowds (1 min 55 s)
+stories/bhagavad_gita/             cinematic example in Hindi: twelve characters, on-screen names and titles (3 min 23 s)
 ```
 
 ## Status
