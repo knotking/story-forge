@@ -14,6 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = os.path.join(HERE, "cinetool.py")
 NEEDS = ("numpy", "scipy", "playwright", "imageio-ffmpeg")
 DEFAULT_VOICE = {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.08, "pitch": 1.0}
+# The looks a film can wear ("style" in beats.json); the grades themselves are in src/99_main.js (LOOKS).
+LOOKS = {"painted": "Painted (as drawn)", "vivid": "Vivid", "faded": "Faded", "sepia": "Sepia", "ink": "Ink (black and white)", "dusk": "Dusk"}
 
 
 def proj(d):
@@ -66,8 +68,34 @@ def voices(d):
         f = voice_file(d, line, line.get("voice") or b.get("voice") or DEFAULT_VOICE)
         if not os.path.isfile(f): tts.say(line["text"], f, vc)
     out = narration(d, b)
+    for a, nxt in zip(out, out[1:]):
+        if a["t"] + a["d"] > nxt["t"] + 0.05: print(f"note: the line \"{a['text'][:40]}\" is still being spoken when the next one starts ({a['t'] + a['d'] - nxt['t']:.1f} s over); shorten it or move a cue")
+    if out and out[-1]["t"] + out[-1]["d"] > b.get("duration", 1e9): print("note: the last line runs past the end of the film")
     json.dump(out, open(os.path.join(d, "build", "voice", "manifest.json"), "w"), indent=1)
     return out
+
+
+def settings(d):
+    """What the studio lets a person change without touching the drawing code: the voice-over, the look and the sound levels."""
+    b = beats(d); mix = b.get("mix") or {}
+    return {"title": b.get("title"), "duration": b.get("duration"), "voice": b.get("voice") or DEFAULT_VOICE, "subtitles": b.get("subtitles") is not False,
+            "style": b.get("style") if b.get("style") in LOOKS else "painted", "looks": LOOKS, "mix": {k: float(mix.get(k, 1.0)) for k in ("voice", "music", "effects")},
+            "narration": [{"at": l.get("at", 0), "text": l["text"], "t": n["t"], "d": n["d"], "own_voice": bool(l.get("voice"))} for l, n in zip(b.get("narration") or [], narration(d, b))]}
+
+
+def save_settings(d, data):
+    """Write the studio's settings into beats.json. Lines keep their times; a line left empty is dropped. Rebuild with `cine <story> audio`."""
+    p = os.path.join(proj(d), "src", "beats.json"); b = beats(d)
+    v = data.get("voice")
+    if isinstance(v, dict) and v.get("engine") in ("piper", "flite", "elevenlabs") and re.fullmatch(r"[\w .()'-]{1,80}", str(v.get("voice") or "")):
+        b["voice"] = {"engine": v["engine"], "voice": v["voice"], "stretch": min(2.0, max(0.5, float(v.get("stretch") or 1))), "pitch": min(2.0, max(0.5, float(v.get("pitch") or 1)))}
+    if "subtitles" in data: b["subtitles"] = bool(data["subtitles"])
+    if data.get("style") in LOOKS: b["style"] = data["style"]
+    if isinstance(data.get("mix"), dict): b["mix"] = {k: min(2.0, max(0.0, float(data["mix"].get(k, 1)))) for k in ("voice", "music", "effects")}
+    texts = data.get("narration")
+    if isinstance(texts, list) and len(texts) == len(b.get("narration") or []):
+        b["narration"] = [{**l, "text": " ".join(str(t).split())[:400]} for l, t in zip(b["narration"], texts) if str(t).strip()]
+    json.dump(b, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 
 
 def build(d):

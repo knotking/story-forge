@@ -2,6 +2,7 @@
 
   film         story.json (words, cast, voices, music) + scene.py (pictures) + sounds/ (the story's own sounds)
   story book   story.json (title, "kind": "book") + page/ (the interactive web page, starting at index.html)
+  a skill's    story.json (title, "kind": "<skill name>") + page/ (whatever that skill makes, as a web page; see skillfiles.py)
   cinematic    story.json (title, "kind": "cinematic") + cinematic/ (beats, drawing code and sound code) + page/ (the film built from it)
 """
 import json, os, re, shutil
@@ -46,6 +47,15 @@ def new_story(d, kind="film", title="", starter=True):
     """Make a new story folder. A film starts from the film template; a story book from the template page (or empty, `starter=False`);
     a cinematic story from the template project, with its page already built so it plays at once."""
     if os.path.exists(d): raise ValueError("a story with that name exists")
+    if kind not in ("film", "book", "cinematic"):          # a kind that a skill adds (skillfiles.py): a page, started from the skill's template if it has one
+        from . import skillfiles
+        title = title or os.path.basename(d).replace("_", " ").title()
+        if not skillfiles.kind_of(kind): raise ValueError(f"no skill makes a kind of story called {kind}")
+        os.makedirs(d)
+        try: skillfiles.start_page(kind, os.path.join(d, "page"), title)
+        except Exception: shutil.rmtree(d, ignore_errors=True); raise
+        json.dump({"title": title, "kind": kind}, open(os.path.join(d, "story.json"), "w"), indent=2)
+        return d
     if kind == "cinematic":
         from . import cinematic
         title = title or os.path.basename(d).replace("_", " ").title()

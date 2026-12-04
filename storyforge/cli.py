@@ -6,6 +6,8 @@
                                                  or --cinematic for a hand-drawn 2D animation)
     python3 -m storyforge cine <story> build     a cinematic story: join its drawing code into page/index.html (also: audio,
                                                  stills 1,4.5,9, design, render [--draft] [--from 3 --to 8])
+    python3 -m storyforge skill list             the skills, and which add a kind of story (also: skill add <zip or folder> [--makes "Comic
+                                                 strip"], skill remove <name>); new <name> --kind <skill> starts a story of that kind
     python3 -m storyforge look <story>           open a story book's page unseen and save a picture of it (--press "#bStart,#bNext" clicks first)
     python3 -m storyforge voices <story>         synthesize voices, music and sound effects
     python3 -m storyforge cast <story>           render portraits of the story's characters
@@ -124,8 +126,9 @@ def cmd_setup(a):
 def cmd_new(a):
     from . import storyfiles
     d = os.path.join(REPO, "stories", a.name)
-    try: storyfiles.new_story(d, "cinematic" if a.cinematic else "book" if a.book else "film")
-    except ValueError: sys.exit(f"{d} already exists")
+    try: storyfiles.new_story(d, a.kind or ("cinematic" if a.cinematic else "book" if a.book else "film"))
+    except ValueError as e: sys.exit(f"not created: {e}")
+    if a.kind: return print("created", d, f"- its page is page/index.html; follow .claude/skills/{a.kind}/SKILL.md to make it")
     if a.cinematic: return print("created", d, "- a cinematic story: edit cinematic/src/ (beats.json and the drawing code) and cinematic/audio/audio.py")
     print("created", d, "- a story book: edit page/index.html (start with STORY at the top of its script)" if a.book else "- edit story.json (the words) and scene.py (the pictures)")
 
@@ -145,6 +148,24 @@ def cmd_cine(a):
     elif a.what == "design": cinematic.tool(d, "design")
     elif a.what == "render":
         cinematic.tool(d, "render", *(["--scale", "0.5"] if a.draft else []), *(["--from", a.start] if a.start else []), *(["--to", a.to] if a.to is not None else []))
+
+
+def cmd_skill(a):
+    """List skills, bring one in from a .zip or folder, or remove one. A skill with `makes:` adds a kind of story."""
+    from . import skillfiles
+    if a.what == "list":
+        for s in skillfiles.skills(): print(f"  {s['name']:<24} " + (f"[makes: {s['makes']}] " if s["makes"] else "") + s["description"][:90])
+        return
+    if not a.target: sys.exit("say which: skill add <zip or folder>, or skill remove <name>")
+    try:
+        if a.what == "remove": skillfiles.remove_skill(a.target); return print("removed", a.target)
+        name, kept, left = skillfiles.add_skill(os.path.expanduser(a.target), makes=a.makes, replace=a.replace, name=a.name)
+    except ValueError as e: sys.exit(f"not done: {e}")
+    s = skillfiles.read(name); print(f"added skill '{name}' ({len(kept)} files) in .claude/skills/{name}/")
+    if left: print(f"left out {len(left)} files with names or kinds a skill does not keep: " + ", ".join(left[:8]) + (" ..." if len(left) > 8 else ""))
+    print(f"It adds a kind of story: {s['makes']}. Start one with: python3 -m storyforge new <name> --kind {name}" if s["makes"] else
+          "It is a recipe the assistant uses when it fits. To make it a kind of story, add it again with --makes \"Short Name\" --replace.")
+    print("A skill is instructions the assistant will follow, and may hold scripts: read it if you are not sure about where it came from.")
 
 
 def cmd_look(a):
@@ -347,7 +368,10 @@ def main():
     p = sub.add_parser("post"); p.add_argument("story"); p.add_argument("platform"); p.add_argument("--public", action="store_true"); p.set_defaults(fn=cmd_post)
     p = sub.add_parser("setup"); p.add_argument("--check", action="store_true", help="only report, install nothing"); p.set_defaults(fn=cmd_setup)
     p = sub.add_parser("new"); p.add_argument("name"); p.add_argument("--book", action="store_true", help="a story book (an interactive page) instead of a film")
-    p.add_argument("--cinematic", action="store_true", help="a cinematic story (hand-drawn 2D animation) instead of a film"); p.set_defaults(fn=cmd_new)
+    p.add_argument("--cinematic", action="store_true", help="a cinematic story (hand-drawn 2D animation) instead of a film")
+    p.add_argument("--kind", help="a kind of story that a skill adds: the skill's name (see: skill list)"); p.set_defaults(fn=cmd_new)
+    p = sub.add_parser("skill"); p.add_argument("what", choices=["list", "add", "remove"]); p.add_argument("target", nargs="?"); p.add_argument("--makes", help="the kind of story this skill adds, e.g. \"Comic strip\"")
+    p.add_argument("--name", help="save it under this name"); p.add_argument("--replace", action="store_true"); p.set_defaults(fn=cmd_skill)
     p = sub.add_parser("cine"); p.add_argument("story"); p.add_argument("what", choices=["build", "audio", "stills", "design", "render"])
     p.add_argument("times", nargs="?", help="for stills: comma-separated seconds"); p.add_argument("--draft", action="store_true", help="half size, faster")
     p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.set_defaults(fn=cmd_cine)

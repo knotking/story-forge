@@ -91,5 +91,18 @@
       "text": "A few gadgets, and a whole new universe. Not bad for a patent clerk."
     }
   ],
-  "fadeOut": 2.0
+  "fadeOut": 2.0,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_GB-alan-medium",
+    "stretch": 1.08,
+    "pitch": 1.0
+  },
+  "subtitles": true,
+  "style": "painted",
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  }
 }

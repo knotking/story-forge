@@ -30,9 +30,14 @@ function drawShot(g, s, t) {
 }
 let SCR = null;
 function scratch() { if (!SCR) SCR = mk(W * SC, H * SC); const c = SCR.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, SCR.width, SCR.height); return SCR; }
+// the whole film's look, chosen in beats.json ("style") or in the studio: a grade laid over every finished frame
+const LOOKS = { painted: '', vivid: 'saturate(1.35) contrast(1.06)', faded: 'saturate(0.62) brightness(1.05) contrast(0.93)', sepia: 'sepia(0.8) contrast(1.04)',
+  ink: 'grayscale(1) contrast(1.22)', dusk: 'hue-rotate(-16deg) saturate(1.1) brightness(0.9)' };
 // film finish: fixed paper tooth (never animated, so nothing flickers), gentle lens falloff, fade in and out
 function finish(g, t) {
   g.setTransform(SC, 0, 0, SC, 0, 0); g.globalAlpha = 1;
+  const look = LOOKS[B.style] || '';
+  if (look) { const buf = scratch(); buf.getContext('2d').drawImage(g.canvas, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = look; g.drawImage(buf, 0, 0); g.restore(); g.filter = 'none'; }
   g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.16; g.fillStyle = g.createPattern(tooth(), 'repeat'); g.fillRect(0, 0, W, H); g.restore();
   const v = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, H * 1.1);
   v.addColorStop(0, 'rgba(6,10,14,0)'); v.addColorStop(1, 'rgba(6,10,14,0.32)');
@@ -46,7 +51,7 @@ window.renderAt = renderAt;
   const end = SHOTS.length ? SHOTS[SHOTS.length - 1].t1 : 0;
   if (Math.abs(end - DUR) > 1e-3) console.warn(`shots end at ${end} s but beats.json duration is ${DUR} s`);
   window.__ready = true;
-  if (q.has('render') || navigator.webdriver) return;
+  if (q.has('render')) return;
   if (q.has('design') && window.renderDesign) { renderDesign(); return; }
   if (q.has('frame')) { renderAt(+q.get('frame')); return; }      // not 't': the studio adds ?t=<time changed> to every page it shows
   const snd = document.getElementById('snd');

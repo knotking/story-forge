@@ -60,8 +60,8 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
 
 `python3 -m storyforge studio`, then open http://127.0.0.1:8765 (it only listens on this computer).
 
-- **One chat window** (right) is where everything happens: new stories, changes, results and problems all go
-  through it, across all your stories. It is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
+- **The chat** (right) belongs to the open story, and each story keeps its own conversation. It is where everything happens: new stories, changes, results and problems all go
+  through it. It is the main way to work. Type or dictate what you want ("make Pip arrive from the right and give
   Rosie a deeper voice"). Claude Code does the work: it edits the story and
   replies in plain words while you watch its steps; the preview then rebuilds by itself. Every change can be
   undone, and Before / after shows frames side by side. Click a timeline line, a frame or a character to point at it.

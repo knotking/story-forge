@@ -195,6 +195,7 @@ class Mix:
     def __init__(self, duration):
         self.dur = duration; self.N = int(SR * duration) + SR
         self.MUS = np.zeros((2, self.N)); self.SFX = np.zeros((2, self.N)); self.WET = np.zeros((2, self.N)); self.VOX = np.zeros((2, self.N))
+        m = beats().get('mix') or {}; self.levels = {k: float(m.get(k, 1.0)) for k in ('voice', 'music', 'effects')}      # the studio's three volume sliders
     def _put(self, bus, t, sig, g=1.0, pan=0.0):
         i = int(t * SR)
         if i >= self.N or len(sig) == 0 or i < 0: return
@@ -237,8 +238,9 @@ class Mix:
             return fftconvolve(sig, ir)[:len(sig)]
         mw = np.stack([reverb(self.MUS[0], 2.6, 1), reverb(self.MUS[1], 2.6, 2)])
         sw = np.stack([reverb(self.WET[0] + self.SFX[0] * 0.08, 2.2, 3), reverb(self.WET[1] + self.SFX[1] * 0.08, 2.2, 4)])
-        mix = hp(self.MUS * 0.9 + mw * 0.35 + self.SFX + sw * 0.45, 28)[:, :int(self.dur * SR)]
-        vox = self.VOX[:, :mix.shape[1]]; speaking = vox.any()
+        lv = self.levels
+        mix = hp((self.MUS * 0.9 + mw * 0.35) * lv['music'] + (self.SFX + sw * 0.45) * lv['effects'] + 1e-9, 28)[:, :int(self.dur * SR)]
+        vox = self.VOX[:, :mix.shape[1]] * lv['voice']; speaking = vox.any()
         if speaking:      # duck music and effects while someone speaks
             env = lp(np.abs(vox).max(0), 4, 1); mix = mix * (1 - 0.55 * np.clip(env / 0.05, 0, 1))
         fi, fo = int(0.3 * SR), int(fade_out * SR)
@@ -246,7 +248,7 @@ class Mix:
         env = np.sqrt(lp((mix ** 2).mean(0), 0.6, 1).clip(1e-10)); tgt = np.sqrt((mix ** 2).mean())
         mix = mix * 10 ** (np.clip(20 * np.log10(tgt / env) * 0.55, -6, 10) / 20)   # gentle leveler
         if speaking: mix = mix * (0.45 / (np.sqrt((mix ** 2).mean()) / (np.sqrt((vox[vox != 0] ** 2).mean()) + 1e-9) + 1e-9)).clip(0, 1.5) + hp(vox, 70) * 1.0
-        pk = np.abs(mix).max(); mix = np.tanh(mix / pk * 0.95 * 1.6) / np.tanh(1.6)    # soft limiter
+        pk = np.abs(mix).max() + 1e-9; mix = np.tanh(mix / pk * 0.95 * 1.6) / np.tanh(1.6)    # soft limiter
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         wavfile.write(path, SR, (mix.T * 32000).astype(np.int16))
         print(f'wrote {path}: {mix.shape[1] / SR:.1f} s')

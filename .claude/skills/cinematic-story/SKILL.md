@@ -113,6 +113,11 @@ Add a voiceover only if one is asked for. Narration goes in `beats.json`:
 film's `"voices"` entries; the default is the Piper storyteller). The words are spoken, mixed over the music by
 `mx.narrate()`, and shown as subtitles (`"subtitles": false` hides them).
 
+The person can change some things themselves in the studio, in the panel under the film, and those live in `beats.json`
+too: `"voice"`, the narration texts, `"subtitles"`, `"style"` (the whole film's look: painted, vivid, faded, sepia, ink or
+dusk) and `"mix"` (`voice`, `music`, `effects` volumes from 0 to 2). Keep what they chose unless they ask to change it, and
+keep `mx.narrate()` and the `Mix` class in charge of levels so their sliders go on working.
+
 `python3 -m storyforge cine <name> audio` speaks the narration, prints each line's length, runs `audio.py` and
 rebuilds the page with the sound inside. Nobody can hear the result from the command line: say so.
 

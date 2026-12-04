@@ -68,6 +68,9 @@
   #stage.live { position:relative; aspect-ratio:auto; max-height:none; max-width:none; flex:1; min-height:0; align-self:stretch; }
   body.bookstory { grid-template-columns:minmax(0,1fr) var(--wr, minmax(300px,390px)); } body.bookstory section, body.bookstory #strip, body.bookstory #strip + div, body.bookstory #chips,
   body.bookstory #bPlay, body.bookstory #bPreview, body.bookstory #bShareTop, body.bookstory #bRender, body.bookstory #bCompare { display:none; } #liveFull { position:absolute; right:8px; bottom:8px; z-index:2; opacity:.85; font-size:12px; padding:4px 10px; }
+  #cine { display:flex; flex-direction:column; gap:8px; flex:none; } #cine[hidden] { display:none; } #cnForm { display:flex; flex-direction:column; gap:10px; max-height:38vh; overflow:auto; padding:8px 2px; }
+  #cnForm label { font-size:12px; color:var(--dim); display:flex; flex-direction:column; gap:3px; } #cnForm .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; } #cnForm textarea { min-height:44px; }
+  #cnForm label.inline { flex-direction:row; align-items:center; gap:6px; } a.btnlike { flex:none; padding:6px 12px; border:1px solid var(--line); border-radius:8px; text-decoration:none; color:inherit; }
   .scard .pic .kind { position:absolute; right:8px; top:8px; background:#000b; color:#fff; padding:2px 8px; border-radius:999px; font-size:11px; } #stage .empty { color:#aab; padding:24px; text-align:center; }
   #stage .compare { display:grid; grid-template-columns:1fr 1fr; gap:2px; width:100%; height:100%; } #stage .compare figure { margin:0; position:relative; min-width:0; }
   #stage .compare figcaption { position:absolute; left:8px; top:8px; background:#000a; color:#fff; padding:2px 8px; border-radius:4px; font-size:12px; }
@@ -178,7 +181,7 @@
     <div id="atts"></div>
     <textarea id="prompt" aria-label="Message" placeholder="Say what you want to change, in your own words. Attach, paste or drop a picture, video, sound or document as an example."></textarea>
     <input type="file" id="attFile" multiple hidden accept="image/*,video/*,audio/*,.txt,.md,.json,.pdf">
-    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><button id="bAttach" title="Attach a picture, video, sound or document as an example of what you want">📎 Attach</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Clear the conversation">Clear</button><button id="bAsk" class="primary">Send</button></div>
+    <div class="row"><button id="bMic" title="Dictate">🎤 Dictate</button><button id="bAttach" title="Attach a picture, video, sound or document as an example of what you want">📎 Attach</button><span class="hint" id="micNote"></span><button id="bNewChat" title="Clear this story's conversation. Other stories keep theirs.">Clear</button><button id="bAsk" class="primary">Send</button></div>
     <p class="hint" id="claudeNote"></p>
   </div>
 </div>
@@ -221,6 +224,10 @@
 <main>
   <div id="flow" hidden role="status" aria-live="polite"></div>
   <div id="stage"><div class="empty">No preview yet.</div></div>
+  <div id="cine" hidden>
+    <div class="row"><button id="cnRender" title="Make the MP4 video file of this film, with its sound. It takes about a minute.">● Render video</button><a id="cnDown" class="btnlike" download hidden>⬇ Download video</a><span class="hint" id="cnNote" style="flex:3"></span></div>
+    <details id="cnSet"><summary>Voice-over, look and sound</summary><div id="cnForm"></div></details>
+  </div>
   <div id="strip"></div>
   <div><div class="label">Timeline (click a line to jump there and point at it)</div><div id="tl"></div></div>
   <details id="det"><summary>Details</summary><pre id="log">Ready.</pre></details>
@@ -323,8 +330,10 @@
       <b id="skillFormTitle">New skill</b>
       <label>Name<input id="skName" placeholder="e.g. funny-animal-stories"></label>
       <label>When should it be used?<input id="skDesc" placeholder="e.g. Use when the person asks for a funny story about animals"></label>
+      <label>Does it make a new kind of story? <span class="hint">(optional: a short name such as Comic strip. It then appears under “What kind of story” when you add a story, and its result is a web page the studio plays.)</span><input id="skMakes" maxlength="60" placeholder="Leave empty for a house style or recipe"></label>
       <label>What should the assistant do?<textarea id="skBody" style="min-height:140px" placeholder="Write the instructions in plain words, one per line."></textarea></label>
       <div class="row"><button id="bSkillNew">Clear</button><button id="bSkillSave" class="primary">Save skill</button></div>
+      <label>Or bring in a skill someone packaged <span class="hint">(a .zip holding SKILL.md and its files. Fill in the kind-of-story box above first if it should add one. Only bring in skills you trust: the assistant follows what they say.)</span><input type="file" id="skZip" accept=".zip"></label>
       <p class="hint" id="skNote"></p>
     </div>
   </div>
@@ -340,7 +349,7 @@ const $ = id => document.getElementById(id), api = async (u, body) => {
   const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return r.json(); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S = null, cur = localStorage.getItem('sf-story'), wasRunning = false, picked = null, ticks = 0, comparing = false, focus = '', lastWorking = '';
-let AV = [], ALLCHAT = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], eleven_voices:[], eleven:{}, kinds:{}, platforms:{}, shapes:{}, agents:[]};
+let AV = [], VO = [], CA = [], META = {presets:{}, flite_voices:[], piper_voices:[], eleven_voices:[], eleven:{}, kinds:{}, platforms:{}, shapes:{}, agents:[]};
 const COLORS = ['--v0','--v1','--v2','--v3','--v4'];
 const color = v => `var(${COLORS[Object.keys(S.cfg.voices||{}).indexOf(v) % COLORS.length] || '--v0'})`;
 const agentLabel = id => (META.agents.find(a => a.id === id) || {label:id || 'Assistant'}).label;
@@ -431,8 +440,8 @@ let HOMEJOB = null;
 function drawHome() { const cards = META.cards || [];
   $('homeCount').textContent = cards.length ? `${cards.length} ${cards.length === 1 ? 'story' : 'stories'} · click one to open its story board` : '';
   $('homeGrid').innerHTML = cards.map(c => { const busy = HOMEJOB && HOMEJOB.running && HOMEJOB.story === c.name, waiting = !busy && HOMEJOB && (HOMEJOB.queue || []).some(q => q.story === c.name);
-    return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}${c.cinematic ? '<span class="kind">🎞 Cinematic</span>' : c.page ? '<span class="kind">📖 Story book</span>' : ''}${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
-      <span class="txt"><b>${esc(c.title)}</b><small>${c.cinematic ? `Cinematic · hand-drawn animation${c.video ? ' · video ready' : ''}` : c.page ? 'Story book · play it as it is' : `${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}`}</small>${busy ? '' : '<span class="del" role="button" tabindex="0" title="Delete this story. It goes to Recently deleted and can be brought back.">Delete</span>'}</span></button>`; }).join('')
+    return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}${c.made ? `<span class="kind">${esc(c.made)}</span>` : c.cinematic ? '<span class="kind">🎞 Cinematic</span>' : c.page ? '<span class="kind">📖 Story book</span>' : ''}${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
+      <span class="txt"><b>${esc(c.title)}</b><small>${c.made ? `${esc(c.made)} · play it as it is` : c.cinematic ? `Cinematic · hand-drawn animation${c.video ? ' · video ready' : ''}` : c.page ? 'Story book · play it as it is' : `${c.lines} ${c.lines === 1 ? 'line' : 'lines'} · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}${c.video ? ' · video ready' : ''}`}</small>${busy ? '' : '<span class="del" role="button" tabindex="0" title="Delete this story. It goes to Recently deleted and can be brought back.">Delete</span>'}</span></button>`; }).join('')
     || '<p class="hint">No stories yet. Press ＋ Add story to make your first one.</p>';
   $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = async e => { const del = e.target.closest('.del');
     if (del) { if (sure(del, 'Press again to delete')) deleteStory(b.dataset.n); return; }
@@ -476,10 +485,9 @@ $('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
 async function open(n, keep) {
   cur = n; localStorage.setItem('sf-story', n); if (!keep) picked = null;
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
-  ALLCHAT = (await api('/api/chat')).messages || [];
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   if (!atHome()) $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
-  storyTabs(); drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
+  drawCine(); storyTabs(); drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
 async function newStory(idea) {
@@ -574,11 +582,10 @@ function exHtml(list) { return list && list.length ? '<div class="ex">' + list.m
     : `<a href="${u}" target="_blank" rel="noopener" title="${t}"><img src="${u}" alt="${t}" loading="lazy"></a>`; }).join('') + '</div>' : ''; }
 function drawChat(working) {
   if (working === undefined) working = wasRunning ? lastWorking : '';
-  const c = $('chat'), mine = (S && S.chat) || [], msgs = ALLCHAT.length ? ALLCHAT : mine; let lastStory = null;
-  const head = m => { if (!m.story || m.story === lastStory) return ''; lastStory = m.story; return `<div class="msg note">— ${esc(m.story.replace(/_/g, ' '))} —</div>`; };
-  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">This is the one place to talk to story-forge. Say what you want, typed or dictated: start a new story, change the script, characters, voices, music or scenes. Results and problems are reported back here. Click a line on the timeline, a frame or a character to point at it.</div>')
-    + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1 && (!m.story || m.story === cur), canUndo = mine.some(x => x.snapshot && !x.undone);
-        return head(m) + `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude md'}">${m.role === 'claude' ? md(m.text) : esc(m.text)}${exHtml(m.attachments)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
+  const c = $('chat'), mine = (S && S.chat) || [], msgs = mine;       // each story has its own conversation
+  c.innerHTML = (msgs.length ? '' : '<div class="msg intro">This is this story’s own chat. Say what you want, typed or dictated: start a new story, change the script, characters, voices, music or scenes. Results and problems are reported back here. Click a line on the timeline, a frame or a character to point at it.</div>')
+    + msgs.map((m, i) => { const last = !working && m.role === 'claude' && i === msgs.length - 1, canUndo = mine.some(x => x.snapshot && !x.undone);
+        return `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude md'}">${m.role === 'claude' ? md(m.text) : esc(m.text)}${exHtml(m.attachments)}${m.role === 'claude' && m.metrics ? `<span class="meta">${esc(metaLine(m))}</span>` : ''}${last && canUndo ? '<button class="undo">Undo this change</button>' : ''}</div>`; }).join('')
     + (working ? `<div class="msg claude working">${esc(working)}</div>` : '')
     + QUEUED.map((q, i) => `<div class="msg you queued">${esc(q.text)}${exHtml(q.attachments)}<span class="meta">Waiting${q.story !== cur ? ' · ' + esc(q.story.replace(/_/g, ' ')) : ''} · ${i ? 'number ' + (i + 1) + ' in line' : 'runs next'} <button class="unq" data-id="${q.id}">Remove</button></span></div>`).join('');
   lastWorking = working || ''; c.scrollTop = c.scrollHeight;
@@ -597,7 +604,7 @@ $('bAsk').onclick = async () => { const text = $('prompt').value.trim(); if (!te
   clearAtt(); $('prompt').value = ''; $('claudeNote').textContent = r.queued ? 'Added to the line: it starts when the current work is done.' : '';
   if (r.queued) return poll(); await open(cur, true); poll(); };
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
-$('bNewChat').onclick = async () => { await api(`/api/story/${cur}/newchat`, {}); open(cur, true); };
+$('bNewChat').onclick = async () => { if (!cur) return; const r = await api(`/api/story/${cur}/newchat`, {}); if (r.error) $('claudeNote').textContent = r.error; open(cur, true); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
 if (!SR) { $('bMic').disabled = true; $('micNote').textContent = 'Dictation needs Chrome or Edge.'; }
 $('bMic').onclick = () => {
@@ -654,6 +661,32 @@ $('bShareTop').onclick = () => showTab('share');
 $('bUndoTop').onclick = doUndo;
 $('bCompare').onclick = () => { comparing = !comparing; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };
 $('bPlay').onclick = () => { picked = null; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
+/* ---- a cinematic story: render and download its video; change its voice-over, look and sound levels */
+let CNFOR = null, CNDIRTY = false;
+function drawCine() { const c = S && S.cinematic; $('cine').hidden = !c; if (!c) { CNFOR = null; return; }
+  const stale = S.video && S.video_mtime < S.page_mtime - 1; $('cnDown').hidden = !S.video; $('cnDown').href = `/file/${cur}/${cur}.mp4?t=${S.video_mtime}`; $('cnDown').setAttribute('download', cur + '.mp4');
+  if (!$('cnNote').dataset.busy) $('cnNote').textContent = !S.video ? 'No video file yet: press Render video to make one you can download.' : stale ? 'The film changed after this video was made. Render again for an up-to-date file.' : 'The video is up to date.';
+  if (CNFOR === cur && CNDIRTY) return; CNFOR = cur; CNDIRTY = false;
+  const v = c.voice || {}, pre = Object.entries(META.presets || {}), match = pre.find(([, p]) => p.engine === v.engine && p.voice === v.voice && Math.abs((p.pitch || 1) - (v.pitch || 1)) < 0.01);
+  const sl = (id, label, val, lo, hi, tip) => `<label title="${tip}">${label} <output>${(+val).toFixed(2)}</output><input type="range" id="${id}" min="${lo}" max="${hi}" step="0.05" value="${val}"></label>`;
+  $('cnForm').innerHTML = `<div class="grid">
+      <label>Narrator's voice<select id="cnVoice"><option value="">${esc(v.voice || 'Current voice')} (as it is)</option>${pre.map(([k]) => `<option ${match && match[0] === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
+      ${sl('cnStretch', 'Speaking pace (higher is slower)', v.stretch || 1, 0.7, 1.5, 'How slowly the narrator speaks')}${sl('cnPitch', 'Voice pitch', v.pitch || 1, 0.6, 1.6, 'Higher or lower voice')}
+      <label>Look of the film<select id="cnStyle">${Object.entries(c.looks).map(([k, l]) => `<option value="${k}" ${k === c.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+    <div class="grid">${sl('cnMixVoice', 'Voice volume', c.mix.voice, 0, 2, 'How loud the narrator is')}${sl('cnMixMusic', 'Music volume', c.mix.music, 0, 2, 'How loud the music is; 0 turns it off')}${sl('cnMixFx', 'Sound effects volume', c.mix.effects, 0, 2, 'How loud the sound effects are; 0 turns them off')}
+      <label class="inline"><input type="checkbox" id="cnSubs" ${c.subtitles ? 'checked' : ''}> Show the words on screen</label></div>
+    ${c.narration.length ? '<b>What the narrator says</b><span class="hint">Each line starts at its own moment in the film, so keep a line about as long as it was. Empty a line to remove it.</span>' : '<span class="hint">This film has no narration yet. Ask for one in the chat.</span>'}
+    ${c.narration.map((n, i) => `<label>At ${n.t.toFixed(1)} s · ${n.d.toFixed(1)} s long${n.own_voice ? ' · has its own voice' : ''}<textarea class="cnLine" maxlength="400">${esc(n.text)}</textarea></label>`).join('')}
+    <div class="row"><button id="cnListen" title="Hear the chosen voice say the first line">Listen to the voice</button><button id="cnSave" class="primary">Save and rebuild the film</button></div>`;
+  $('cnForm').oninput = e => { CNDIRTY = true; const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = (+e.target.value).toFixed(2); };
+  const voiceNow = () => { const p = META.presets[$('cnVoice').value]; return {...(p || v), stretch:+$('cnStretch').value, pitch:+$('cnPitch').value}; };
+  $('cnVoice').onchange = e => { const p = META.presets[e.target.value]; if (p) { $('cnStretch').value = p.stretch || 1; $('cnPitch').value = p.pitch || 1; $('cnForm').querySelectorAll('output').forEach(o => o.textContent = (+o.parentElement.querySelector('input').value).toFixed(2)); } CNDIRTY = true; };
+  $('cnListen').onclick = async () => { const first = $('cnForm').querySelector('.cnLine'), r = await api(`/api/story/${cur}/sample`, {voice:voiceNow(), text:first && first.value.trim() || undefined}); if (r.url) new Audio(r.url).play(); else cnSay(r.error || 'The voice could not be played.'); };
+  $('cnSave').onclick = async () => { cnSay('Saving…');
+    const r = await api(`/api/story/${cur}/cinematic`, {voice:voiceNow(), style:$('cnStyle').value, subtitles:$('cnSubs').checked, mix:{voice:+$('cnMixVoice').value, music:+$('cnMixMusic').value, effects:+$('cnMixFx').value}, narration:[...$('cnForm').querySelectorAll('.cnLine')].map(t => t.value)});
+    if (r.error || !r.ok) { cnSay(r.error || 'Another job is still running; try again when it finishes.'); return; } CNDIRTY = false; cnSay('Saved. The sound and the film are being made again; the film reloads when that is done. Undo brings the old one back.'); poll(); }; }
+function cnSay(t) { $('cnNote').dataset.busy = t ? '1' : ''; $('cnNote').textContent = t; if (t) setTimeout(() => { $('cnNote').dataset.busy = ''; }, 8000); }
+$('cnRender').onclick = async () => { const r = await api(`/api/story/${cur}/run`, {cmd:'render'}); cnSay(r.ok ? 'Rendering the video. The Download button appears when it is ready.' : (r.error || 'Another job is still running; try again when it finishes.')); poll(); };
 const run = async cmd => { const r = await api(`/api/story/${cur}/run`, {cmd}); if (!r.ok) { $('log').textContent = r.error || 'Another job is still running.'; $('det').open = true; } poll(); };
 $('bPreview').onclick = () => run('preview'); $('bRender').onclick = () => run('render');
 async function save(what, body, okMsg) {
@@ -917,15 +950,22 @@ $('bSnap').onclick = async () => { const lm = lastFace; if (!lm) return; const f
 
 /* ---- skills */
 let SK = [];
-async function loadSkills() { SK = (await api('/api/skills')).skills || [];
-  $('skillList').innerHTML = SK.map((s, i) => `<div class="card" data-i="${i}"><b>${esc(s.name)}</b><p class="hint">${esc(s.description)}</p>
+async function loadSkills() { const sr = await api('/api/skills'); SK = sr.skills || []; drawKinds(sr.kinds || []);
+  $('skillList').innerHTML = SK.map((s, i) => `<div class="card" data-i="${i}"><b>${esc(s.name)}</b>${s.makes ? ` <span class="hint">· adds a kind of story: ${esc(s.makes)}</span>` : ''}<p class="hint">${esc(s.description)}</p>
     <div class="row"><button class="skEdit">Edit</button><button class="skUse" title="Ask the chat to use this skill">Use in chat</button><button class="skDel">Remove</button></div></div>`).join('') || '<p class="hint">No skills yet.</p>';
   $('skillList').querySelectorAll('.card').forEach(c => { const s = SK[+c.dataset.i];
-    c.querySelector('.skEdit').onclick = () => { $('skName').value = s.name; $('skDesc').value = s.description; $('skBody').value = s.body; $('skillFormTitle').textContent = 'Edit skill'; $('skName').focus(); };
+    c.querySelector('.skEdit').onclick = () => { $('skName').value = s.name; $('skDesc').value = s.description; $('skMakes').value = s.makes || ''; $('skBody').value = s.body; $('skillFormTitle').textContent = 'Edit skill'; $('skName').focus(); };
     c.querySelector('.skUse').onclick = () => { $('prompt').value = `Using the ${s.name} skill: `; $('prompt').focus(); };
     c.querySelector('.skDel').onclick = async () => { await api(`/api/skill/${s.name}/delete`, {}); loadSkills(); }; }); }
-$('bSkillNew').onclick = () => { $('skName').value = $('skDesc').value = $('skBody').value = ''; $('skillFormTitle').textContent = 'New skill'; $('skNote').textContent = ''; };
-$('bSkillSave').onclick = async () => { const r = await api('/api/skill', {name:$('skName').value, description:$('skDesc').value, body:$('skBody').value});
+$('bSkillNew').onclick = () => { $('skName').value = $('skDesc').value = $('skMakes').value = $('skBody').value = ''; $('skZip').value = ''; $('skillFormTitle').textContent = 'New skill'; $('skNote').textContent = ''; };
+/* the kinds of story that skills add, in the Add story form */
+const BUILT_KINDS = $('nsKind').innerHTML;
+function drawKinds(ks) { const keep = $('nsKind').value; $('nsKind').innerHTML = BUILT_KINDS + ks.map(k => `<option value="${esc(k.id)}">${esc(k.label)}: made with your ${esc(k.id)} skill</option>`).join(''); if ([...$('nsKind').options].some(o => o.value === keep)) $('nsKind').value = keep; }
+$('skZip').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('skNote').textContent = 'Bringing the skill in…';
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+  const r = await api('/api/skill-import', {file:f.name, data, makes:$('skMakes').value, name:$('skName').value}); e.target.value = '';
+  $('skNote').textContent = r.error ? 'Not brought in: ' + r.error : `Brought in "${r.name}" (${r.kept} files${(r.left || []).length ? ', ' + r.left.length + ' left out' : ''}).`; if (!r.error) loadSkills(); };
+$('bSkillSave').onclick = async () => { const r = await api('/api/skill', {name:$('skName').value, description:$('skDesc').value, makes:$('skMakes').value, body:$('skBody').value});
   $('skNote').textContent = r.error ? 'Not saved: ' + r.error : `Saved "${r.name}". The assistant will use it whenever it fits.`; if (!r.error) { $('bSkillNew').click(); $('skNote').textContent = `Saved "${r.name}". The assistant will use it whenever it fits.`; loadSkills(); } };
 
 /* ---- share */

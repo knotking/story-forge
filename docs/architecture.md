@@ -11,6 +11,7 @@ story-forge is deliberately small: one web page, one Python server built on the 
 | Browser page | `storyforge/studio.html` | The whole interface: home screen, story board, chat, story books, versions, people builder, sound recorder. Plain JavaScript and CSS |
 | Studio server | `storyforge/studio.py` | Serves the page and a small web API on `127.0.0.1:8765`, and story book pages on the next port; runs one job at a time; keeps the queue, versions and library |
 | Cinematic stories | `storyforge/cinematic.py`, `cinetool.py` | Hand-drawn 2D films: `cinematic.py` (standard library) joins a story's drawing code into its page and speaks its narration; `cinetool.py` runs through uv for sound, stills and the MP4 |
+| Skills | `storyforge/skillfiles.py` | Lists, saves and brings in skills (`.claude/skills/`); a skill with `makes:` in its front matter adds a kind of story, offered under Add story and briefed to the agent |
 | Story files | `storyforge/storyfiles.py` | The one place that says what a story is made of on disk. Undo, versions, pack/unpack and new stories all go through it |
 | Chat agent | `storyforge/agents.py` | Starts Claude Code for each request and turns its event stream into progress lines, a reply and usage numbers. Codex and Gemini adapters exist but are switched off |
 | Voices | `storyforge/tts.py` | Piper, Flite and ElevenLabs behind one `say()` function |

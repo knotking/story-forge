@@ -49,7 +49,7 @@ Press **Create story**. You land on the new story's board, and the chat shows th
 | **Left menu, Studio** | People (characters built from a photo, video or camera), Skills |
 | **Left menu, This story** | Script, Characters, Sound, Share, Usage, Code |
 | **Middle** | Progress bar, the film or a preview frame, the strip of frames, the timeline |
-| **Right** | The one chat: requests, progress, replies and problems all appear here |
+| **Right** | The open story's own chat: requests, progress, replies and problems for that story appear here. Each story keeps a separate conversation; Clear empties only the open one |
 
 Drag the right edge of the menu or the left edge of the chat to resize the panes. Double-click an edge to reset it.
 
@@ -85,23 +85,36 @@ Each request runs the same steps, shown as a bar above the film and a checklist 
 | Usage | Tokens, cost and time of each chat request |
 | Code | The story's `scene.py`, for people who want to see it |
 
-## 4b. The three kinds of story
+## 4b. The kinds of story
 
-Every story is one of three kinds. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
+Three kinds are built in, and a skill can add more. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
 
 | Kind | What it is | Its template skill | Where it lives |
 |---|---|---|---|
 | **Film** | A narrated 3D animated film you watch, rendered by Blender | `film-story` | `stories/<name>/story.json` and `scene.py` |
 | **Story book** | An interactive 3D web page you steer, tap and take part in | `story-book`, with the starter page `storyforge/template_book/index.html` | `stories/<name>/page/`, starting at `index.html` |
+| **One a skill adds** | Whatever that skill makes, as a web page | The skill itself, marked `makes: <name>` | `stories/<name>/page/`, starting at `index.html` |
 | **Cinematic** | A short hand-drawn 2D animated film (ink lines, cel shading, painted backgrounds), drawn in code, with music, effects and optional narration | `cinematic-story`, with the starter project `storyforge/template_cinematic/` | `stories/<name>/cinematic/` (the drawing and sound code) and `stories/<name>/page/index.html` (the film built from it) |
 
 The skills are in `.claude/skills/` and show in the Skills list. Edit them there, or ask in the chat, to change how every future story of that kind is made.
+
+**Adding your own kind of story**
+
+A skill can add a kind of its own: a comic strip, a slide show, a quiz, a poster, anything that can be shown as a web page.
+
+- **In the studio:** open Skills inside any story, write the skill, and fill in "Does it make a new kind of story?" with a short name such as Comic strip. Or ask in the chat: "add a skill for making comic strips".
+- **From a packaged skill:** choose its `.zip` under "Or bring in a skill someone packaged", or run `python3 -m storyforge skill add <zip or folder> --makes "Comic strip"`. Only its text, picture and sound files are kept, nothing in it is run, and a skill is instructions the assistant will follow: only bring in skills you trust.
+- **Using it:** the name then appears under "What kind of story" when you add a story (`python3 -m storyforge new <name> --kind <skill>` from a terminal). The story is the page `stories/<name>/page/index.html`, played as it is, and the chat follows that skill for it.
+- **In the skill's file** this is one front-matter line, `makes: Comic strip`. If the skill's folder holds `template/` with an `index.html`, new stories of the kind start as a copy of it (keep its files in that one folder).
+- **Limits:** the result has to be a web page, and the studio's chat can only edit files and run `python3 -m storyforge` commands. A skill that needs its own tools (as the cinematic one did) needs code added to story-forge, in a terminal with Claude Code.
 
 **Cinematic stories**
 
 - **Make one:** press ＋ Add story, choose Cinematic, and say who it is about, where and what happens. From a terminal: `python3 -m storyforge new <name> --cinematic`.
 - **Play it:** the story board plays the built page: click it or press space (sound on), arrow keys step a frame.
 - **Its commands:** `python3 -m storyforge cine <name> build` (rebuild the page), `audio` (narration, score and effects), `stills 1,4.5,9` (pictures at those seconds, in `build/stills/`), `design` (a design sheet) and `render` (the MP4 in `build/`; add `--draft` for half size).
+- **Change it without code:** under the film, open **Voice-over, look and sound**: the narrator's voice, pace and pitch (Listen plays a sample), what each line says, whether the words show on screen, the look of the whole film (Painted, Vivid, Faded, Sepia, Ink, Dusk) and the volume of voice, music and effects. Save and rebuild makes the sound and the page again; Undo brings the old one back. Anything else (new shots, different music) is a request for the chat.
+- **The video file:** press ● Render video under the film (about a minute), then ⬇ Download video. A note says when the film has changed since the file was made.
 - **What it needs:** uv and Chrome or Chromium. No Blender. The first run of `audio`, `stills` or `render` lets uv fetch numpy, scipy, a browser driver and ffmpeg into its cache (about 100 MB).
 - `stories/einstein_inventions` is a finished example.
 

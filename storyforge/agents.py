@@ -20,6 +20,10 @@ VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Look
 
 def kind_line(name, book):
     """Which of the three kinds of story this is, where it lives, and which skill holds its recipe. `book` is "cinematic" for the third."""
+    if isinstance(book, dict):
+        return (f"The open story is a {book['label'].lower()}, a kind of story that the {book['skill']} skill adds. It lives in stories/{name}/page/ as a web page, "
+                f"starting at index.html (keep its files in that one folder, not in subfolders), and the studio plays that page exactly as it is; there is no film, "
+                f"script or scene.py for it. Read .claude/skills/{book['skill']}/SKILL.md and follow it.")
     if book == "cinematic":
         return (f"The open story is a cinematic story: hand-drawn 2D animation whose drawing code is in stories/{name}/cinematic/src/ (beats.json holds the "
                 f"title, length, cue times and narration) and whose sound is in stories/{name}/cinematic/audio/audio.py. The studio plays the page built from "
@@ -38,7 +42,9 @@ def brief(name, book=False):
             f"if you cannot run a check, say so. Reply in two or three plain sentences: what changed, and anything that did not work. If the request is unclear, make "
             f"the most sensible choice and say what you assumed. Other skills in .claude/skills are the person's own house styles and recipes: use any that fit the "
             f"request. If they ask to add or change a skill, write .claude/skills/<short-name>/SKILL.md with `name` and `description` front matter followed by the "
-            f"instructions, and tell them it is saved.")
+            f"instructions, and tell them it is saved. If the skill is for a new kind of thing to make (not a film, story book or cinematic story), also give it the "
+            f"front-matter line `makes: <Short Name>`: the studio then offers that kind under Add story. Such a skill must say how to make the result as one web "
+            f"page, stories/<name>/page/index.html, and how to check it with `python3 -m storyforge look <name>`; a starter page can go in the skill's template/ folder.")
 
 
 def new_state():

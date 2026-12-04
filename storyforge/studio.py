@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import agents, castinfo, models, music, share, timing, tts, youtube, storyfiles
+from . import agents, castinfo, cinematic, models, music, share, timing, tts, youtube, storyfiles, skillfiles
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -15,31 +15,7 @@ NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 AVATARS = os.path.join(REPO, "avatars")          # webcam captures; kept on this computer and out of git
 
 
-SKILLS = os.path.join(REPO, ".claude", "skills")       # Claude Code project skills: the chat agent picks them up by itself
-SKILL_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
-
-
-def skills():
-    out = []
-    for n in sorted(os.listdir(SKILLS)) if os.path.isdir(SKILLS) else []:
-        p = os.path.join(SKILLS, n, "SKILL.md")
-        if not os.path.exists(p): continue
-        text = open(p).read(); desc = ""; body = text
-        m = re.match(r"---\n(.*?)\n---\n?(.*)", text, re.S)
-        if m:
-            body = m.group(2).strip(); d = re.search(r"^description:\s*(.*)$", m.group(1), re.M); desc = d.group(1).strip() if d else ""
-        out.append({"name": n, "description": desc, "body": body})
-    return out
-
-
-def save_skill(data):
-    name = re.sub(r"[^a-z0-9]+", "-", (data.get("name") or "").lower()).strip("-")[:40]
-    desc = " ".join((data.get("description") or "").split())[:400]; body = (data.get("body") or "").strip()
-    if not SKILL_NAME.match(name): raise ValueError("give the skill a short name (letters, numbers and dashes)")
-    if not desc or not body: raise ValueError("a skill needs both when to use it and what to do")
-    os.makedirs(os.path.join(SKILLS, name), exist_ok=True)
-    open(os.path.join(SKILLS, name, "SKILL.md"), "w").write(f"---\nname: {name}\ndescription: {desc}\n---\n\n{body}\n")
-    return name
+SKILLS = skillfiles.SKILLS       # Claude Code project skills: the chat agent picks them up by itself (see skillfiles.py)
 
 
 def sounds(name):
@@ -224,17 +200,6 @@ def playable(path):
     return False
 
 
-def all_chat():
-    """Every story's messages as one conversation, oldest first: the studio has a single chat window."""
-    out = []
-    for n in sorted(os.listdir(STORIES)):
-        p = os.path.join(STORIES, n, "build", "chat.json")
-        if os.path.exists(p):
-            try: out += [{**m, "story": n} for m in json.load(open(p))["messages"]]
-            except (ValueError, KeyError): pass
-    return sorted(out, key=lambda m: m.get("time", 0))
-
-
 JOB_NOTES = {"previs": ("The gray-box previs is ready: one reference clip and start frame per shot, plus a prompt sheet, in the Share tab.",
                         "The previs could not be made; open Details below the film to see why."),
              "avatar": ("Your avatar is built. Its pictures are under Studio → People; in a story's Characters tab, choose it under \"face\" on any person to put it in a story.",
@@ -243,6 +208,8 @@ JOB_NOTES = {"previs": ("The gray-box previs is ready: one reference clip and st
              "undo": ("Undone. The preview shows the story as it was before.", "The change was undone, but the preview could not be rebuilt; open Details."),
              "preview": ("The preview is rebuilt.", "The preview could not be rebuilt; open Details below the film to see why."),
              "render": ("The full-quality video is ready. Press Play to watch it.", "The render failed; open Details below the film to see why."),
+             "cinematic": ("The film is made again with your changes. If you had a video file, it is now older than the film: render it again to match.", "The film could not be made again; open Details below it to see why."),
+             "cine-render": ("The video file is ready. Press Download video under the film.", "The video could not be rendered; open Details below the film to see why."),
              "cast": ("The character pictures are updated.", "The character pictures could not be made; open Details to see why."),
              "voices": ("Voices, music and sound effects are regenerated.", "The voices could not be generated; open Details to see why.")}
 
@@ -439,6 +406,16 @@ def save_page(name, files):
     for fn, raw in items: open(os.path.join(d, "index.html" if fn == entry else fn), "wb").write(raw)
 
 
+def story_kind(name):
+    """What the chat agent is told the story is: False (a film), True (a story book), "cinematic", or the kind a skill adds as {"skill", "label"}."""
+    d = sdir(name)
+    if storyfiles.is_cinematic(d): return "cinematic"
+    if not has_page(name): return False
+    try: k = skillfiles.kind_of(json.load(open(os.path.join(d, "story.json"))).get("kind"))
+    except (OSError, ValueError): k = None
+    return {"skill": k["id"], "label": k["label"]} if k else True
+
+
 def story_cards():
     """Every story as the home screen shows it: title, a picture, how big it is and when it last changed; newest first."""
     out = []
@@ -451,7 +428,7 @@ def story_cards():
         changed = max(os.path.getmtime(f), os.path.getmtime(os.path.join(d, "scene.py")) if os.path.isfile(os.path.join(d, "scene.py")) else 0)
         out.append({"name": n, "title": cfg.get("title") or n.replace("_", " "), "lines": len(cfg.get("lines") or []), "cast": len(cfg.get("cast") or []),
                     "thumb": f"/poster/{n}" if os.path.isfile(os.path.join(d, "page", "poster.jpg")) else f"/file/{n}/stills/{stills[len(stills) // 2]}" if stills else None,
-                    "changed": max(changed, os.path.getmtime(os.path.join(d, "page", "index.html")) if has_page(n) else 0), "page": has_page(n), "cinematic": storyfiles.is_cinematic(d),
+                    "changed": max(changed, os.path.getmtime(os.path.join(d, "page", "index.html")) if has_page(n) else 0), "page": has_page(n), "cinematic": storyfiles.is_cinematic(d), "made": (skillfiles.kind_of(cfg.get("kind")) or {}).get("label") if has_page(n) else None,
                     "video": playable(os.path.join(d, "build", n + ".mp4"))})
     return sorted(out, key=lambda c: -c["changed"])
 
@@ -486,6 +463,11 @@ def load(name):
     d = sdir(name); b = os.path.join(d, "build"); cfg = json.load(open(os.path.join(d, "story.json")))
     if has_page(name):                                  # a story book: the interactive page is the whole story, there is no film
         msgs = chat_load(name)["messages"]
+        if storyfiles.is_cinematic(d):          # a cinematic story also has settings to change (voice-over, look, levels) and a video to render and download
+            vp = os.path.join(b, name + ".mp4"); vid = playable(vp)
+            return dict(name=name, cfg=cfg, book=True, cinematic=cinematic.settings(d), versions=version_list(name), page=f"{name}/index.html", page_port=PAGE_PORT, page_mtime=os.path.getmtime(os.path.join(page_dir(name), "index.html")),
+                        scene="", fps=24, timeline=[], sfx=[], music=False, end=0, sounds=[], chat=msgs, usage=usage(msgs), exports={}, portraits=[], stills=[],
+                        stills_before=[], video=vid, video_mtime=os.path.getmtime(vp) if vid else 0, previs=None, draft=False, draft_mtime=0, voices_stale=False)
         return dict(name=name, cfg=cfg, book=True, versions=version_list(name), page=f"{name}/index.html", page_port=PAGE_PORT, page_mtime=os.path.getmtime(os.path.join(page_dir(name), "index.html")),
                     scene="", fps=24, timeline=[], sfx=[], music=False, end=0, sounds=[], chat=msgs, usage=usage(msgs), exports={}, portraits=[], stills=[],
                     stills_before=[], video=False, video_mtime=0, previs=None, draft=False, draft_mtime=0, voices_stale=False)
@@ -518,7 +500,7 @@ def preview_frames(name):
 
 
 # The workflow's stages: what each is called, and how many seconds it usually takes until this story has its own timings.
-STAGES = {"agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
+STAGES = {"cine": ("Cinematic film", 40), "agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
           "stills": ("Preview frames", 12), "draft": ("Draft video", 35), "render": ("Final video", 600),
           "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12),
           "post": ("Uploading", 60), "pack": ("Packing", 20)}
@@ -637,7 +619,7 @@ def start_job(title, story, steps, on_done=None, step_list=None):
         if on_done:
             try: on_done(outputs, code, times)
             except Exception as e: JOB["log"] += f"{e}\n"
-        else:                                           # every job reports back in the one chat window
+        else:                                           # every job reports back in its story's chat
             ok_text, bad_text = JOB_NOTES.get(title, (f"Done: {title.replace('export:', 'video for ')}.", f"That did not work ({title}); open Details to see why."))
             try: chat_add(story, "note", bad_text if code else ok_text)
             except Exception: pass
@@ -674,7 +656,7 @@ def ask(name, prompt, shown=None, agent_id=None, attachments=None):
     agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
     if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
     c = chat_load(name); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
-    book = "cinematic" if storyfiles.is_cinematic(sdir(name)) else has_page(name)
+    book = story_kind(name)
     state = agents.new_state(); text = agents.request_text(agent, name, prompt, c["messages"], first, book)
 
     def done(outputs, code, times, name=name):
@@ -762,10 +744,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "cards": story_cards(), "trash": trash_list(), "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
+                return self.send({"stories": names, "cards": story_cards(), "trash": trash_list(), "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "story_kinds": skillfiles.kinds(), "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
             if path == "/api/skills":
-                return self.send({"skills": skills()})
+                return self.send({"skills": skillfiles.skills(), "kinds": skillfiles.kinds()})
             if path == "/api/library":
                 return self.send(lib_list())
             if path == "/api/models":
@@ -778,8 +760,6 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/avatar/([A-Za-z0-9_-]{1,64})/(face|preview_head|preview_body)\.png", path)
             if m:
                 return self.file(os.path.join(AVATARS, m.group(1), m.group(2) + ".png"))
-            if path == "/api/chat":
-                return self.send({"messages": all_chat()})
             if path == "/api/job":
                 return self.send(job_view())
             m = re.fullmatch(r"/api/story/([^/]+)", path)
@@ -811,10 +791,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"error": "forbidden"}, 403)
             path = self.path.split("?")[0]; data = self.body()
             if path == "/api/skill":
-                return self.send({"ok": True, "name": save_skill(data)})
+                return self.send({"ok": True, "name": skillfiles.save_skill(data)})
+            if path == "/api/skill-import":       # a packaged skill (.zip) brought in from this computer
+                import base64
+                url = data.get("data") or ""
+                if "," not in url: return self.send({"error": "choose the skill's .zip file"}, 400)
+                name, kept, left = skillfiles.add_skill(base64.b64decode(url.split(",", 1)[1]), makes=data.get("makes"), name=data.get("name") or os.path.splitext(os.path.basename(str(data.get("file") or "")))[0])
+                return self.send({"ok": True, "name": name, "kept": len(kept), "left": left[:20]})
             m = re.fullmatch(r"/api/skill/([a-z0-9][a-z0-9-]{0,40})/delete", path)
             if m:
-                shutil.rmtree(os.path.join(SKILLS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
+                skillfiles.remove_skill(m.group(1)); return self.send({"ok": True})
             if path == "/api/avatar":
                 aid = save_avatar(data); story = data.get("story") if NAME.match(data.get("story") or "") and os.path.isdir(os.path.join(STORIES, data.get("story"))) else None
                 started = bool(story) and start_job("avatar", story, [sf("avatar", aid)])        # Blender builds it in the background
@@ -855,22 +841,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True})
             if path in ("/api/new", "/api/import-page"):     # a new story: a film or a story book from an idea, or a finished story book brought in
                 idea = (data.get("idea") or "").strip()[:4000]; title = re.sub(r"\s+", " ", data.get("title") or "").strip()[:80]
-                bring = path == "/api/import-page"; cine = not bring and data.get("kind") == "cinematic"; book = bring or cine or data.get("kind") == "book"
+                bring = path == "/api/import-page"; cine = not bring and data.get("kind") == "cinematic"; made = None if bring else skillfiles.kind_of(data.get("kind")); book = bring or cine or bool(made) or data.get("kind") == "book"
                 name = data.get("name") or (slug(title or idea) if (title or idea) else "")
                 if bring and not title: return self.send({"error": "give the story a title first"}, 400)
                 if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
                 if book and not bring and not idea: return self.send({"error": "say what happens in the story first"}, 400)
-                d = storyfiles.new_story(os.path.join(STORIES, name), "cinematic" if cine else "book" if book else "film", title, starter=not bring)
+                d = storyfiles.new_story(os.path.join(STORIES, name), made["id"] if made else "cinematic" if cine else "book" if book else "film", title, starter=not bring)
                 if bring:
                     try: save_page(name, data.get("files"))
                     except Exception: shutil.rmtree(d, ignore_errors=True); raise
                 if bring or not idea: return self.send({"ok": True, "name": name})
                 more = [f"{label}: {re.sub(chr(10), ' ', str(data.get(key) or '')).strip()[:300]}" for key, label in
                         (("characters", "Main characters"), ("place", "Where it happens"), ("mood", "Mood"), ("length", "Length"), ("audience", "Who it is for")) if str(data.get(key) or "").strip()]
-                what = "cinematic story" if cine else "story book" if book else "film"
+                what = made["label"].lower() if made else "cinematic story" if cine else "story book" if book else "film"
                 brief = (f"Make a complete new {what} from this idea: {idea}\n" + (f"Its title is: {title}\n" if title else "") + "".join(m + "\n" for m in more) +
-                         f"\nThe story was just made from the {what} template and still holds the template's sample; replace all of it with this story, following every step of the "
-                         f"{'cinematic-story' if cine else 'story-book' if book else 'film-story'} skill.")
+                         (f"\nIt is the page stories/{name}/page/index.html" + (", just copied from the skill's template" if made["template"] else ", which is only a placeholder so far") + "; make it this story, following every step of the " if made else
+                          f"\nThe story was just made from the {what} template and still holds the template's sample; replace all of it with this story, following every step of the ") +
+                         f"{made['id'] if made else 'cinematic-story' if cine else 'story-book' if book else 'film-story'} skill.")
                 note, kept = attachments_for(name, data.get("attachments"))
                 shown = f"New {what if book else 'story'}: {title + ' — ' if title else ''}{idea}" + "".join("\n" + m for m in more)
                 try: waiting = ask_or_queue(name, note + brief, shown, data.get("agent"), kept)
@@ -881,7 +868,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True, "trash": delete_story(m.group(1))})
             if path == "/api/trash/restore":
                 return self.send({"ok": True, "name": restore_story(data.get("id"))})
-            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete)", path)
+            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|cinematic|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
             name, what = m.group(1), m.group(2); d = sdir(name)
@@ -913,17 +900,26 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     tts.say((data.get("text") or "Hello! This is how I sound in your story.")[:300], os.path.join(out, "_sample.wav"), data["voice"])
                 return self.send({"ok": True, "url": f"/file/{name}/audio/_sample.wav?t={time.time()}"})
-            if what == "newchat":                      # clears the whole conversation, for every story
-                for n in os.listdir(STORIES):
-                    p = os.path.join(STORIES, n, "build", "chat.json")
-                    if os.path.exists(p): os.remove(p)
+            if what == "newchat":                      # clears this story's conversation only; the agent starts afresh for it too
+                if JOB["running"] and JOB.get("story") == name: return self.send({"error": "this story is being worked on; clear its chat when that is done"}, 409)
+                if os.path.exists(chat_path(name)): os.remove(chat_path(name))
                 return self.send({"ok": True})
             if what == "config":
                 json.dump(data["cfg"], open(os.path.join(d, "story.json"), "w"), indent=2); return self.send({"ok": True})
             if what == "scene":
                 compile(data["scene"], "scene.py", "exec")
                 open(os.path.join(d, "scene.py"), "w").write(data["scene"]); return self.send({"ok": True})
+            if what == "cinematic":                    # the voice-over, look and sound levels of a cinematic story; its sound and page are then made again
+                if not storyfiles.is_cinematic(d): return self.send({"error": "this is not a cinematic story"}, 400)
+                if JOB["running"]: return self.send({"error": "the studio is busy; wait for it to finish, then save again"}, 409)
+                snapshot(name, "voice-over, look and sound")
+                cinematic.save_settings(d, data)
+                return self.send({"ok": start_job("cinematic", name, [sf("cine", name, "audio")])})
             if what == "run":
+                if storyfiles.is_cinematic(d):
+                    steps = {"render": [sf("cine", name, "audio"), sf("cine", name, "render")], "preview": [sf("cine", name, "audio")]}.get(data.get("cmd"))
+                    if not steps: return self.send({"error": "a cinematic story has no such step"}, 400)
+                    return self.send({"ok": start_job("cine-render" if data["cmd"] == "render" else "cinematic", name, steps)})
                 steps = {"voices": [sf("voices", name)], "cast": [sf("cast", name)], "previs": [sf("voices", name), sf("build", name), sf("previs", name)],
                          "preview": preview_steps(name, cast=False),
                          "render": [sf("voices", name), sf("build", name), sf("render", name)]}.get(data.get("cmd"))
