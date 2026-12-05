@@ -114,6 +114,11 @@ See [usage.md](usage.md) for how to use the studio.
 `storyforge/bl/clay.py` runs at the end of `build_story` when `story.json` has `"style": "clay"`. It rewrites materials, adds a Stepped modifier to
 every animation curve, softens lights and sets depth of field; all of it is saved in the .blend, so every render path shows it.
 
+## Presentations
+
+`storyforge/deck.py` (standard library) sets a deck's style and copies pictures into it; `storyforge/decktool.py` runs through uv to check, picture
+and print it. The deck itself is the skill's `template/` copied into the story's page.
+
 ## Tech timelines
 
 `storyforge/bl/timeline.py` is called by the story's own `scene.py`. It bakes one camera path from the stops, with a marker per stop so previs gets

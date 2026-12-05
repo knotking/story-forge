@@ -68,6 +68,7 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `draft <story>` | Quick low-resolution video with the full sound mix (about 40 s for a 50 s film) |
 | `render <story>` | Render the final MP4 with the full sound mix |
 | `make <story>` | `voices` + `build` + `render` |
+| `deck <story> check` | A presentation: check every slide fits in every style. Also `pictures`, `pdf` (one slide per page), `style <id>`, `add <picture>` |
 | `export <story> reel` | The film in a platform's shape (`youtube`, `shorts`, `reel`, `instagram`) plus a caption file |
 | `avatar <id>` | Rebuild a character made from a photo, video or the camera in the background and render pictures of it |
 | `pack <story>` / `unpack <file>` | Bundle a story into one file to send to another story-forge user, and add one you received |
@@ -210,6 +211,7 @@ stories/the_two_minute_rule/       pixel story example (1 min 24 s)
 stories/anansi_and_the_pot_of_wisdom/  shadow puppet example (1 min 39 s)
 stories/how_a_robot_learns_to_walk/    whiteboard example (1 min 40 s)
 stories/from_a_ton_to_a_fingernail/  Tech timeline example: the history of data storage (1 min 57 s; `new <name> --timeline`)
+stories/tell_it_your_story/        presentation example: 14 slides introducing story-forge, nine switchable styles
 stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)
 stories/how_ww2_was_won/           cinematic example: ten shots, weather, sea and crowds (1 min 55 s)
 stories/bhagavad_gita/             cinematic example in Hindi: twelve characters, on-screen names and titles (3 min 23 s)

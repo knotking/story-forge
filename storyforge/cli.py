@@ -10,6 +10,8 @@
                                                  stills 1,4.5,9, design, render [--draft] [--from 3 --to 8])
     python3 -m storyforge pyfilm <story> voice   a story drawn in Python (a skill's kind): speak its narration (also: cast, stills 4,12.5,
                                                  render [--from 10 --to 20]); see pyfilm.py
+    python3 -m storyforge deck <story> check     a presentation: does every slide fit in every style (also: pictures, pdf [--style <id>|all],
+                                                 style <id> to set its default, add <picture> to copy one into the deck); see deck.py
     python3 -m storyforge skill list             the skills, and which add a kind of story (also: skill add <zip or folder> [--makes "Comic
                                                  strip"], skill remove <name>); new <name> --kind <skill> starts a story of that kind
     python3 -m storyforge look <story>           open a story book's page unseen and save a picture of it (--press "#bStart,#bNext" clicks first)
@@ -168,6 +170,19 @@ def cmd_pyfilm(a):
     d = story_dir(a.story)
     if a.what == "voice": return pyfilm.voice(d)
     pyfilm.tool(d, a.what, *([a.times] if a.times else []), *(["--from", a.start] if a.start else []), *(["--to", a.to] if a.to is not None else []))
+
+
+def cmd_deck(a):
+    """A presentation: check that every slide fits, export pictures or a PDF, set its default style, add a picture."""
+    from . import deck
+    d = story_dir(a.story)
+    if a.what in ("check", "pictures", "pdf"): return deck.tool(d, a.what, a.style or a.target)
+    if not a.target: sys.exit("say which: deck <story> style <id>, or deck <story> add <picture>")
+    try:
+        if a.what == "style": deck.set_style(d, a.target); return print(f"{name_of(d)} now opens in the {a.target} style")
+        if not deck.is_deck(d): sys.exit(f"{d} is not a presentation")
+        print(f"added page/{deck.add_picture(d, a.target, a.name)} - name it in deck.js as \"image\" or in \"images\"")
+    except ValueError as e: sys.exit(f"not done: {e}")
 
 
 def cmd_skill(a):
@@ -553,6 +568,8 @@ def main():
     p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.set_defaults(fn=cmd_cine)
     p = sub.add_parser("pyfilm"); p.add_argument("story"); p.add_argument("what", choices=["voice", "cast", "stills", "render"]); p.add_argument("times", nargs="?", help="for stills: comma-separated seconds")
     p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.set_defaults(fn=cmd_pyfilm)
+    p = sub.add_parser("deck"); p.add_argument("story"); p.add_argument("what", choices=["check", "pictures", "pdf", "style", "add"]); p.add_argument("target", nargs="?", help="a style id, or for add: the picture file")
+    p.add_argument("--style", help="a style id, or all"); p.add_argument("--as", dest="name", help="for add: the file name to give it"); p.set_defaults(fn=cmd_deck)
     p = sub.add_parser("look"); p.add_argument("story"); p.add_argument("--press", help="CSS selectors to click in order, separated by commas"); p.add_argument("--wait", type=float, default=4.0, help="seconds to wait before the picture")
     p.add_argument("--out", help="picture file name inside build/ (default look.png)"); p.set_defaults(fn=cmd_look)
     for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("previs", cmd_previs), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):

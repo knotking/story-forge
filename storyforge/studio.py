@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import agents, castinfo, charfiles, cinematic, models, music, scenefiles, share, timing, tts, youtube, storyfiles, skillfiles
+from . import agents, castinfo, charfiles, cinematic, deck, models, music, scenefiles, share, timing, tts, youtube, storyfiles, skillfiles
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -1127,7 +1127,7 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception: shutil.rmtree(d, ignore_errors=True); raise
                 if bring or not idea: return self.send({"ok": True, "name": name})
                 more = [f"{label}: {re.sub(chr(10), ' ', str(data.get(key) or '')).strip()[:300]}" for key, label in
-                        (("characters", "Main characters"), ("place", "Where it happens"), ("mood", "Mood"), ("length", "Length"), ("audience", "Who it is for")) if str(data.get(key) or "").strip()]
+                        (("characters", "Main characters"), ("place", "Where it happens"), ("mood", "Mood"), ("length", "Length"), ("audience", "Who it is for"), ("style", "Starting slide style")) if str(data.get(key) or "").strip()]
                 what = made["label"].lower() if made else "cinematic story" if cine else "story book" if book else "Claymation film (a 3D film in the stop-motion clay look)" if clay else "Tech timeline (a 3D technology history explainer)" if tech else "film"
                 brief = (f"Make a complete new {what} from this idea: {idea}\n" + (f"Its title is: {title}\n" if title else "") + "".join(m + "\n" for m in more) +
                          (f"\nIt is the page stories/{name}/page/index.html" + (", just copied from the skill's template" if made["template"] else ", which is only a placeholder so far") + "; make it this story, following every step of the " if made else
@@ -1143,7 +1143,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True, "trash": delete_story(m.group(1))})
             if path == "/api/trash/restore":
                 return self.send({"ok": True, "name": restore_story(data.get("id"))})
-            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|cinematic|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete)", path)
+            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|cinematic|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete|deck-style)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
             name, what = m.group(1), m.group(2); d = sdir(name)
@@ -1151,6 +1151,12 @@ class Handler(BaseHTTPRequestHandler):
                 if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
                 if not undo(name): return self.send({"error": "nothing to undo"}, 400)
                 if not has_page(name): start_job("undo", name, preview_steps(name))        # a film has to be built again to show it; a story book changes at once
+                return self.send({"ok": True})
+            if what == "deck-style":                   # a presentation's viewer asks to make the style it is showing the deck's default
+                style = str(data.get("style") or "")
+                if JOB["running"] and JOB.get("story") == name: return self.send({"error": "this deck is being worked on; try again when that is done"}, 409)
+                if not deck.is_deck(d) or style not in deck.STYLES: return self.send({"error": "no such presentation or style"}, 400)
+                snapshot(name, "slide style"); deck.set_style(d, style)
                 return self.send({"ok": True})
             if what == "version":
                 return self.send({"ok": True, "id": version_save(name, data.get("label")), "versions": version_list(name)})

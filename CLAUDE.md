@@ -186,6 +186,19 @@ in `story.json`. `python3 -m storyforge skill list | add <zip or folder> [--make
 again) and opens it in its own window; `app <name> [--remove]` puts that on the desktop's application menu (Linux).
 A skill brought in is someone else's instructions: read it before following it, and never run scripts from it unasked.
 
+## Presentations
+
+A kind of story the `presentation` skill adds: a slide deck as one web page. Follow `.claude/skills/presentation/SKILL.md`. `stories/tell_it_your_story`
+is the model.
+
+- Words and structure are in `stories/<name>/page/deck.js`; the look is its `"style"` (corporate, keynote, poster, editorial, sketch, blueprint,
+  classroom, immersive, minimal). Edit `engine.js` or `styles.css` only for something no field can say.
+- `python3 -m storyforge new <name> --kind presentation`, then `deck <name> check | pictures | pdf [--style <id>|all] | style <id> |
+  add <picture> [--as name]`. Look at `build/deck/pictures/<style>/sheet.png` before saying a slide works.
+- Never invent numbers, quotes or logos. There is no .pptx or video export.
+- `storyforge/deck.py` keeps to the standard library; `decktool.py` needs playwright and Pillow and is only run through uv by `deck.tool()`. A new
+  style goes in `styles.css`, `STYLES` in `engine.js` and `deck.py`, and the form in `studio.html`.
+
 ## Stories drawn in Python
 
 A skill can make its stories as narrated videos whose frames are drawn in Python (Pillow, numpy) instead of as a hand-written page: front
@@ -237,7 +250,7 @@ showreel cut from finished stories' footage with big moving type; its story keep
 - Each story has its own chat (`build/chat.json`); the studio shows only the open story's, and Clear empties only that one.
 - The studio's chat goes through `storyforge/agents.py`. Each agent builds a command, reads the tool's event
   stream into progress lines and a reply, and reports metrics (tokens, cost, turns). Keep new agents sandboxed.
-- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py`, `cinematic.py`, `storyfiles.py`, `skillfiles.py`, `charfiles.py`, `pyfilm.py` must not import `bpy`; they run on the
+- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py`, `cinematic.py`, `storyfiles.py`, `skillfiles.py`, `charfiles.py`, `pyfilm.py`, `deck.py` must not import `bpy`; they run on the
   system Python with the standard library only.
 - Never commit `build/` folders.
 - Be honest about what was checked: say which stills you looked at, and that audio cannot be listened to from here.

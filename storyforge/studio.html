@@ -116,7 +116,7 @@
   .scard .txt { padding:10px 12px 12px; } .scard .del { float:right; margin-top:8px; font-size:12px; color:var(--dim); border-radius:999px; padding:2px 8px; } .scard .del:hover, .scard .del.sure { color:#f0609e; outline:1px solid #f0609e; }
   #homeNote { margin:0 0 14px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); max-width:760px; } #homeNote button { font-size:12px; padding:2px 10px; margin-left:8px; } #homeTrash { margin-top:26px; color:var(--dim); } #homeTrash summary { cursor:pointer; } .scard b { display:block; font-size:15px; overflow-wrap:anywhere; } .scard small { color:var(--dim); }
   #addForm { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:16px 18px; margin-bottom:20px; max-width:760px; display:flex; flex-direction:column; gap:10px; } #addForm[hidden] { display:none; }
-  #addForm h3 { margin:0; } #addForm p { margin:0; } #addForm label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--dim); } #addForm .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #addForm [hidden] { display:none !important; } #addForm h3 { margin:0; } #addForm p { margin:0; } #addForm label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--dim); } #addForm .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   #addForm input, #addForm textarea, #addForm select { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:inherit; }
   .tabs button:disabled { opacity:.4; cursor:default; }
   .grp { flex:none; padding:8px 12px 2px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -249,13 +249,15 @@
     <h3>Add a story</h3>
     <p class="hint">Give the basics; the studio writes the script, picks the characters, voices and music, and builds the first preview. You can change everything afterwards on the story board.</p>
     <label>What kind of story <select id="nsKind"><option value="film">Film: a narrated 3D animated film to watch (film-story template)</option><option value="clay">Claymation: a stop-motion clay film (3D)</option><option value="timeline">Tech timeline: a 3D technology history explainer</option><option value="book">Story book: an interactive 3D story to play and explore (story-book template)</option><option value="cinematic">Cinematic: a hand-drawn 2D animated film moment, with sound (cinematic-story template)</option></select></label>
+    <div class="two" id="nsDeck" hidden><label>Starting style <span class="hint">(can be changed at any time)</span><select id="nsStyle"><option value="">Let the studio choose</option><option value="corporate">Clean corporate</option><option value="keynote">Dark keynote</option><option value="poster">Bold poster</option><option value="editorial">Editorial magazine</option><option value="sketch">Hand-drawn sketchbook</option><option value="blueprint">Blueprint</option><option value="classroom">Playful classroom</option><option value="immersive">3D immersive</option><option value="minimal">Minimal Japanese</option></select></label>
+      <label>Who it is for, and what they should do<input id="nsAudience" maxlength="300" placeholder="New volunteers; sign up for a first shift"></label></div>
     <label>Title<input id="nsTitle" maxlength="80" placeholder="For example: Luna and the Lost Kitten"></label>
-    <label>What happens <span class="hint">(needed)</span><textarea id="nsIdea" rows="3" maxlength="4000" placeholder="A few sentences: who it is about, what they want, how it ends."></textarea></label>
-    <div class="two"><label>Main characters<input id="nsChars" maxlength="300" placeholder="A girl called Luna, a small grey kitten"></label>
+    <label><span id="nsIdeaName">What happens</span> <span class="hint">(needed)</span><textarea id="nsIdea" rows="3" maxlength="4000" placeholder="A few sentences: who it is about, what they want, how it ends."></textarea></label>
+    <div class="two nsStory"><label>Main characters<input id="nsChars" maxlength="300" placeholder="A girl called Luna, a small grey kitten"></label>
       <label>Where it happens<input id="nsPlace" maxlength="300" placeholder="A park at sunset"></label></div>
-    <div class="two"><label>Mood<select id="nsMood"><option value="">Let the studio choose</option><option>Warm and gentle</option><option>Funny and playful</option><option>Exciting adventure</option><option>Calm bedtime</option><option>Mysterious</option><option>Sad, then hopeful</option></select></label>
+    <div class="two nsStory"><label>Mood<select id="nsMood"><option value="">Let the studio choose</option><option>Warm and gentle</option><option>Funny and playful</option><option>Exciting adventure</option><option>Calm bedtime</option><option>Mysterious</option><option>Sad, then hopeful</option></select></label>
       <label>Length<select id="nsLength"><option value="">About a minute (5 to 8 lines)</option><option value="short, 3 to 5 lines, about half a minute">Short (about half a minute)</option><option value="long, 10 to 14 lines, about two minutes">Long (about two minutes)</option></select></label></div>
-    <label>Or bring in a finished story book <span class="hint">(an interactive web page saved as .html, with any .js files it uses. It becomes the whole story, plays exactly as it is, and you can change it by chat. Only bring in pages you trust.)</span><input type="file" id="nsPage" multiple accept=".html,.js,.css,.json,.png,.jpg,.jpeg,.webp,.gif,.svg,.woff2,.mp3,.wav,.ogg,.glb"></label>
+    <label class="nsStory">Or bring in a finished story book <span class="hint">(an interactive web page saved as .html, with any .js files it uses. It becomes the whole story, plays exactly as it is, and you can change it by chat. Only bring in pages you trust.)</span><input type="file" id="nsPage" multiple accept=".html,.js,.css,.json,.png,.jpg,.jpeg,.webp,.gif,.svg,.woff2,.mp3,.wav,.ogg,.glb"></label>
     <div class="row"><button type="submit" class="primary" id="nsGo">Create story</button><button type="button" id="nsDraft" hidden title="A local model on this computer reads your idea and fills in the title, characters, place and mood. Nothing leaves this machine.">✨ Suggest the basics</button><button type="button" id="nsCancel">Cancel</button><span class="hint" id="nsNote" role="status"></span></div>
   </form>
   <div id="homeNote" class="hint" role="status" hidden></div>
@@ -501,7 +503,7 @@ let HOMEJOB = null;
 function drawHome() { const cards = META.cards || [];
   $('homeCount').textContent = cards.length ? `${cards.length} ${cards.length === 1 ? 'story' : 'stories'} · click one to open its story board` : '';
   $('homeGrid').innerHTML = cards.map(c => { const busy = HOMEJOB && HOMEJOB.running && HOMEJOB.story === c.name, waiting = !busy && HOMEJOB && (HOMEJOB.queue || []).some(q => q.story === c.name);
-    return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}<span class="kind">${c.made ? ({'Pixel story': '👾 ', 'Life story': '🕯 ', 'Shadow puppet': '🎭 ', 'Whiteboard': '🖍 ', 'Trailer': '📣 '}[c.made] || '✨ ') + esc(c.made) : c.cinematic ? '🎞 Cinematic' : c.page ? '📖 Story book' : c.genre === 'timeline' ? '🏛 Tech timeline' : c.style === 'clay' ? '🧱 Claymation' : '🎬 Film'}</span>${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
+    return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}<span class="kind">${c.made ? ({'Pixel story': '👾 ', 'Life story': '🕯 ', 'Shadow puppet': '🎭 ', 'Whiteboard': '🖍 ', 'Trailer': '📣 ', 'Presentation': '📊 '}[c.made] || '✨ ') + esc(c.made) : c.cinematic ? '🎞 Cinematic' : c.page ? '📖 Story book' : c.genre === 'timeline' ? '🏛 Tech timeline' : c.style === 'clay' ? '🧱 Claymation' : '🎬 Film'}</span>${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
       <span class="txt"><b>${esc(c.title)}</b><small>${c.made ? `${esc(c.made)} · play it as it is` : c.cinematic ? `Cinematic · hand-drawn animation${c.video ? ' · video ready' : ''}` : c.page ? 'Story book · play it as it is' : `${c.genre === 'timeline' ? 'Tech timeline · 3D history explainer' : c.style === 'clay' ? 'Claymation · stop-motion clay' : 'Film · 3D animation'} · ${c.lines} ${c.lines === 1 ? 'line' : 'lines'}${c.genre === 'timeline' && !c.cast ? '' : ` · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}`}${c.video ? ' · video ready' : ''}`}</small>${busy ? '' : '<span class="del" role="button" tabindex="0" title="Delete this story. It goes to Recently deleted and can be brought back.">Delete</span>'}</span></button>`; }).join('')
     || '<p class="hint">No stories yet. Press ＋ Add story to make your first one.</p>';
   $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = async e => { const del = e.target.closest('.del');
@@ -518,7 +520,13 @@ async function deleteStory(n) { const card = (META.cards || []).find(c => c.name
 async function restoreStory(id) { const r = await api('/api/trash/restore', {id}); await loadStories(); homeNote(r.ok ? 'The story is back.' : esc(r.error || 'It could not be restored.')); }
 async function enter(n) { document.body.classList.remove('home'); sessionStorage.setItem('sf-view', 'story'); await open(n); if (S) showTab('script'); else goHome(); }
 function goHome(quiet) { document.body.classList.add('home'); sessionStorage.setItem('sf-view', 'home'); $('title').textContent = 'Your stories'; const v = document.querySelector('#stage video'); if (v) v.pause(); const lf = document.querySelector('#stage iframe'); if (lf) lf.remove(); document.body.classList.remove('bookstory'); if (!quiet) loadStories(); }
-function addForm(show) { $('addForm').hidden = !show; $('bAddStory').hidden = show; if (show) { $('nsNote').textContent = ''; $('nsTitle').focus(); } }
+function addForm(show) { $('addForm').hidden = !show; $('bAddStory').hidden = show; if (show) { formKind(); $('nsNote').textContent = ''; $('nsTitle').focus(); } }
+/* a presentation is asked about differently from a story: who it is for and how it should look, not characters and mood */
+function formKind() { const deck = $('nsKind').value === 'presentation';
+  $('nsDeck').hidden = !deck; $('addForm').querySelectorAll('.nsStory').forEach(e => e.hidden = deck); if (deck) $('nsPage').value = '';
+  $('nsIdeaName').textContent = deck ? 'What it is about' : 'What happens';
+  $('nsIdea').placeholder = deck ? 'The topic, the main points, and any facts, figures or quotes to use.' : 'A few sentences: who it is about, what they want, how it ends.'; }
+$('nsKind').onchange = formKind;
 const homeDirty = () => !$('addForm').hidden && [...$('addForm').querySelectorAll('input,textarea')].some(e => e.value.trim());
 $('nsDraft').onclick = async () => { const idea = $('nsIdea').value.trim(), say = t => $('nsNote').textContent = t; if (!idea) { say('Say what happens first, even in a few words.'); $('nsIdea').focus(); return; }
   $('nsDraft').disabled = true; say('The local model is reading your idea…'); const r = await api('/api/models/draft', {idea}); $('nsDraft').disabled = false;
@@ -538,7 +546,8 @@ $('addForm').onsubmit = async e => { e.preventDefault(); const idea = $('nsIdea'
     $('addForm').reset(); addForm(false); await loadStories(); await enter(r.name); return; }
   if (!idea) { say('Say what happens in the story first, or choose a story book page below.'); $('nsIdea').focus(); return; }
   $('nsGo').disabled = true; say('Creating…');
-  const r = await api('/api/new', {kind:$('nsKind').value, title:$('nsTitle').value.trim(), idea, characters:$('nsChars').value.trim(), place:$('nsPlace').value.trim(), mood:$('nsMood').value, length:$('nsLength').value, agent:$('agent').value});
+  const deck = $('nsKind').value === 'presentation', story = v => deck ? '' : v;
+  const r = await api('/api/new', {kind:$('nsKind').value, title:$('nsTitle').value.trim(), idea, characters:story($('nsChars').value.trim()), place:story($('nsPlace').value.trim()), mood:story($('nsMood').value), length:story($('nsLength').value), style:deck ? $('nsStyle').value : '', audience:deck ? $('nsAudience').value.trim() : '', agent:$('agent').value});
   $('nsGo').disabled = false; if (r.error || !r.ok) { say(r.error || 'The story could not be created.'); return; }
   $('addForm').reset(); addForm(false); await loadStories(); await enter(r.name); poll(); };
 if (sessionStorage.getItem('sf-view') !== 'story' || !cur) document.body.classList.add('home');
@@ -688,7 +697,8 @@ function drawStage() {
   $('bCompare').hidden = !(S.stills_before || []).length;
   const live = !!S.book; document.body.classList.toggle('bookstory', live); $('stage').classList.toggle('live', live);
   if (live) { const src = `http://${location.hostname}:${S.page_port}/${S.page}?t=${S.page_mtime}`, f = $('stage').querySelector('iframe');
-    if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="The story book" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>`;
+    const deck = S.cfg.kind === 'presentation';          // a deck may also open its presenter window and the print dialog
+    if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="${deck ? 'The presentation' : 'The story book'}" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads${deck ? ' allow-popups allow-modals' : ''}"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>`;
       $('liveFull').onclick = () => { const x = $('stage').querySelector('iframe'); if (x && x.requestFullscreen) x.requestFullscreen(); }; } }
   else if (picked && S.stills.includes(picked) && comparing && before) $('stage').innerHTML = `<div class="compare">
       <figure><img src="${base}stills_before/${before}?t=${Date.now()}" alt="before the last change"><figcaption>Before</figcaption></figure>
@@ -720,6 +730,11 @@ const doUndo = async () => { const r = await api(`/api/story/${cur}/undo`, {}); 
 $('bNewTop').onclick = () => { goHome(); addForm(true); };
 $('bShareTop').onclick = () => showTab('share');
 $('bUndoTop').onclick = doUndo;
+/* a presentation's "Make this the deck's default": its page cannot write files, so it asks the studio. Only the open deck's own frame is heard. */
+addEventListener('message', async e => { const f = $('stage').querySelector('iframe');
+  if (!f || e.source !== f.contentWindow || !S || S.cfg.kind !== 'presentation' || !e.data || e.data.sfDeck !== 'style') return;
+  const r = await api(`/api/story/${cur}/deck-style`, {style: String(e.data.style)});
+  e.source.postMessage({sfDeck: 'saved', ok: !!r.ok, error: r.error}, '*'); });
 $('bCompare').onclick = () => { comparing = !comparing; $('bCompare').classList.toggle('on-toggle', comparing); if (!picked && S.stills.length) picked = S.stills[0]; drawStage(); };
 $('bPlay').onclick = () => { picked = null; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
 /* ---- a cinematic story: render and download its video; change its voice-over, look and sound levels */
@@ -1023,7 +1038,7 @@ async function loadSkills() { const sr = await api('/api/skills'); SK = sr.skill
 $('bSkillNew').onclick = () => { $('skName').value = $('skDesc').value = $('skMakes').value = $('skBody').value = ''; $('skZip').value = ''; $('skillFormTitle').textContent = 'New skill'; $('skNote').textContent = ''; };
 /* the kinds of story that skills add, in the Add story form */
 const BUILT_KINDS = $('nsKind').innerHTML;
-function drawKinds(ks) { const keep = $('nsKind').value; $('nsKind').innerHTML = BUILT_KINDS + ks.map(k => `<option value="${esc(k.id)}">${esc(k.label)}: made with your ${esc(k.id)} skill</option>`).join(''); if ([...$('nsKind').options].some(o => o.value === keep)) $('nsKind').value = keep; }
+function drawKinds(ks) { const keep = $('nsKind').value; $('nsKind').innerHTML = BUILT_KINDS + ks.map(k => `<option value="${esc(k.id)}">${esc(k.label)}: made with your ${esc(k.id)} skill</option>`).join(''); if ([...$('nsKind').options].some(o => o.value === keep)) $('nsKind').value = keep; formKind(); }
 $('skZip').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('skNote').textContent = 'Bringing the skill in…';
   const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
   const r = await api('/api/skill-import', {file:f.name, data, makes:$('skMakes').value, name:$('skName').value}); e.target.value = '';
