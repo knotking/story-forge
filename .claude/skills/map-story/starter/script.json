@@ -1,0 +1,12 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.0, "pitch": 1.0},
+  "lead": 0.4,
+  "gap": 0.3,
+  "tail": 1.6,
+  "lines": [
+    "Every map story starts with a question about a place.",
+    "The camera flies there, and the place lights up on the word that names it.",
+    "A pin drops, a number lands, and the answer is on the map.",
+    "Say what yours should ask."
+  ]
+}

@@ -1,16 +1,34 @@
 # story-forge
 
-Narrated 3D animated stories, built with Blender and designed to be driven by Claude.
+**Say a story. Watch it come alive.** You describe an idea in a sentence; Claude writes it, and the toolkit turns it into a narrated,
+animated story you can watch, change by asking, and share. It runs on your own computer.
 
-You describe a story. Claude writes the script and the scene, the toolkit turns it into voices,
-music, a Blender scene and a finished MP4, and a browser studio lets you edit and preview it.
+<p align="center"><img src="docs/img/how_it_works.svg" alt="How it works: say it, script, sound, picture, watch" width="100%"></p>
 
-```
-idea ─▶ story.json (words, voices, music, effects) ─▶ voices + music ─┐
-        scene.py   (set, characters, action, cameras) ─▶ Blender scene ─┴▶ preview frames ─▶ MP4
-```
+**Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md) · [Characters](docs/characters.md) · [Scenes](docs/scenes.md)
 
-**Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md)
+**The welcome, as a video:** [`showcase/welcome.mp4`](showcase/welcome.mp4) (43 s, silent: it is a screen recording of the animated
+opening the studio shows the first time it starts; in the studio it has music).
+
+[![The welcome](showcase/welcome.jpg)](showcase/welcome.mp4)
+
+## What it makes
+
+<p align="center"><img src="docs/img/kinds.svg" alt="The twelve kinds of story: film, Claymation, tech timeline, story book, presentation, cinematic, pixel story, life story, shadow puppet, whiteboard, map story, trailer" width="100%"></p>
+
+- **3D films** (also as Claymation, or as a Tech timeline) are built and rendered by Blender, with a cast that walks, talks and acts on eight ready sets.
+- **Story books** and **presentations** are web pages: a 3D page to steer and tap, and a slide deck made by chat and edited in a slide
+  editor, with templates, pictures, video, SVG animation, narration, music, and export to PDF, PowerPoint, video or one file.
+- **Cinematic stories** are hand-drawn 2D animation drawn in code on a canvas.
+- **Pixel, life story, shadow puppet, whiteboard, map story and trailer** videos are drawn frame by frame in Python.
+- A skill can add another kind; characters, scenes and deck templates live in a shared **library** and go into any story.
+
+## The studio
+
+<p align="center"><img src="docs/img/studio.svg" alt="The studio: your stories on the left, the film in the middle, the chat on the right" width="100%"></p>
+
+The chat is the main way to work: every new story and every change goes through it, and each change can be undone. The details are under
+[The studio](#the-studio-in-detail) below.
 
 ## Sample output
 
@@ -68,7 +86,8 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 | `draft <story>` | Quick low-resolution video with the full sound mix (about 40 s for a 50 s film) |
 | `render <story>` | Render the final MP4 with the full sound mix |
 | `make <story>` | `voices` + `build` + `render` |
-| `deck <story> check` | A presentation: check every slide fits in every style. Also `pictures`, `pdf` (one slide per page), `style <id>`, `add <picture>` |
+| `deck <story> check` | A presentation: check every slide fits in every style. Also `pictures`, `pdf`, `pptx`, `video` (narrated MP4), `single` (one file to send), `narrate`, `music <style>`, `style <id>`, `brand`, `add <file>`, `clip <story>`, `template-use <id>`; `templates` lists the template library |
+| `pyfilm <story> voice` | A story drawn in Python (pixel, life story, shadow puppet, whiteboard, map story, trailer): speak the lines. Also `cast`, `stills 4,12`, `render` |
 | `export <story> reel` | The film in a platform's shape (`youtube`, `shorts`, `reel`, `instagram`) plus a caption file |
 | `avatar <id>` | Rebuild a character made from a photo, video or the camera in the background and render pictures of it |
 | `pack <story>` / `unpack <file>` | Bundle a story into one file to send to another story-forge user, and add one you received |
@@ -78,7 +97,7 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 
 Everything a story produces goes in `stories/<story>/build/` (not committed).
 
-## The studio
+## The studio in detail
 
 `python3 -m storyforge studio`, then open http://127.0.0.1:8765 (it only listens on this computer).
 
@@ -95,6 +114,9 @@ Everything a story produces goes in `stories/<story>/build/` (not committed).
   Rosie a deeper voice"). Claude Code does the work: it edits the story and
   replies in plain words while you watch its steps; the preview then rebuilds by itself. Every change can be
   undone, and Before / after shows frames side by side. Click a timeline line, a frame or a character to point at it.
+- **Slides** (a presentation opens in it, or http://127.0.0.1:8765/slides?story=<name>) is a slide editor: slides down the left, click words to change them,
+  drag pictures, drawings and text boxes, notes underneath, and the chat beside it knowing which slide is open. **Templates** (in the Library) holds
+  eight starting decks and any you add.
 - **Stories** (left) lists your stories. Start a new one with **＋ New story** and one sentence in the chat.
 - **Motion reference for AI video models** (Share tab): makes the gray-box previs kit described under Commands, so a
   video model follows your camera path, lens, blocking and timing instead of guessing. Sending the clips to a
@@ -210,8 +232,12 @@ stories/the_wooden_horse/          pixel story example (1 min 35 s)
 stories/the_two_minute_rule/       pixel story example (1 min 24 s)
 stories/anansi_and_the_pot_of_wisdom/  shadow puppet example (1 min 39 s)
 stories/how_a_robot_learns_to_walk/    whiteboard example (1 min 40 s)
+stories/the_kingdom_in_the_sky/        map story example: why Lesotho has the highest low point of any country (1 min, vertical)
 stories/from_a_ton_to_a_fingernail/  Tech timeline example: the history of data storage (1 min 57 s; `new <name> --timeline`)
-stories/tell_it_your_story/        presentation example: 14 slides introducing story-forge, nine switchable styles
+stories/tell_it_your_story/        presentation example: 14 narrated slides introducing story-forge, nine switchable styles
+library/templates/                 eight presentation templates
+showcase/welcome.mp4               the studio's animated welcome, as a silent screen recording (43 s)
+docs/img/                          the SVG graphics on this page
 stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)
 stories/how_ww2_was_won/           cinematic example: ten shots, weather, sea and crowds (1 min 55 s)
 stories/bhagavad_gita/             cinematic example in Hindi: twelve characters, on-screen names and titles (3 min 23 s)

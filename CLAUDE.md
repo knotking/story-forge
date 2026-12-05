@@ -189,22 +189,32 @@ A skill brought in is someone else's instructions: read it before following it, 
 ## Presentations
 
 A kind of story the `presentation` skill adds: a slide deck as one web page. Follow `.claude/skills/presentation/SKILL.md`. `stories/tell_it_your_story`
-is the model.
+is the model. `storyforge/deck.py` is the source of truth (read its docstring).
 
-- Words and structure are in `stories/<name>/page/deck.js`; the look is its `"style"` (corporate, keynote, poster, editorial, sketch, blueprint,
-  classroom, immersive, minimal). Edit `engine.js` or `styles.css` only for something no field can say.
-- `python3 -m storyforge new <name> --kind presentation`, then `deck <name> check | pictures | pdf [--style <id>|all] | style <id> |
-  add <picture> [--as name]`. Look at `build/deck/pictures/<style>/sheet.png` before saying a slide works.
-- Never invent numbers, quotes or logos. There is no .pptx or video export.
-- `storyforge/deck.py` keeps to the standard library; `decktool.py` needs playwright and Pillow and is only run through uv by `deck.tool()`. A new
-  style goes in `styles.css`, `STYLES` in `engine.js` and `deck.py`, and the form in `studio.html`.
+- Words and structure are in `stories/<name>/page/deck.js` (strict JSON; the studio's slide editor rewrites it, so read it again before each edit); the
+  look is its `"style"` (corporate, keynote, poster, editorial, sketch, blueprint, classroom, immersive, minimal). Beside layouts a slide can hold
+  `"elements"` (text, pictures, video, shapes, ready-made animated drawings and SVG written into the deck), a `"background"`, a `"transition"` and sound.
+- `python3 -m storyforge new <name> --kind presentation`, then `deck <name> check | pictures | pdf | pptx [--pictures] | video | single | narrate |
+  music <style> | style <id> | brand | upgrade | add <file> | clip <story> | character <id> | scene <id> | template-save "<name>" | template-use <id>`,
+  and `templates [add <zip or folder> | delete <id> | pictures]`. Look at `build/deck/pictures/<style>/sheet.png` before saying a slide works.
+- The studio opens a deck in the slide editor, `/slides?story=<name>` (`storyforge/deckedit.html`): it draws with the skill's `template/engine.js`
+  loaded as a library (`DECK_EMBED`), saves through `deck-save`, and its chat is the story's own chat with the open slide named. `/templates`
+  (`templates.html`) shows `library/templates/<id>/` (`template.json`, `deck.js`, media, `poster.jpg`). A template brought in gives only its
+  `deck.js`, which must be plain data, and its media: never code. `library/brand/` is the person's brand kit and is never committed.
+- The narrator (`narrate`) is a Piper or Flite voice reading each slide's notes into `page/say_*.mp3` and `narration.js`; never an online voice.
+- A story's own copy of `engine.js`, `deck.css`, `styles.css` and `index.html` is replaced by `deck.upgrade()` when it is older than the template's
+  (the line `storyforge deck engine <n>` at the top of `engine.js`); raise that number when a change to the engine must reach existing decks.
+- Never invent numbers, quotes or logos. The PowerPoint export has not been opened in PowerPoint; nobody has heard the narration or watched the video.
+- `storyforge/deck.py` keeps to the standard library; `decktool.py` needs playwright, Pillow, ffmpeg and python-pptx and is only run through uv by
+  `deck.tool()`. A new style goes in `styles.css`, `STYLES` in `engine.js` and `deck.py`, and the form in `studio.html`.
 
 ## Stories drawn in Python
 
 A skill can make its stories as narrated videos whose frames are drawn in Python (Pillow, numpy) instead of as a hand-written page: front
 matter `draws: python`. `pixel-story-video` (Pixel story: retro pixel art, chiptune), `detailed-animation2` (Life story: dark cel-vector
 biography with chapter cards, maps and inserts), `shadow-puppet` (Shadow puppet: jointed black silhouettes on a glowing paper screen) and
-`whiteboard-story` (Whiteboard: a marker drawing that draws itself in step with the narrator) are the ones here, with `trailer` (Trailer: a fast
+`whiteboard-story` (Whiteboard: a marker drawing that draws itself in step with the narrator) and `map-story` (Map story: a vertical map explainer
+with a flying camera, countries that light up on their word, pins, numbers and captions, from Natural Earth borders; its facts go in `film/research.md`) are the ones here, with `trailer` (Trailer: a fast
 showreel cut from finished stories' footage with big moving type; its story keeps a `film/clips.py` that pulls the clips into `build/`). `storyforge/pyfilm.py` is the source of truth (read its docstring).
 
 - The story's own code is `stories/<name>/film/`: `script.json` (the narrator and `lines`, one sentence each), `cast.py`, `video.py`, `music.py`.
@@ -217,7 +227,7 @@ showreel cut from finished stories' footage with big moving type; its story keep
 - Time everything from `line()` and `word()`, never typed-in seconds. Every frame must depend only on its time: frames are drawn on all cores at once.
 - `storyforge/pyfilm.py` keeps to the standard library; `pyfilmtool.py` needs Pillow, numpy and ffmpeg and is only ever run through uv by `pyfilm.tool()`.
 - The models are `stories/the_wooden_horse` and `stories/the_two_minute_rule` (pixel), `stories/anansi_and_the_pot_of_wisdom` (shadow puppet),
-  `stories/how_a_robot_learns_to_walk` (whiteboard), `stories/nvidia_scam_or_real` (life story) and `stories/story_forge_trailer` (trailer).
+  `stories/how_a_robot_learns_to_walk` (whiteboard), `stories/the_kingdom_in_the_sky` (map story), `stories/nvidia_scam_or_real` (life story) and `stories/story_forge_trailer` (trailer).
 
 ## Voices
 

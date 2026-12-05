@@ -1,5 +1,5 @@
-/* "Tell it your story": a presentation that introduces story-forge. Every claim comes from README.md and docs/usage.md;
-   the counts were made from this repository's own files. Edit the words here; change "style" to restyle the whole deck. */
+/* The words and structure of this presentation: the only file to edit for content. What follows the equals sign is strict JSON.
+   The slide types, elements, animations and styles are listed in the presentation skill. */
 window.DECK = {
   "title": "Tell it your story",
   "style": "keynote",
@@ -10,16 +10,36 @@ window.DECK = {
       "kicker": "Introducing story-forge",
       "title": "Tell it your story",
       "sub": "Describe an idea, and get a narrated, animated story you can watch and change.",
-      "notes": "For people who have never seen story-forge. By the end they should want to try one story of their own."
+      "notes": "For people who have never seen story-forge. By the end they should want to try one story of their own.",
+      "elements": [
+        {
+          "kind": "art",
+          "art": "rocket",
+          "x": 84,
+          "y": 58,
+          "w": 11,
+          "h": 30,
+          "anim": "rise"
+        }
+      ]
     },
     {
       "type": "bullets",
       "title": "You work by saying what you want",
       "build": true,
       "items": [
-        {"text": "Describe it", "detail": "Who it is about and what happens."},
-        {"text": "Watch it", "detail": "The studio shows the result in your browser."},
-        {"text": "Change it", "detail": "Type or dictate: \"make it night time\"."}
+        {
+          "text": "Describe it",
+          "detail": "Who it is about and what happens."
+        },
+        {
+          "text": "Watch it",
+          "detail": "The studio shows the result in your browser."
+        },
+        {
+          "text": "Change it",
+          "detail": "Type or dictate: \"make it night time\"."
+        }
       ],
       "notes": "The chat runs Claude Code on this computer. Every change made in the chat can be undone."
     },
@@ -27,11 +47,26 @@ window.DECK = {
       "type": "process",
       "title": "A film goes from a sentence to a video in five steps",
       "steps": [
-        {"name": "Describe", "detail": "You say what happens."},
-        {"name": "Write", "detail": "Claude writes the script and scene."},
-        {"name": "Sound", "detail": "Voices and music are made."},
-        {"name": "Preview", "detail": "Blender draws frames and a draft."},
-        {"name": "Render", "detail": "The finished MP4."}
+        {
+          "name": "Describe",
+          "detail": "You say what happens."
+        },
+        {
+          "name": "Write",
+          "detail": "Claude writes the script and scene."
+        },
+        {
+          "name": "Sound",
+          "detail": "Voices and music are made."
+        },
+        {
+          "name": "Preview",
+          "detail": "Blender draws frames and a draft."
+        },
+        {
+          "name": "Render",
+          "detail": "The finished MP4."
+        }
       ],
       "source": "README.md",
       "notes": "This is the path for a 3D film. Other kinds of story skip Blender and are built in their own ways."
@@ -45,9 +80,18 @@ window.DECK = {
       "type": "stat",
       "title": "There is more than one way to tell it",
       "stats": [
-        {"value": "11", "label": "kinds of story under Add story"},
-        {"value": "8", "label": "ready-made sets for 3D films"},
-        {"value": "11", "label": "built-in music styles"}
+        {
+          "value": "11",
+          "label": "kinds of story under Add story"
+        },
+        {
+          "value": "8",
+          "label": "ready-made sets for 3D films"
+        },
+        {
+          "value": "11",
+          "label": "built-in music styles"
+        }
       ],
       "source": "counted in this repository: storyforge/ and .claude/skills/",
       "notes": "The eleven kinds: film, Claymation, tech timeline, story book, cinematic, pixel story, life story, shadow puppet, whiteboard, trailer and presentation."
@@ -55,14 +99,35 @@ window.DECK = {
     {
       "type": "table",
       "title": "Each kind of story ends as something you can use",
-      "head": ["Kind", "What you get"],
+      "head": [
+        "Kind",
+        "What you get"
+      ],
       "rows": [
-        ["Film, Claymation, tech timeline", "A narrated 3D video, rendered by Blender"],
-        ["Story book", "An interactive page to steer and tap"],
-        ["Cinematic", "A hand-drawn 2D animated film"],
-        ["Pixel, life, shadow puppet, whiteboard", "A narrated video in that drawing style"],
-        ["Trailer", "A short, fast showreel video"],
-        ["Presentation", "A slide deck like this one, with PDF export"]
+        [
+          "Film, Claymation, tech timeline",
+          "A narrated 3D video, rendered by Blender"
+        ],
+        [
+          "Story book",
+          "An interactive page to steer and tap"
+        ],
+        [
+          "Cinematic",
+          "A hand-drawn 2D animated film"
+        ],
+        [
+          "Pixel, life, shadow puppet, whiteboard",
+          "A narrated video in that drawing style"
+        ],
+        [
+          "Trailer",
+          "A short, fast showreel video"
+        ],
+        [
+          "Presentation",
+          "A slide deck like this one, with PDF export"
+        ]
       ],
       "notes": "This deck is itself one of the kinds."
     },
@@ -70,9 +135,21 @@ window.DECK = {
       "type": "image",
       "title": "The same studio draws very different pictures",
       "images": [
-        {"src": "cinematic.jpg", "alt": "A hand-drawn scene of two men beside a refrigerator", "caption": "Cinematic: Einstein's Inventions"},
-        {"src": "pixel_story.jpg", "alt": "A pixel-art castle gate with a wooden horse outside", "caption": "Pixel story: The Wooden Horse"},
-        {"src": "shadow_puppet.jpg", "alt": "A black spider on a web against an orange glowing screen", "caption": "Shadow puppet: Anansi and the Pot of Wisdom"}
+        {
+          "src": "cinematic.jpg",
+          "alt": "A hand-drawn scene of two men beside a refrigerator",
+          "caption": "Cinematic: Einstein's Inventions"
+        },
+        {
+          "src": "pixel_story.jpg",
+          "alt": "A pixel-art castle gate with a wooden horse outside",
+          "caption": "Pixel story: The Wooden Horse"
+        },
+        {
+          "src": "shadow_puppet.jpg",
+          "alt": "A black spider on a web against an orange glowing screen",
+          "caption": "Shadow puppet: Anansi and the Pot of Wisdom"
+        }
       ],
       "notes": "All three are example stories in the repository. Open the studio to play them."
     },
@@ -82,7 +159,11 @@ window.DECK = {
       "image": "story_book.jpg",
       "alt": "A 3D zoo trail with a small child walking toward a safari gate and a panel naming the next stop",
       "caption": "Walk in the Zoo with Baby ZooYan",
-      "items": ["Walk from stop to stop", "Tap things to hear about them", "Take a quiz"],
+      "items": [
+        "Walk from stop to stop",
+        "Tap things to hear about them",
+        "Take a quiz"
+      ],
       "notes": "A story book is one web page that the reader steers."
     },
     {
@@ -90,8 +171,33 @@ window.DECK = {
       "title": "Cinematic films and story books lead the examples",
       "chart": "bar",
       "horizontal": true,
-      "labels": ["Cinematic", "Story book", "3D film", "Pixel story", "Shadow puppet", "Life story", "Whiteboard", "Trailer", "Tech timeline"],
-      "series": [{"name": "Example stories", "values": [7, 6, 2, 2, 2, 1, 1, 1, 1]}],
+      "labels": [
+        "Cinematic",
+        "Story book",
+        "3D film",
+        "Pixel story",
+        "Shadow puppet",
+        "Life story",
+        "Whiteboard",
+        "Trailer",
+        "Tech timeline"
+      ],
+      "series": [
+        {
+          "name": "Example stories",
+          "values": [
+            7,
+            6,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
       "source": "23 example stories in stories/, counted before this deck was added",
       "notes": "Claymation has a sample video in showcase/ and no story folder, so it is not counted here."
     },
@@ -124,8 +230,24 @@ window.DECK = {
     {
       "type": "columns",
       "title": "Rendering happens on your computer, but some things leave it",
-      "left": {"heading": "Done on this computer", "items": ["Rendering", "Piper and Flite voices", "The built-in music", "The studio, which only this machine can reach"]},
-      "right": {"heading": "Sent elsewhere", "items": ["Chat requests, to Anthropic", "Dictation, to the browser's speech service", "ElevenLabs lines, if you choose it", "Web lookups you ask for"]},
+      "left": {
+        "heading": "Done on this computer",
+        "items": [
+          "Rendering",
+          "Piper and Flite voices",
+          "The built-in music",
+          "The studio, which only this machine can reach"
+        ]
+      },
+      "right": {
+        "heading": "Sent elsewhere",
+        "items": [
+          "Chat requests, to Anthropic",
+          "Dictation, to the browser's speech service",
+          "ElevenLabs lines, if you choose it",
+          "Web lookups you ask for"
+        ]
+      },
       "source": "README.md, docs/usage.md and docs/characters.md",
       "notes": "Some pages also download a 3D viewer or tracking library from the internet when used."
     },
@@ -133,10 +255,22 @@ window.DECK = {
       "type": "bullets",
       "title": "Four things need to be on the machine",
       "items": [
-        {"text": "Blender 4.2 or newer", "detail": "For the 3D films."},
-        {"text": "Claude Code, signed in", "detail": "It does the work behind the chat."},
-        {"text": "uv", "detail": "Installs the natural voice engine during setup."},
-        {"text": "Python 3.9 or newer", "detail": "Chrome or Edge is best for the studio."}
+        {
+          "text": "Blender 4.2 or newer",
+          "detail": "For the 3D films."
+        },
+        {
+          "text": "Claude Code, signed in",
+          "detail": "It does the work behind the chat."
+        },
+        {
+          "text": "uv",
+          "detail": "Installs the natural voice engine during setup."
+        },
+        {
+          "text": "Python 3.9 or newer",
+          "detail": "Chrome or Edge is best for the studio."
+        }
       ],
       "source": "README.md and docs/usage.md",
       "notes": "This is version 0.1, tested on Linux."
@@ -144,10 +278,23 @@ window.DECK = {
     {
       "type": "closing",
       "title": "Try it with one story of your own",
-      "items": ["`uv run storyforge setup`", "`uv run storyforge studio`", "Press Add story"],
+      "items": [
+        "`uv run storyforge setup`",
+        "`uv run storyforge studio`",
+        "Press Add story"
+      ],
       "cta": "Say what happens, in your own words",
       "text": "The studio opens at http://127.0.0.1:8765",
       "notes": "Ask them for a one-sentence idea now."
     }
-  ]
+  ],
+  "transition": "fade",
+  "minutes": 8,
+  "autoplay": {
+    "seconds": 6
+  },
+  "music": {
+    "file": "music_calm.mp3",
+    "volume": 0.22
+  }
 };

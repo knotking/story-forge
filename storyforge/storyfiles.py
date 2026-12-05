@@ -14,7 +14,7 @@ import json, os, re, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = ("research.md", "narration.txt")           # a story's written sources (a tech timeline has them): kept with it, and never removed by going back
 PARTS = ("story.json", "scene.py", "page", "sounds", "cinematic", "film") + DOCS        # everything that is the story itself; build/ and versions/ are not
-PAGE_FILE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(html|js|css|json|png|jpg|jpeg|webp|gif|svg|woff2|mp3|wav|ogg|glb|txt|mp4)$")
+PAGE_FILE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(html|js|css|json|png|jpg|jpeg|webp|gif|svg|woff2|mp3|wav|ogg|m4a|glb|txt|mp4|webm)$")
 SOUND_FILE = re.compile(r"^[A-Za-z0-9_]{1,64}\.wav$")
 CINE_FILE = re.compile(r"^cinematic/(src/[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(js|json)|audio/[A-Za-z0-9_]{1,64}\.py)$")
 FILM_FILE = re.compile(r"^film/[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(py|json|txt)$")          # the code of a story drawn in Python (pyfilm.py)

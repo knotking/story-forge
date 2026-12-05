@@ -508,7 +508,7 @@ def preview_frames(name):
 STAGES = {"cine": ("Cinematic film", 40), "agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
           "stills": ("Preview frames", 12), "draft": ("Draft video", 35), "render": ("Final video", 600),
           "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12), "character": ("Character pictures and 3D model", 6), "scene": ("Scene picture and 3D model", 8),
-          "post": ("Uploading", 60), "pack": ("Packing", 20)}
+          "post": ("Uploading", 60), "pack": ("Packing", 20), "deck": ("Presentation", 30)}
 FRAME_LOGS = {"draft": "draft.log", "render": "render.log", "export": "export.log"}       # stages whose log counts frames as they are written
 
 
@@ -693,6 +693,88 @@ def ask_or_queue(name, prompt, shown, agent_id=None, attachments=None):
             return len(QUEUE)
     ask(name, prompt, shown=shown, agent_id=agent_id, attachments=attachments)
     return 0
+
+
+# ---- presentations: the slide editor's own data (see deck.py)
+
+DECK_RUNS = {"check": ("check", "Checked: every slide was drawn in every style.", None), "pdf": ("pdf", "The PDF is ready.", "{name}-{style}.pdf"), "pptx": ("pptx", "The PowerPoint file is ready (editable words, plain look).", "{name}.pptx"),
+             "pptx-pictures": ("pptx", "The PowerPoint file is ready (every slide as an exact picture).", "{name}-pictures.pptx"), "video": ("video", "The video is ready.", "{name}.mp4"),
+             "single": ("single", "The one-file copy is ready: send it, or open it in any browser.", "{name}.html"), "narrate": ("narrate", "The narrator has read every slide that has notes. Press Play with sound to hear it.", None),
+             "music": ("music", "The music is under the deck. Press Play with sound to hear it.", None), "brand": ("brand", "Your brand kit is on the deck.", None),
+             "clip": ("clip", "The clip is beside the deck: Insert, Video, and choose it.", None), "character": ("character", "The character's picture is beside the deck: Insert, Picture, and choose it.", None),
+             "scene": ("scene", "The scene's picture is beside the deck: Insert, Picture, and choose it.", None), "upgrade": ("upgrade", "The deck has the current viewer.", None)}
+
+
+def deck_view(name):
+    """Everything the slide editor shows for one presentation."""
+    d = sdir(name)
+    if not deck.is_deck(d): raise ValueError("this story is not a presentation")
+    try: data = deck.read(d); broken = ""
+    except ValueError as e: data = None; broken = str(e)
+    page = page_dir(name); msgs = chat_load(name)["messages"]
+    files = sorted(f for f in os.listdir(page) if f.rsplit(".", 1)[-1].lower() in deck.MEDIA and PAGE_FILE.match(f) and f != "poster.jpg" and not f.startswith("say_"))
+    made = sorted(f for f in os.listdir(os.path.join(d, "build", "deck")) if f.rsplit(".", 1)[-1] in ("pdf", "pptx", "mp4", "html")) if os.path.isdir(os.path.join(d, "build", "deck")) else []
+    return {"name": name, "deck": data, "broken": broken, "mtime": os.path.getmtime(os.path.join(page, "deck.js")), "files": files, "narration": deck.narration(d), "exports": made, "page_port": PAGE_PORT,
+            "chat": msgs, "usage": usage(msgs), "brand": deck.brand(), "music_styles": list(music.STYLES), "piper_voices": tts.piper_voices(),
+            "old_viewer": "storyforge deck engine" not in open(os.path.join(page, "engine.js"), encoding="utf-8").read(2000),
+            "characters": [{"id": c["id"], "name": c["name"]} for c in charfiles.everything() if c.get("picture")], "scenes": [{"id": c["id"], "name": c["name"]} for c in scenefiles.everything()],
+            "clips": [c["name"] for c in story_cards() if c["name"] != name and (c["video"] or os.path.isfile(os.path.join(STORIES, c["name"], "page", "film.mp4")))]}
+
+
+def deck_post(self, name, what, data):
+    d = sdir(name); busy = JOB["running"] and JOB.get("story") == name
+    if not deck.is_deck(d): return self.send({"error": "this story is not a presentation"}, 400)
+    if what == "deck-save":                               # the editor's own changes; the first of a sitting keeps a version to go back to
+        if busy: return self.send({"error": "the chat is changing this deck; your edit is kept here and saved when it is done"}, 409)
+        if data.get("mtime") and abs(float(data["mtime"]) - os.path.getmtime(os.path.join(d, "page", "deck.js"))) > 0.001 and not data.get("force"):
+            return self.send({"error": "the deck was changed somewhere else", "changed": True}, 409)
+        if data.get("first"): snapshot(name, "editing slides")
+        deck.write(d, data.get("deck")); deck.upgrade(d)
+        title = str((data.get("deck") or {}).get("title") or "").strip()[:80]
+        if title:
+            cp = os.path.join(d, "story.json"); cfg = json.load(open(cp))
+            if cfg.get("title") != title: cfg["title"] = title; json.dump(cfg, open(cp, "w"), indent=2)
+        return self.send({"ok": True, "mtime": os.path.getmtime(os.path.join(d, "page", "deck.js"))})
+    if what == "deck-upload":
+        return self.send({"ok": True, "file": deck.save_upload(d, data.get("name") or "", data.get("data") or "")})
+    if what == "deck-template":
+        return self.send({"ok": True, "id": deck.template_save(d, re.sub(r"\s+", " ", str(data.get("name") or "")).strip()[:80], str(data.get("about") or ""))})
+    if what == "deck-run":
+        cmd = str(data.get("cmd") or ""); arg = str(data.get("arg") or ""); run = DECK_RUNS.get(cmd)
+        if not run: return self.send({"error": "unknown command"}, 400)
+        if arg and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", arg): return self.send({"error": "not understood"}, 400)
+        style = arg if arg in deck.STYLES else (deck.read(d).get("style") or "corporate")
+        step = sf("deck", name, run[0], *([arg] if arg and cmd in ("music", "clip", "character", "scene") else []), *(["--style", style] if cmd in ("pdf", "pptx", "pptx-pictures", "video") else []), *(["--pictures"] if cmd == "pptx-pictures" else []),
+                  *([x for k, v in (("--from", data.get("from")), ("--to", data.get("to"))) if cmd == "clip" and isinstance(v, (int, float)) for x in (k, str(v))]))
+        made = run[2].format(name=name, style=style) if run[2] else None
+
+        def done(outputs, code, times):
+            tail = "\n".join(l for l in (outputs[-1] if outputs else "").strip().splitlines()[-6:])
+            chat_add(name, "note", (run[1] if not code else "That did not work.") + ("\n" + tail if tail else ""), meta={"file": f"deck/{made}"} if made and not code else None)
+        if not start_job("deck:" + cmd, name, [step], done): return self.send({"error": "the studio is busy; try again when it has finished"}, 409)
+        return self.send({"ok": True, "file": f"deck/{made}" if made else None})
+
+
+def deck_library_post(self, path, data):
+    if path == "/api/templates/use":                      # a new presentation started from a template
+        title = re.sub(r"\s+", " ", str(data.get("title") or "")).strip()[:80]; t = deck.template_dir(str(data.get("id") or ""))
+        if not title: return self.send({"error": "give the presentation a title first"}, 400)
+        name = slug(title); d = storyfiles.new_story(os.path.join(STORIES, name), "presentation", title)
+        try: deck.template_use(os.path.basename(t), d, title)
+        except Exception: shutil.rmtree(d, ignore_errors=True); raise
+        return self.send({"ok": True, "name": name})
+    if path == "/api/templates/add":                      # a template made elsewhere, as a .zip: only its deck.js (plain data) and media are taken
+        import base64, tempfile
+        url = str(data.get("data") or "")
+        if "," not in url or len(url) > 280_000_000: return self.send({"error": "the file was not understood or is too large"}, 400)
+        with tempfile.TemporaryDirectory() as tmp:
+            z = os.path.join(tmp, "template.zip"); open(z, "wb").write(base64.b64decode(url.split(",", 1)[1]))
+            return self.send({"ok": True, "id": deck.template_add(z, re.sub(r"\.zip$", "", os.path.basename(str(data.get("name") or "")), flags=re.I).replace("_", " ").strip()[:80] or None)})
+    if path == "/api/templates/delete":
+        deck.template_delete(str(data.get("id") or "")); return self.send({"ok": True})
+    if path == "/api/brand":
+        return self.send({"ok": True, "brand": deck.brand_save(data.get("brand") or {}, data.get("logo_name"), data.get("logo"))})
+    return self.send({"error": "not found"}, 404)
 
 
 # ---- the character library's own page: make a character by chat, pictures, video or from the web; give it a voice; use it in any story
@@ -991,8 +1073,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"skills": skillfiles.skills(), "kinds": skillfiles.kinds()})
             if path in ("/guide.js", "/welcome.js"):                                  # the guided tour both pages load, and the studio's animated welcome
                 return self.file(os.path.join(os.path.dirname(__file__), path[1:]))
-            if path in ("/characters", "/character-view", "/scenes", "/scene-view"):
-                return self.file(os.path.join(os.path.dirname(__file__), {"/characters": "characters.html", "/character-view": "character_view.html", "/scenes": "scenes.html", "/scene-view": "scene_view.html"}[path]))
+            if path in ("/characters", "/character-view", "/scenes", "/scene-view", "/slides", "/templates"):
+                return self.file(os.path.join(os.path.dirname(__file__), {"/characters": "characters.html", "/character-view": "character_view.html", "/scenes": "scenes.html", "/scene-view": "scene_view.html", "/slides": "deckedit.html", "/templates": "templates.html"}[path]))
+            m = re.fullmatch(r"/deck-engine/(engine\.js|deck\.css|styles\.css)", path)             # the slide editor draws with the current viewer
+            if m: return self.file(os.path.join(deck.TEMPLATE, m.group(1)))
+            m = re.fullmatch(r"/deck-file/([A-Za-z0-9_-]{1,64})/([A-Za-z0-9_][A-Za-z0-9_.-]{0,79})", path)
+            if m and PAGE_FILE.match(m.group(2)): return self.file(os.path.join(sdir(m.group(1)), "page", m.group(2)))
+            m = re.fullmatch(r"/template-file/([a-z0-9_]{1,48})/([A-Za-z0-9_][A-Za-z0-9_.-]{0,79})", path)
+            if m and PAGE_FILE.match(m.group(2)): return self.file(os.path.join(deck.template_dir(m.group(1)), m.group(2)))
+            m = re.fullmatch(r"/brand-file/(logo\.[a-z]{3,4})", path)
+            if m: return self.file(os.path.join(deck.BRAND, m.group(1)))
+            m = re.fullmatch(r"/api/deck/([A-Za-z0-9_-]{1,64})", path)
+            if m: return self.send(deck_view(m.group(1)))
+            if path == "/api/templates":
+                return self.send({"templates": deck.templates(), "styles": list(deck.STYLES)})
             if path == "/api/scenes":
                 return self.send({"scenes": scenefiles.everything(), "sets": scenefiles.SETS, "most": scenefiles.MOST,
                                   "characters": [{"id": c["id"], "name": c["name"], "picture": c["picture"], "kind": c.get("kind") or "", "can_stand": bool(c["forms"]["body"] or c["forms"]["mesh"] or c["forms"]["picture"])} for c in charfiles.everything()],
@@ -1109,6 +1203,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True, **lib_use(data)})
             if path == "/api/library/delete":
                 lib_delete(data); return self.send({"ok": True})
+            if path.startswith("/api/templates/") or path == "/api/brand":
+                return deck_library_post(self, path, data)
             if path == "/api/attach":
                 return self.send({"ok": True, "file": save_attachment(data)})
             if path == "/api/queue/remove":
@@ -1125,12 +1221,16 @@ class Handler(BaseHTTPRequestHandler):
                 if bring:
                     try: save_page(name, data.get("files"))
                     except Exception: shutil.rmtree(d, ignore_errors=True); raise
+                tpl = str(data.get("template") or "") if made and made["id"] == "presentation" else ""
+                if tpl:
+                    try: deck.template_use(tpl, d, title)
+                    except Exception: shutil.rmtree(d, ignore_errors=True); raise
                 if bring or not idea: return self.send({"ok": True, "name": name})
                 more = [f"{label}: {re.sub(chr(10), ' ', str(data.get(key) or '')).strip()[:300]}" for key, label in
                         (("characters", "Main characters"), ("place", "Where it happens"), ("mood", "Mood"), ("length", "Length"), ("audience", "Who it is for"), ("style", "Starting slide style")) if str(data.get(key) or "").strip()]
                 what = made["label"].lower() if made else "cinematic story" if cine else "story book" if book else "Claymation film (a 3D film in the stop-motion clay look)" if clay else "Tech timeline (a 3D technology history explainer)" if tech else "film"
                 brief = (f"Make a complete new {what} from this idea: {idea}\n" + (f"Its title is: {title}\n" if title else "") + "".join(m + "\n" for m in more) +
-                         (f"\nIt is the page stories/{name}/page/index.html" + (", just copied from the skill's template" if made["template"] else ", which is only a placeholder so far") + "; make it this story, following every step of the " if made else
+                         (f"\nIt is the page stories/{name}/page/index.html" + (f", started from the \"{tpl}\" template in the library: keep its order of slides, its layouts, animations and style, and replace every placeholder in [square brackets] with this talk's own words (remove a slide that has nothing true to say)" if tpl else ", just copied from the skill's template" if made["template"] else ", which is only a placeholder so far") + "; make it this story, following every step of the " if made else
                           f"\nThe story was just made from the {what} template and still holds the template's sample; replace all of it with this story" + (", keeping \"style\": \"clay\" in story.json" if clay else ", keeping \"genre\": \"timeline\" in story.json; this request is for a finished first draft, so go straight through and say what you chose; research the facts on the web if you can, and if you cannot reach the web, say so plainly, keep to what the person gave you and mark every other fact unverified in research.md" if tech else "") + ", following every step of the ") +
                          f"{made['id'] if made else 'cinematic-story' if cine else 'story-book' if book else 'clay-story' if clay else 'tech-timeline-explainer-video' if tech else 'film-story'} skill.")
                 note, kept = attachments_for(name, data.get("attachments"))
@@ -1143,10 +1243,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True, "trash": delete_story(m.group(1))})
             if path == "/api/trash/restore":
                 return self.send({"ok": True, "name": restore_story(data.get("id"))})
-            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|cinematic|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete|deck-style)", path)
+            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|cinematic|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete|deck-style|deck-save|deck-upload|deck-run|deck-template)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
             name, what = m.group(1), m.group(2); d = sdir(name)
+            if what in ("deck-save", "deck-upload", "deck-run", "deck-template"): return deck_post(self, name, what, data)
             if what == "undo":
                 if JOB["running"]: return self.send({"error": "still working on the previous request"}, 409)
                 if not undo(name): return self.send({"error": "nothing to undo"}, 400)

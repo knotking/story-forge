@@ -1,0 +1,7 @@
+{
+  "name": "Research talk",
+  "about": "A conference or seminar talk: the question, what was known, the method, the result, what it means, the limits.",
+  "for": "researchers, students",
+  "builtin": true,
+  "order": 5
+}

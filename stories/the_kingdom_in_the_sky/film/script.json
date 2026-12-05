@@ -1,0 +1,22 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.0, "pitch": 1.0},
+  "lead": 0.4,
+  "gap": 0.3,
+  "tail": 1.8,
+  "lines": [
+    "Which country has the highest low point on Earth?",
+    "To find it, fly to the southern tip of Africa.",
+    "This is South Africa.",
+    "And inside it, surrounded on every side, is the kingdom of Lesotho.",
+    {"text": "Only three countries in the world sit entirely inside another.", "gap": 0.5},
+    "Two are in Italy: Vatican City and San Marino.",
+    "The third is Lesotho, and it is far bigger: about thirty thousand square kilometres.",
+    {"text": "Its capital, Maseru, sits right on the western border.", "gap": 0.5},
+    "Now look at the height of the land.",
+    "The lowest ground in Lesotho is fourteen hundred metres above the sea.",
+    "No other country has a lowest point that high.",
+    "It is the only country that lies entirely above one thousand metres.",
+    "And its tallest peak, Thabana Ntlenyana, reaches three thousand four hundred and eighty-two metres.",
+    {"text": "So the answer is Lesotho: the Kingdom in the Sky.", "gap": 0.6}
+  ]
+}

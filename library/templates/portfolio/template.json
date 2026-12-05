@@ -1,0 +1,7 @@
+{
+  "name": "Portfolio",
+  "about": "Your work, shown: who you are, a few projects with pictures, what people said, how to hire you.",
+  "for": "clients, employers",
+  "builtin": true,
+  "order": 6
+}

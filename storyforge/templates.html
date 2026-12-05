@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presentation templates</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/deck-engine/deck.css">
+<link rel="stylesheet" href="/deck-engine/styles.css">
+<style>
+/* The library's presentation templates: decks to start from. Each is a folder in library/templates/ (see deck.py). */
+html, body { height: auto; overflow: auto; background: #1b1d23; }
+body { font: 15px/1.45 system-ui, sans-serif; color: #e6e8ee; padding: 0 0 60px; }
+body > header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 26px; background: #23262e; border-bottom: 1px solid #343846; position: sticky; top: 0; z-index: 5; }
+body > header a { color: #9ecbff; text-decoration: none; } h1 { font-size: 20px; flex: 1; }
+.btn { background: #2f3340; border: 1px solid #454b5e; border-radius: 8px; padding: 7px 13px; color: inherit; font: inherit; cursor: pointer; }
+.btn.primary { background: #2f6fde; border-color: #2f6fde; color: #fff; font-weight: 600; } .btn:hover { filter: brightness(1.15); }
+.lead { padding: 18px 26px 4px; color: #aab2c2; max-width: 900px; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; padding: 16px 26px; }
+.card { background: #262932; border: 1px solid #3a3f4e; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.card .pic { aspect-ratio: 16/9; background: #0c0d10; cursor: pointer; border: 0; padding: 0; display: block; width: 100%; } .card .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .txt { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card b { font-size: 17px; } .card small { color: #9aa3b2; } .card p { color: #c9cfdb; font-size: 14px; flex: 1; }
+.card .row { display: flex; gap: 8px; margin-top: 6px; }
+.back { position: fixed; inset: 0; background: #000c; z-index: 20; display: grid; place-items: center; }
+.dlg { background: #262932; border: 1px solid #4a5063; border-radius: 12px; padding: 18px 20px; width: min(520px, 94vw); }
+.dlg h3 { margin-bottom: 10px; } .dlg input { width: 100%; background: #15171c; border: 1px solid #454b5e; border-radius: 7px; padding: 8px; color: inherit; font: inherit; margin: 6px 0 12px; }
+.dlg .row { display: flex; gap: 8px; justify-content: flex-end; }
+#look { position: fixed; inset: 0; z-index: 15; background: #14161c; overflow: auto; padding: 0 22px 30px; display: none; }
+#look .lookhead { position: sticky; top: 0; background: #14161c; padding: 12px 0; display: flex; gap: 10px; align-items: center; z-index: 2; } #look .lookhead b { flex: 1; font-size: 18px; }
+#look .slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+#msg { padding: 0 26px; color: #ffb4a8; }
+</style>
+</head>
+<body>
+<header><a href="/">← Studio</a><h1>Presentation templates</h1><input type="file" id="zip" accept=".zip" hidden><button class="btn" id="add" title="A .zip holding a deck.js and its pictures. Only the slides and media are taken, never code.">＋ Add a template (.zip)</button></header>
+<p class="lead">A template is a deck to start from: its order of slides, layouts, animations and style, with places for your own words in [square brackets]. Pick one, give it a title, and fill it in by hand or by chat. Any deck can be kept as a template from its Export menu.</p>
+<p id="msg" role="status"></p>
+<div id="grid"></div>
+<div id="look"><div class="lookhead"><b></b><button class="btn primary" id="lookUse">Use this template</button><button class="btn" id="lookX">Close</button></div><div class="slides"></div></div>
+<script>window.DECK_EMBED = true; window.DECK = {slides: [{type: 'title', title: ''}]};</script>
+<script src="/deck-engine/engine.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const api = async (path, body) => { const r = await fetch(path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {}); let j = {}; try { j = await r.json(); } catch (e) {} if (!r.ok && !j.error) j.error = 'the studio did not answer'; return j; };
+let T = [], NAMES = Object.fromEntries(window.deck.styles);
+async function load() {
+  T = (await api('/api/templates')).templates || [];
+  $('grid').innerHTML = T.map(t => `<div class="card"><button class="pic" data-look="${t.id}" aria-label="Look through ${esc(t.name)}">${t.poster ? `<img src="/template-file/${t.id}/poster.jpg?${Date.now()}" alt="" loading="lazy">` : ''}</button><div class="txt"><b>${esc(t.name)}</b><small>${t.slides} slides · ${esc(NAMES[t.style] || t.style)}${t.for ? ' · for ' + esc(t.for) : ''}${t.builtin ? '' : ' · yours'}</small><p>${esc(t.about)}</p>
+    <div class="row"><button class="btn primary" data-use="${t.id}">Use</button><button class="btn" data-look="${t.id}">Look through</button>${t.builtin ? '' : `<button class="btn" data-del="${t.id}">Delete</button>`}</div></div></div>`).join('') || '<p>No templates yet.</p>';
+  document.querySelectorAll('[data-use]').forEach(b => b.onclick = () => use(b.dataset.use));
+  document.querySelectorAll('[data-look]').forEach(b => b.onclick = () => look(b.dataset.look));
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const d = ask(`Delete the template “${T.find(t => t.id === b.dataset.del).name}”?`, null, 'Delete', async () => { const r = await api('/api/templates/delete', {id: b.dataset.del}); if (r.error) $('msg').textContent = r.error; load(); }); });
+  const want = new URLSearchParams(location.search).get('t'); if (want && T.some(t => t.id === want)) look(want);
+}
+function ask(title, placeholder, go, then) {
+  const b = document.createElement('div'); b.className = 'back'; b.innerHTML = `<div class="dlg" role="dialog"><h3>${esc(title)}</h3>${placeholder != null ? `<input placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}">` : ''}<div class="row"><button class="btn">Cancel</button><button class="btn primary">${esc(go)}</button></div></div>`;
+  const [no, yes] = b.querySelectorAll('.row button'), inp = b.querySelector('input'); no.onclick = () => b.remove(); yes.onclick = () => { const v = inp ? inp.value.trim() : true; if (!v) return inp.focus(); b.remove(); then(v); };
+  if (inp) inp.onkeydown = e => { if (e.key === 'Enter') yes.click(); if (e.key === 'Escape') b.remove(); }; document.body.appendChild(b); (inp || yes).focus(); return b;
+}
+function use(id) { const t = T.find(x => x.id === id); ask(`A new presentation from “${t.name}”`, 'Its title', 'Make it', async title => { const r = await api('/api/templates/use', {id, title}); if (r.error) return $('msg').textContent = r.error; location.href = '/slides?story=' + r.name; }); }
+async function look(id) {
+  const t = T.find(x => x.id === id), text = await (await fetch(`/template-file/${id}/deck.js`)).text(); let d; try { d = JSON.parse(text.slice(text.indexOf('{', text.search(/window\.DECK\s*=/)), text.lastIndexOf('}') + 1)); } catch (e) { return $('msg').textContent = 'This template could not be read.'; }
+  window.DECK_BASE = `/template-file/${id}/`; window.deck.load(d); const box = $('look'); box.style.display = 'block'; box.querySelector('b').textContent = t.name; const s = box.querySelector('.slides'); s.innerHTML = ''; $('lookUse').onclick = () => use(id);
+  d.slides.forEach((_, n) => { const th = window.deck.thumb(n, d.style); s.appendChild(th); th._fit(); });
+}
+$('lookX').onclick = () => { $('look').style.display = 'none'; };
+addEventListener('keydown', e => { if (e.key === 'Escape') $('look').style.display = 'none'; });
+$('add').onclick = () => $('zip').click();
+$('zip').onchange = async () => { const f = $('zip').files[0]; if (!f) return; $('msg').textContent = 'Bringing it in…'; const data = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(f); });
+  const r = await api('/api/templates/add', {name: f.name, data}); $('msg').textContent = r.error ? 'Not added: ' + r.error : ''; $('zip').value = ''; load(); };
+load();
+</script>
+</body>
+</html>

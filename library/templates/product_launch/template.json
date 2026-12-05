@@ -1,0 +1,7 @@
+{
+  "name": "Product launch",
+  "about": "A reveal: the moment, the product, three things it does, a demo, the price, the date.",
+  "for": "customers, press, a company meeting",
+  "builtin": true,
+  "order": 4
+}

@@ -116,8 +116,16 @@ every animation curve, softens lights and sets depth of field; all of it is save
 
 ## Presentations
 
-`storyforge/deck.py` (standard library) sets a deck's style and copies pictures into it; `storyforge/decktool.py` runs through uv to check, picture
-and print it. The deck itself is the skill's `template/` copied into the story's page.
+A deck is data (`page/deck.js`) drawn by an engine (`engine.js`, with `deck.css` and `styles.css`), both copied from the skill's `template/` into the
+story's page. `storyforge/deck.py` (standard library) reads and writes the data, keeps templates (`library/templates/`) and the brand kit, records the
+narrator with `tts.py`, makes the one-file copy and replaces an older engine with the current one. `storyforge/decktool.py` runs through uv for
+what needs a browser, ffmpeg or python-pptx: the check, pictures, PDF, PowerPoint, clips, sound files and the video, which is a screen recording of
+the deck playing itself (`?record=1`) with the sound laid under it from the engine's own log of what it would have played and when.
+
+The studio's slide editor (`deckedit.html`, at `/slides`) loads the same engine as a library (`window.DECK_EMBED`), so the slide being edited is
+drawn by the code that plays it. In that mode every piece of text carries the path of its field in the data, which is how clicking a word edits it.
+The editor keeps its own undo history and saves the whole deck (`deck-save`); a chat request locks the slide until the job ends, then the deck is
+read again and the earlier state goes on the undo history.
 
 ## Tech timelines
 

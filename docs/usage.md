@@ -135,7 +135,7 @@ Each request runs the same steps, shown as a bar above the film and a checklist 
 
 ## 4b. The kinds of story
 
-Films (also as Claymation), story books and cinematic stories are built in, and a skill can add more, as the pixel, life story, shadow puppet and whiteboard skills do. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
+Films (also as Claymation), story books and cinematic stories are built in, and a skill can add more, as the pixel, life story, shadow puppet, whiteboard and map story skills do. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
 
 | Kind | What it is | Its template skill | Where it lives |
 |---|---|---|---|
@@ -143,11 +143,12 @@ Films (also as Claymation), story books and cinematic stories are built in, and 
 | **Story book** | An interactive 3D web page you steer, tap and take part in | `story-book`, with the starter page `storyforge/template_book/index.html` | `stories/<name>/page/`, starting at `index.html` |
 | **Claymation** | A film shown as stop-motion clay: lumpy matte clay, movement held for two frames, soft table-top light | `clay-story` (it is a film with `"style": "clay"`) | The same files as a film |
 | **Tech timeline** | A 3D technology history explainer: objects along a glowing timeline, one camera, labels, exploded views, cited research | `tech-timeline-explainer-video` | A film's files, with `research.md` and `narration.txt` |
-| **Presentation** | A slide deck with nine switchable styles, charts, presenter view and PDF export | `presentation` | `stories/<name>/page/`, the words in `deck.js` |
+| **Presentation** | A slide deck made by chat and in a slide editor: nine styles, templates, pictures, video, SVG animation, narration and music; plays step by step or by itself; exports PDF, PowerPoint, video | `presentation` | `stories/<name>/page/`, the words in `deck.js` |
 | **Pixel story** | A narrated retro pixel-art video with chiptune music, drawn in Python | `pixel-story-video` | `stories/<name>/film/` (the drawing code) and `page/` (the video built from it) |
 | **Life story** | A narrated dark cartoon documentary with chapter cards, maps and evidence boards, drawn in Python | `detailed-animation2` | As a pixel story |
 | **Shadow puppet** | A narrated shadow play: jointed black silhouettes on a glowing paper screen, drawn in Python | `shadow-puppet` | As a pixel story |
 | **Whiteboard** | A narrated explainer in which a marker drawing draws itself as the narrator speaks, drawn in Python | `whiteboard-story` | As a pixel story |
+| **Map story** | A narrated vertical map explainer: a flying camera, countries that light up on their word, pins, numbers and captions, drawn in Python from public-domain borders | `map-story` | As a pixel story, plus `film/research.md` |
 | **One a skill adds** | Whatever that skill makes, as a web page | The skill itself, marked `makes: <name>` | `stories/<name>/page/`, starting at `index.html` |
 | **Cinematic** | A short hand-drawn 2D animated film (ink lines, cel shading, painted backgrounds), drawn in code, with music, effects and optional narration | `cinematic-story`, with the starter project `storyforge/template_cinematic/` | `stories/<name>/cinematic/` (the drawing and sound code) and `stories/<name>/page/index.html` (the film built from it) |
 
@@ -171,13 +172,13 @@ A skill can add a kind of its own: a comic strip, a slide show, a quiz, a poster
 - **Cost:** a clay film renders about 1.4 times as slowly as the same film in the standard look.
 - **Finished example:** `showcase/the_last_biscuit.mp4` (54 s).
 
-**Stories drawn in Python (pixel, life story, shadow puppet, whiteboard)**
+**Stories drawn in Python (pixel, life story, shadow puppet, whiteboard, map story)**
 
-- **Make one:** press ＋ Add story and choose the kind, or run `python3 -m storyforge new <name> --kind <skill>` with `pixel-story-video`, `detailed-animation2`, `shadow-puppet`, `whiteboard-story` or `trailer` (a fast showreel cut from your finished stories).
+- **Make one:** press ＋ Add story and choose the kind, or run `python3 -m storyforge new <name> --kind <skill>` with `pixel-story-video`, `detailed-animation2`, `shadow-puppet`, `whiteboard-story`, `map-story` or `trailer` (a fast showreel cut from your finished stories).
 - **Its commands:** `python3 -m storyforge pyfilm <name> voice` (speak the lines and time them), `cast` (a sheet of the characters or pictures), `stills 4,12.5,30` (a contact sheet of those seconds) and `render` (the video, its poster and the page that plays it).
 - **Change it:** ask in the chat. The words are in `film/script.json`; the pictures are Python in `film/video.py`.
 - **What it needs:** uv. No Blender and no browser. The first run lets uv fetch Pillow, numpy and ffmpeg into its cache.
-- **Finished examples:** `stories/the_wooden_horse` and `stories/the_two_minute_rule` (pixel), `stories/anansi_and_the_pot_of_wisdom` (shadow puppet), `stories/how_a_robot_learns_to_walk` (whiteboard) `stories/nvidia_scam_or_real` (life story) and `stories/story_forge_trailer` (a trailer for story-forge itself).
+- **Finished examples:** `stories/the_wooden_horse` and `stories/the_two_minute_rule` (pixel), `stories/anansi_and_the_pot_of_wisdom` (shadow puppet), `stories/how_a_robot_learns_to_walk` (whiteboard), `stories/the_kingdom_in_the_sky` (map story), `stories/nvidia_scam_or_real` (life story) and `stories/story_forge_trailer` (a trailer for story-forge itself).
 
 **Tech timeline**
 
@@ -188,12 +189,18 @@ A skill can add a kind of its own: a comic strip, a slide show, a quiz, a poster
 
 **Presentations**
 
-- **Make one:** press ＋ Add story, choose Presentation, pick a starting style, and say who it is for and what it is about. Give it your own facts and pictures; it is told not to invent any.
-- **Present:** arrows, space, click or swipe move; **G** shows all slides; **S** the styles; **F** full screen; **P** the presenter view with notes, next slide and timer.
-- **Restyle:** press S and pick a look; **Make this the deck's default** keeps it. The words do not change.
-- **PDF:** the printer button, or `uv run storyforge deck <name> pdf`. There is no PowerPoint or video export.
+- **Make one:** press ＋ Add story, choose Presentation, optionally pick a template and a starting style, and say who it is for and what it is about. Attach a document or notes and the chat builds the deck from them. Give it your own facts and pictures; it is told not to invent any. Or open **Templates** (Library, Skills) and press Use.
+- **Edit it like a slide program:** a deck opens in the slide editor. Slides are down the left (drag to reorder, duplicate, delete); click any words on the slide to change them; drag, resize and turn text boxes, pictures and drawings; notes go under the slide. On the right are the chat (it knows which slide is open), the slide's fields, the selected thing's settings and the deck's settings. Undo covers your changes and the chat's.
+- **Add things:** the toolbar adds slides and layouts (17, including chart, table, video, quiz and poll), text, pictures (yours, or a library character or scene), videos (yours, or a clip cut from a finished story), animated drawings (twelve ready-made, an SVG file, or one the chat draws), and shapes. Drop or paste a picture straight onto the slide. For a chart or table, paste rows from a spreadsheet.
+- **Movement:** each thing can arrive by an animation, keep moving, and wait for a click; slides change by fade, slide, zoom, flip, cube or morph (things with the same name glide between slides).
+- **Sound:** Sound in the toolbar reads every slide's notes aloud with a Piper voice, and puts music under the deck (a built-in style or your own file). Nobody can hear it from the command line: play the deck with sound on.
+- **Present:** ▶ Present to click through; ▶ Play by itself for a narrated deck that advances alone (it can loop for a screen left running). Keys: arrows and space move; **A** plays or pauses; **M** sound; **G** all slides; **S** styles; **F** full screen; **P** presenter view with notes, timer and rehearsal times; **D** pen; **L** laser pointer; **B** black screen; **?** lists them.
+- **Brand:** your main colour, lettering and logo go over any style; keep them once as your brand kit and put them on any deck.
+- **Export:** PDF, PowerPoint (editable in a plain look, or exact pictures), a narrated MP4 video, and one `.html` file that plays anywhere without the internet. From a terminal: `uv run storyforge deck <name> pdf | pptx | video | single`.
+- **Templates:** eight come with it (pitch deck, lesson, project update, product launch, research talk, portfolio, workshop, photo story). Keep any deck as a template from Export, or add a `.zip` on the Templates page; only slides and media are taken from a zip, never code.
+- **Not checked:** the PowerPoint file has not been opened in PowerPoint, and the narration and the video have not been listened to or watched by a person.
 - **What it needs:** a browser to play it; uv and Chrome or Chromium to check and export.
-- **Finished example:** `stories/tell_it_your_story`.
+- **Finished example:** `stories/tell_it_your_story` (narrated, with music).
 
 **Cinematic stories**
 

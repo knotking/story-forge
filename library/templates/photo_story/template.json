@@ -1,0 +1,7 @@
+{
+  "name": "Photo story",
+  "about": "Pictures that play by themselves with a narrator and music: a trip, an event, a year in review.",
+  "for": "family, friends, a screen in a hall",
+  "builtin": true,
+  "order": 8
+}

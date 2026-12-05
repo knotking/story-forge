@@ -239,7 +239,7 @@
       <p class="hint">Save music from a story's Sound tab ("Music to library"); bring it into another story from the same tab.</p>
       <div id="libMusicList" class="liblist"></div></div>
     <div class="libpane" id="libSecS" role="tabpanel" aria-labelledby="ltSkills" hidden>
-      <div class="libhead"><h3>Skills</h3><input class="libfind" type="search" placeholder="Find a skill" aria-label="Find a skill"></div>
+      <div class="libhead"><h3>Skills</h3><input class="libfind" type="search" placeholder="Find a skill" aria-label="Find a skill"><a class="btnlike primary" href="/templates" title="Decks to start a presentation from; add your own">📊 Presentation templates</a></div>
       <p class="hint">The chat uses these by itself. A skill marked "adds a kind of story" appears under Add story. Add or edit skills under Skills inside any story; people built from a photo or video are under People there.</p>
       <div id="libSkills" class="liblist"></div></div>
     </div></div>
@@ -249,7 +249,7 @@
     <h3>Add a story</h3>
     <p class="hint">Give the basics; the studio writes the script, picks the characters, voices and music, and builds the first preview. You can change everything afterwards on the story board.</p>
     <label>What kind of story <select id="nsKind"><option value="film">Film: a narrated 3D animated film to watch (film-story template)</option><option value="clay">Claymation: a stop-motion clay film (3D)</option><option value="timeline">Tech timeline: a 3D technology history explainer</option><option value="book">Story book: an interactive 3D story to play and explore (story-book template)</option><option value="cinematic">Cinematic: a hand-drawn 2D animated film moment, with sound (cinematic-story template)</option></select></label>
-    <div class="two" id="nsDeck" hidden><label>Starting style <span class="hint">(can be changed at any time)</span><select id="nsStyle"><option value="">Let the studio choose</option><option value="corporate">Clean corporate</option><option value="keynote">Dark keynote</option><option value="poster">Bold poster</option><option value="editorial">Editorial magazine</option><option value="sketch">Hand-drawn sketchbook</option><option value="blueprint">Blueprint</option><option value="classroom">Playful classroom</option><option value="immersive">3D immersive</option><option value="minimal">Minimal Japanese</option></select></label>
+    <div class="two" id="nsDeck" hidden><label>Start from a template <span class="hint">(see them all on the <a href="/templates">Templates</a> page)</span><select id="nsTemplate"><option value="">No template: let the chat lay it out</option></select></label><label>Starting style <span class="hint">(can be changed at any time)</span><select id="nsStyle"><option value="">Let the studio choose</option><option value="corporate">Clean corporate</option><option value="keynote">Dark keynote</option><option value="poster">Bold poster</option><option value="editorial">Editorial magazine</option><option value="sketch">Hand-drawn sketchbook</option><option value="blueprint">Blueprint</option><option value="classroom">Playful classroom</option><option value="immersive">3D immersive</option><option value="minimal">Minimal Japanese</option></select></label>
       <label>Who it is for, and what they should do<input id="nsAudience" maxlength="300" placeholder="New volunteers; sign up for a first shift"></label></div>
     <label>Title<input id="nsTitle" maxlength="80" placeholder="For example: Luna and the Lost Kitten"></label>
     <label><span id="nsIdeaName">What happens</span> <span class="hint">(needed)</span><textarea id="nsIdea" rows="3" maxlength="4000" placeholder="A few sentences: who it is about, what they want, how it ends."></textarea></label>
@@ -503,11 +503,12 @@ let HOMEJOB = null;
 function drawHome() { const cards = META.cards || [];
   $('homeCount').textContent = cards.length ? `${cards.length} ${cards.length === 1 ? 'story' : 'stories'} · click one to open its story board` : '';
   $('homeGrid').innerHTML = cards.map(c => { const busy = HOMEJOB && HOMEJOB.running && HOMEJOB.story === c.name, waiting = !busy && HOMEJOB && (HOMEJOB.queue || []).some(q => q.story === c.name);
-    return `<button class="scard" data-n="${esc(c.name)}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}<span class="kind">${c.made ? ({'Pixel story': '👾 ', 'Life story': '🕯 ', 'Shadow puppet': '🎭 ', 'Whiteboard': '🖍 ', 'Trailer': '📣 ', 'Presentation': '📊 '}[c.made] || '✨ ') + esc(c.made) : c.cinematic ? '🎞 Cinematic' : c.page ? '📖 Story book' : c.genre === 'timeline' ? '🏛 Tech timeline' : c.style === 'clay' ? '🧱 Claymation' : '🎬 Film'}</span>${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
+    return `<button class="scard" data-n="${esc(c.name)}" data-made="${esc(c.made || '')}"><span class="pic">${c.thumb ? `<img src="${c.thumb}?t=${Math.round(c.changed)}" alt="" loading="lazy">` : 'No preview yet'}<span class="kind">${c.made ? ({'Pixel story': '👾 ', 'Life story': '🕯 ', 'Shadow puppet': '🎭 ', 'Whiteboard': '🖍 ', 'Trailer': '📣 ', 'Presentation': '📊 '}[c.made] || '✨ ') + esc(c.made) : c.cinematic ? '🎞 Cinematic' : c.page ? '📖 Story book' : c.genre === 'timeline' ? '🏛 Tech timeline' : c.style === 'clay' ? '🧱 Claymation' : '🎬 Film'}</span>${busy ? `<span class="badge">Working… ${HOMEJOB.percent ?? 0}%</span>` : waiting ? '<span class="badge">Waiting its turn</span>' : ''}</span>
       <span class="txt"><b>${esc(c.title)}</b><small>${c.made ? `${esc(c.made)} · play it as it is` : c.cinematic ? `Cinematic · hand-drawn animation${c.video ? ' · video ready' : ''}` : c.page ? 'Story book · play it as it is' : `${c.genre === 'timeline' ? 'Tech timeline · 3D history explainer' : c.style === 'clay' ? 'Claymation · stop-motion clay' : 'Film · 3D animation'} · ${c.lines} ${c.lines === 1 ? 'line' : 'lines'}${c.genre === 'timeline' && !c.cast ? '' : ` · ${c.cast} ${c.cast === 1 ? 'character' : 'characters'}`}${c.video ? ' · video ready' : ''}`}</small>${busy ? '' : '<span class="del" role="button" tabindex="0" title="Delete this story. It goes to Recently deleted and can be brought back.">Delete</span>'}</span></button>`; }).join('')
     || '<p class="hint">No stories yet. Press ＋ Add story to make your first one.</p>';
   $('homeGrid').querySelectorAll('.scard').forEach(b => b.onclick = async e => { const del = e.target.closest('.del');
     if (del) { if (sure(del, 'Press again to delete')) deleteStory(b.dataset.n); return; }
+    if (b.dataset.made === 'Presentation') { location.href = '/slides?story=' + encodeURIComponent(b.dataset.n); return; }       // a deck opens in its own editor
     await enter(b.dataset.n); });
   const T = META.trash || []; $('homeTrash').hidden = !T.length || HOMETAB !== 'stories';
   $('trashList').innerHTML = T.map(t => `<div class="librow"><b>${esc(t.title)}</b><small>deleted ${new Date(t.when * 1000).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}</small><button data-id="${esc(t.id)}">Restore</button></div>`).join('');
@@ -523,6 +524,7 @@ function goHome(quiet) { document.body.classList.add('home'); sessionStorage.set
 function addForm(show) { $('addForm').hidden = !show; $('bAddStory').hidden = show; if (show) { formKind(); $('nsNote').textContent = ''; $('nsTitle').focus(); } }
 /* a presentation is asked about differently from a story: who it is for and how it should look, not characters and mood */
 function formKind() { const deck = $('nsKind').value === 'presentation';
+  if (deck && $('nsTemplate').options.length < 2) api('/api/templates').then(r => (r.templates || []).forEach(t => $('nsTemplate').add(new Option(`${t.name} (${t.slides} slides)`, t.id))));
   $('nsDeck').hidden = !deck; $('addForm').querySelectorAll('.nsStory').forEach(e => e.hidden = deck); if (deck) $('nsPage').value = '';
   $('nsIdeaName').textContent = deck ? 'What it is about' : 'What happens';
   $('nsIdea').placeholder = deck ? 'The topic, the main points, and any facts, figures or quotes to use.' : 'A few sentences: who it is about, what they want, how it ends.'; }
@@ -547,8 +549,9 @@ $('addForm').onsubmit = async e => { e.preventDefault(); const idea = $('nsIdea'
   if (!idea) { say('Say what happens in the story first, or choose a story book page below.'); $('nsIdea').focus(); return; }
   $('nsGo').disabled = true; say('Creating…');
   const deck = $('nsKind').value === 'presentation', story = v => deck ? '' : v;
-  const r = await api('/api/new', {kind:$('nsKind').value, title:$('nsTitle').value.trim(), idea, characters:story($('nsChars').value.trim()), place:story($('nsPlace').value.trim()), mood:story($('nsMood').value), length:story($('nsLength').value), style:deck ? $('nsStyle').value : '', audience:deck ? $('nsAudience').value.trim() : '', agent:$('agent').value});
+  const r = await api('/api/new', {kind:$('nsKind').value, title:$('nsTitle').value.trim(), idea, characters:story($('nsChars').value.trim()), place:story($('nsPlace').value.trim()), mood:story($('nsMood').value), length:story($('nsLength').value), style:deck ? $('nsStyle').value : '', template:deck ? $('nsTemplate').value : '', audience:deck ? $('nsAudience').value.trim() : '', agent:$('agent').value});
   $('nsGo').disabled = false; if (r.error || !r.ok) { say(r.error || 'The story could not be created.'); return; }
+  if (deck) { location.href = '/slides?story=' + encodeURIComponent(r.name); return; }
   $('addForm').reset(); addForm(false); await loadStories(); await enter(r.name); poll(); };
 if (sessionStorage.getItem('sf-view') !== 'story' || !cur) document.body.classList.add('home');
 $('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
@@ -698,7 +701,7 @@ function drawStage() {
   const live = !!S.book; document.body.classList.toggle('bookstory', live); $('stage').classList.toggle('live', live);
   if (live) { const src = `http://${location.hostname}:${S.page_port}/${S.page}?t=${S.page_mtime}`, f = $('stage').querySelector('iframe');
     const deck = S.cfg.kind === 'presentation';          // a deck may also open its presenter window and the print dialog
-    if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="${deck ? 'The presentation' : 'The story book'}" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads${deck ? ' allow-popups allow-modals' : ''}"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>`;
+    if (!f || f.dataset.src !== src) { $('stage').innerHTML = `<iframe data-src="${src}" src="${src}" title="${deck ? 'The presentation' : 'The story book'}" allow="autoplay; fullscreen; microphone" allowfullscreen sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads${deck ? ' allow-popups allow-modals' : ''}"></iframe><button id="liveFull" title="Fill the whole screen. Press Esc to come back.">⛶ Full screen</button>${deck ? `<a id="liveEdit" class="btnlike primary" href="/slides?story=${encodeURIComponent(cur)}" title="Edit the slides like a slide program: drag, type, add pictures, video, animation and sound" style="position:absolute;left:8px;bottom:8px;z-index:3">✏️ Edit slides</a>` : ''}`;
       $('liveFull').onclick = () => { const x = $('stage').querySelector('iframe'); if (x && x.requestFullscreen) x.requestFullscreen(); }; } }
   else if (picked && S.stills.includes(picked) && comparing && before) $('stage').innerHTML = `<div class="compare">
       <figure><img src="${base}stills_before/${before}?t=${Date.now()}" alt="before the last change"><figcaption>Before</figcaption></figure>

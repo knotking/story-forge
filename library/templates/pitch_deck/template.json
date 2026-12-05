@@ -1,0 +1,7 @@
+{
+  "name": "Pitch deck",
+  "about": "Ten slides for raising money or winning a customer: problem, answer, proof, the ask.",
+  "for": "investors, customers",
+  "builtin": true,
+  "order": 1
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Project update",
+  "about": "A status report that takes five minutes: where it stands, what moved, what is at risk, what you need.",
+  "for": "a team, a manager, a steering group",
+  "builtin": true,
+  "order": 3
+}

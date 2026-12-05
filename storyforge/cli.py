@@ -10,8 +10,9 @@
                                                  stills 1,4.5,9, design, render [--draft] [--from 3 --to 8])
     python3 -m storyforge pyfilm <story> voice   a story drawn in Python (a skill's kind): speak its narration (also: cast, stills 4,12.5,
                                                  render [--from 10 --to 20]); see pyfilm.py
-    python3 -m storyforge deck <story> check     a presentation: does every slide fit in every style (also: pictures, pdf [--style <id>|all],
-                                                 style <id> to set its default, add <picture> to copy one into the deck); see deck.py
+    python3 -m storyforge deck <story> check     a presentation: does every slide fit in every style (also: pictures, pdf, pptx, video, single,
+                                                 narrate, music <style>, style <id>, brand, add <file>, clip <story>, template-save, template-use); see deck.py
+    python3 -m storyforge templates              the presentation templates in the library (also: add <zip or folder>, delete <id>, pictures)
     python3 -m storyforge skill list             the skills, and which add a kind of story (also: skill add <zip or folder> [--makes "Comic
                                                  strip"], skill remove <name>); new <name> --kind <skill> starts a story of that kind
     python3 -m storyforge look <story>           open a story book's page unseen and save a picture of it (--press "#bStart,#bNext" clicks first)
@@ -173,16 +174,65 @@ def cmd_pyfilm(a):
 
 
 def cmd_deck(a):
-    """A presentation: check that every slide fits, export pictures or a PDF, set its default style, add a picture."""
+    """A presentation: check it, export it (PDF, PowerPoint, video, one file), narrate it, give it music, a style, a brand, files and clips."""
     from . import deck
-    d = story_dir(a.story)
-    if a.what in ("check", "pictures", "pdf"): return deck.tool(d, a.what, a.style or a.target)
-    if not a.target: sys.exit("say which: deck <story> style <id>, or deck <story> add <picture>")
-    try:
-        if a.what == "style": deck.set_style(d, a.target); return print(f"{name_of(d)} now opens in the {a.target} style")
+    d = story_dir(a.story); name = name_of(d)
+    if a.what in ("check", "pictures", "pdf", "pptx", "video"):
         if not deck.is_deck(d): sys.exit(f"{d} is not a presentation")
-        print(f"added page/{deck.add_picture(d, a.target, a.name)} - name it in deck.js as \"image\" or in \"images\"")
+        if deck.upgrade(d): print("note: this deck now has the current viewer (the one it had is in build/deck/engine_before/)")
+        bad, notes = deck.problems(d)
+        for t in notes: print("  note    " + t)
+        for t in bad: print("  PROBLEM " + t)
+        deck.tool(d, a.what, a.style or (a.target if a.what != "pptx" else None), *(["pictures"] if a.what == "pptx" and (a.pictures or a.target == "pictures") else []))
+        if bad and a.what == "check": sys.exit(1)
+        return
+    try:
+        if not deck.is_deck(d): sys.exit(f"{d} is not a presentation")
+        if a.what == "narrate": return deck.narrate(d)
+        if a.what == "upgrade": return print("the deck now has the current viewer" if deck.upgrade(d, force=True) else "the deck already has the current viewer")
+        if a.what == "brand": b = deck.brand_apply(d); return print(f"the brand kit is on {name}: " + ", ".join(f"{k} {v}" for k, v in b.items()))
+        if a.what == "single":
+            out, skipped = deck.single(d); print(f"one file with everything inside -> {os.path.relpath(out)} ({os.path.getsize(out) / 1e6:.1f} MB). Send it, or open it in any browser; it needs no internet.")
+            if skipped: print("  left out because they are very large: " + ", ".join(skipped))
+            return
+        if not a.target: sys.exit(f"say what: deck <story> {a.what} <{'a style id' if a.what == 'style' else 'a music style, or none' if a.what == 'music' else 'a name or file'}>")
+        if a.what == "style": deck.set_style(d, a.target); return print(f"{name} now opens in the {a.target} style")
+        if a.what == "music":
+            fn = deck.set_music(d, a.target); return print(f"{name} now plays page/{fn} under every slide (\"music\" in deck.js). Nobody has listened to it: play the deck with sound on (M)." if fn else f"{name} has no music now")
+        if a.what == "template-save": return print(f"saved as the template \"{deck.template_save(d, a.target)}\" in library/templates/")
+        if a.what == "template-use": k = deck.template_use(a.target, d); return print(f"{name} now holds the {a.target} template: {len(k['slides'])} slides to fill in")
+        if a.what in ("character", "scene"):
+            from . import charfiles, scenefiles
+            r = (charfiles if a.what == "character" else scenefiles).use(a.target, d); return print(r.get("say") or r)
+        if a.what == "clip":
+            src = a.target if os.path.isfile(a.target) else next((f for f in (os.path.join(REPO, "stories", a.target, "build", a.target + ".mp4"), os.path.join(REPO, "stories", a.target, "page", "film.mp4")) if os.path.isfile(f)), None)
+            if not src: sys.exit(f"not done: {a.target} is not a video file, and no story of that name has a finished video")
+            fn = deck.safe_name(a.name or "clip_" + os.path.splitext(os.path.basename(a.target))[0], "mp4")
+            return deck.tool(d, "clip", None, src, fn, a.start or 0, a.to if a.to is not None else 0)
+        print(f"added page/{deck.add_file(d, a.target, a.name)} - name it in deck.js (a picture as \"image\", a video as \"video\", a sound as \"sound\" or \"music\", or any of them in an element's \"src\")")
     except ValueError as e: sys.exit(f"not done: {e}")
+
+
+def cmd_templates(a):
+    """The presentation templates kept in the library."""
+    from . import deck
+    try:
+        if a.what == "add": return print(f"added the template \"{deck.template_add(a.target, a.name)}\"")
+        if a.what == "delete": deck.template_delete(a.target); return print("deleted")
+        if a.what == "pictures":                          # each template's first slide, for the Templates page
+            import tempfile
+            for t in deck.templates():
+                if a.target and a.target != t["id"]: continue
+                with tempfile.TemporaryDirectory() as tmp:
+                    d = os.path.join(tmp, t["id"]); shutil.copytree(deck.TEMPLATE, os.path.join(d, "page")); deck.template_use(t["id"], d)
+                    print(f"--- {t['id']}")
+                    try: deck.tool(d, "check", "all" if a.all else None)
+                    except SystemExit: pass                      # a template may have empty picture places; its first slide is still drawn
+                    shutil.copyfile(os.path.join(d, "page", "poster.jpg"), os.path.join(deck.TEMPLATES, t["id"], "poster.jpg"))
+            return
+        for t in deck.templates(): print(f"{t['id']:24} {t['slides']:2} slides  {t['style']:10} {t['name']}: {t['about']}")
+    except ValueError as e: sys.exit(f"not done: {e}")
+
 
 
 def cmd_skill(a):
@@ -568,8 +618,11 @@ def main():
     p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.set_defaults(fn=cmd_cine)
     p = sub.add_parser("pyfilm"); p.add_argument("story"); p.add_argument("what", choices=["voice", "cast", "stills", "render"]); p.add_argument("times", nargs="?", help="for stills: comma-separated seconds")
     p.add_argument("--from", dest="start", type=float, default=0.0); p.add_argument("--to", type=float); p.set_defaults(fn=cmd_pyfilm)
-    p = sub.add_parser("deck"); p.add_argument("story"); p.add_argument("what", choices=["check", "pictures", "pdf", "style", "add"]); p.add_argument("target", nargs="?", help="a style id, or for add: the picture file")
-    p.add_argument("--style", help="a style id, or all"); p.add_argument("--as", dest="name", help="for add: the file name to give it"); p.set_defaults(fn=cmd_deck)
+    p = sub.add_parser("deck"); p.add_argument("story"); p.add_argument("what", choices=["check", "pictures", "pdf", "pptx", "video", "single", "narrate", "music", "style", "brand", "upgrade", "add", "clip", "character", "scene", "template-save", "template-use"])
+    p.add_argument("target", nargs="?", help="a style id, a music style, a file, another story, a library id or a template name")
+    p.add_argument("--style", help="a style id, or all"); p.add_argument("--as", dest="name", help="for add and clip: the file name to give it"); p.add_argument("--pictures", action="store_true", help="for pptx: every slide as one exact picture")
+    p.add_argument("--from", dest="start", type=float, help="for clip: where it starts, in seconds"); p.add_argument("--to", type=float, help="for clip: where it ends"); p.set_defaults(fn=cmd_deck)
+    p = sub.add_parser("templates"); p.add_argument("what", nargs="?", default="list", choices=["list", "add", "delete", "pictures"]); p.add_argument("target", nargs="?"); p.add_argument("--as", dest="name"); p.add_argument("--all", action="store_true"); p.set_defaults(fn=cmd_templates)
     p = sub.add_parser("look"); p.add_argument("story"); p.add_argument("--press", help="CSS selectors to click in order, separated by commas"); p.add_argument("--wait", type=float, default=4.0, help="seconds to wait before the picture")
     p.add_argument("--out", help="picture file name inside build/ (default look.png)"); p.set_defaults(fn=cmd_look)
     for name, fn in (("voices", cmd_voices), ("cast", cmd_cast), ("build", cmd_build), ("previs", cmd_previs), ("draft", cmd_draft), ("render", cmd_render), ("make", cmd_make)):

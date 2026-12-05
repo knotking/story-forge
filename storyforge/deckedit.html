@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slides</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/deck-engine/deck.css">
+<link rel="stylesheet" href="/deck-engine/styles.css">
+<style>
+/* The slide editor: slides down the left, the slide in the middle, notes under it, chat and settings on the right.
+   It draws with the presentation skill's own engine (loaded as a library), so what is seen here is what plays. */
+html, body { height: 100%; overflow: hidden; background: #1b1d23; }
+body { font: 14px/1.4 system-ui, sans-serif; color: #e6e8ee; display: flex; flex-direction: column; }
+input, select, textarea, button { font: inherit; color: inherit; }
+#top { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: #23262e; border-bottom: 1px solid #343846; flex: none; }
+#top a { color: #9ecbff; text-decoration: none; white-space: nowrap; }
+#title { flex: 1; min-width: 80px; max-width: 520px; background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 8px; font-size: 17px; font-weight: 600; }
+#title:hover, #title:focus { border-color: #4a5063; background: #1b1d23; outline: none; }
+#saved { color: #9aa3b2; font-size: 12px; white-space: nowrap; min-width: 70px; }
+#top .sp { flex: 1; }
+.btn { background: #2f3340; border: 1px solid #454b5e; border-radius: 7px; padding: 6px 11px; white-space: nowrap; }
+.btn:hover { background: #3a4050; } .btn.primary { background: #2f6fde; border-color: #2f6fde; color: #fff; font-weight: 600; } .btn.primary:hover { background: #3f7ff0; }
+.btn:disabled { opacity: .45; cursor: default; }
+#tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 10px; background: #262932; border-bottom: 1px solid #343846; flex: none; }
+#tools button { background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 9px; white-space: nowrap; }
+#tools button:hover { background: #3a4050; } #tools button:disabled { opacity: .35; }
+#tools i { width: 1px; height: 22px; background: #454b5e; margin: 0 4px; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr) 350px; }
+#strip { overflow-y: auto; background: #20232a; border-right: 1px solid #343846; padding: 8px 8px 60px; }
+.sl { position: relative; display: flex; gap: 6px; margin-bottom: 8px; cursor: pointer; border-radius: 6px; padding: 3px; }
+.sl .no { width: 18px; text-align: right; color: #9aa3b2; font-size: 12px; padding-top: 2px; flex: none; }
+.sl .thumb { border: 2px solid #3a3f4e; border-radius: 4px; }
+.sl.on .thumb { border-color: #4da3ff; } .sl.on .no { color: #fff; font-weight: 700; }
+.sl.over { box-shadow: 0 -3px 0 #4da3ff; }
+.sl .acts { position: absolute; right: 6px; top: 6px; display: none; gap: 3px; }
+.sl:hover .acts, .sl:focus-within .acts { display: flex; }
+.sl .acts button { background: #14161ce0; border: 0; border-radius: 5px; width: 24px; height: 24px; font-size: 13px; }
+.sl .marks { position: absolute; left: 4px; bottom: 6px; font-size: 11px; width: 18px; text-align: center; }
+#work { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#canvas { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #15171c; }
+#sheet { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; box-shadow: 0 6px 30px #0009; }
+#sheet [data-k] { cursor: text; outline: 1px dashed transparent; outline-offset: 2px; border-radius: 2px; min-width: .6em; }
+#sheet [data-k]:hover { outline-color: #4da3ff99; } #sheet [data-k]:focus { outline: 2px solid #4da3ff; background: #4da3ff14; }
+#sheet .el { cursor: move; } #sheet .el.sel { outline: 2px solid #4da3ff; outline-offset: 1px; }
+#sheet .el video { pointer-events: none; }
+#sheet .hd { position: absolute; width: 12px; height: 12px; background: #fff; border: 2px solid #2f6fde; border-radius: 50%; z-index: 9; }
+#sheet .hd.se { right: -7px; bottom: -7px; cursor: nwse-resize; } #sheet .hd.e { right: -7px; top: calc(50% - 6px); cursor: ew-resize; } #sheet .hd.s { bottom: -7px; left: calc(50% - 6px); cursor: ns-resize; }
+#sheet .hd.r { left: calc(50% - 6px); top: -26px; cursor: grab; background: #2f6fde; }
+#busy { position: absolute; inset: 0; display: none; place-items: center; background: #15171cd9; z-index: 20; text-align: center; padding: 20px; }
+#busy.on { display: grid; } #busy b { font-size: 17px; } #busy .bar { width: 300px; height: 6px; background: #343846; border-radius: 3px; margin: 12px auto; overflow: hidden; } #busy .bar i { display: block; height: 100%; background: #4da3ff; width: 0; transition: width .5s; }
+#notesbox { flex: none; height: 118px; display: flex; flex-direction: column; border-top: 1px solid #343846; background: #20232a; }
+#notesbox label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #9aa3b2; padding: 5px 12px 0; display: flex; gap: 10px; align-items: center; }
+#notesbox label span { text-transform: none; letter-spacing: 0; }
+#notes { flex: 1; background: none; border: 0; resize: none; padding: 4px 12px 8px; outline: none; font-size: 14px; }
+#side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid #343846; background: #20232a; }
+#tabs { display: flex; flex: none; border-bottom: 1px solid #343846; }
+#tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 4px; color: #aab2c2; }
+#tabs button.on { color: #fff; border-color: #4da3ff; font-weight: 600; }
+.pane { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px 30px; display: none; } .pane.on { display: block; }
+#p-chat.on { display: flex; flex-direction: column; padding: 0; }
+#msgs { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.msg { padding: 7px 10px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 96%; }
+.msg.you { background: #2f6fde; color: #fff; align-self: flex-end; } .msg.claude { background: #2f3340; align-self: flex-start; } .msg.note { background: none; color: #aab2c2; font-size: 13px; border-left: 3px solid #454b5e; border-radius: 0; }
+.msg a { color: #9ecbff; }
+#doing { flex: none; padding: 4px 12px; color: #9ecbff; font-size: 12px; min-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ask { flex: none; border-top: 1px solid #343846; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+#focus { font-size: 12px; color: #9aa3b2; }
+#prompt { background: #15171c; border: 1px solid #454b5e; border-radius: 8px; padding: 8px; resize: none; height: 74px; outline: none; }
+#ask .row { display: flex; gap: 6px; align-items: center; } #atts { flex: 1; font-size: 12px; color: #aab2c2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ideas { display: flex; flex-wrap: wrap; gap: 5px; } .ideas button { background: #2a2e3a; border: 1px solid #454b5e; border-radius: 99px; padding: 3px 9px; font-size: 12px; }
+.f { display: flex; flex-direction: column; gap: 3px; margin-bottom: 9px; } .f > span { font-size: 12px; color: #aab2c2; }
+.f input[type=text], .f input[type=number], .f select, .f textarea, .dlg input[type=text], .dlg input[type=number], .dlg select, .dlg textarea { background: #15171c; border: 1px solid #454b5e; border-radius: 6px; padding: 5px 7px; width: 100%; outline: none; }
+.f textarea { resize: vertical; min-height: 52px; } .f input:focus, .f textarea:focus, .f select:focus { border-color: #4da3ff; }
+.f.row { flex-direction: row; align-items: center; gap: 8px; } .f.row > span { flex: 1; } .f.row input[type=number], .f.row select { width: 130px; flex: none; }
+.grp { border: 1px solid #343846; border-radius: 8px; padding: 8px; margin-bottom: 8px; } .grp > b { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #aab2c2; margin-bottom: 6px; }
+.grp > b button, .mini { background: #2f3340; border: 1px solid #454b5e; border-radius: 5px; padding: 1px 7px; font-size: 12px; }
+h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #9aa3b2; margin: 14px 0 7px; } h4:first-child { margin-top: 0; }
+.hint { color: #9aa3b2; font-size: 12px; margin-bottom: 8px; }
+#pop { position: fixed; z-index: 50; background: #2a2e3a; border: 1px solid #4a5063; border-radius: 9px; box-shadow: 0 10px 34px #000a; padding: 5px; max-height: 76vh; overflow: auto; min-width: 190px; }
+#pop button { display: flex; gap: 9px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 7px 10px; }
+#pop button:hover, #pop button:focus { background: #3d4354; outline: none; } #pop button.on { color: #9ecbff; font-weight: 600; }
+#pop hr { border: 0; border-top: 1px solid #454b5e; margin: 4px 0; } #pop small { color: #9aa3b2; margin-left: auto; padding-left: 12px; } #pop .cap { padding: 5px 10px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #9aa3b2; }
+#pop.tiles { display: grid; grid-template-columns: repeat(3, 150px); gap: 6px; padding: 8px; } #pop.tiles button { flex-direction: column; align-items: stretch; gap: 4px; padding: 5px; font-size: 12px; }
+#pop.tiles .art { width: 64px; height: 64px; margin: 0 auto; } #pop.arts { grid-template-columns: repeat(4, 96px); } #pop.arts button { align-items: center; --accent: #6cb6ff; --c2: #ff9d5c; --line: #6a7186; --muted: #aab2c2; --bg: #2a2e3a; }
+.dlgback { position: fixed; inset: 0; background: #000a; z-index: 60; display: grid; place-items: center; }
+.dlg { background: #262932; border: 1px solid #4a5063; border-radius: 12px; padding: 16px 18px; width: min(560px, 94vw); max-height: 88vh; overflow: auto; }
+.dlg h3 { font-size: 17px; margin-bottom: 10px; } .dlg .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
+.files button { background: #15171c; border: 1px solid #454b5e; border-radius: 7px; padding: 5px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; overflow: hidden; }
+.files button:hover { border-color: #4da3ff; } .files img, .files video { width: 100%; aspect-ratio: 16/10; object-fit: contain; background: #0c0d10; border-radius: 4px; } .files .ic { aspect-ratio: 16/10; display: grid; place-items: center; font-size: 26px; background: #0c0d10; border-radius: 4px; }
+.files span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #2f6fde; color: #fff; padding: 9px 16px; border-radius: 9px; z-index: 80; display: none; max-width: 80vw; box-shadow: 0 8px 26px #0008; } #toast a { color: #fff; font-weight: 700; }
+#toast.bad { background: #b3382c; }
+@media (max-width: 1000px) { main { grid-template-columns: 120px minmax(0, 1fr) 300px; } }
+</style>
+</head>
+<body>
+<header id="top">
+  <a href="/" title="Back to all stories">← Studio</a>
+  <input id="title" aria-label="The presentation's title" spellcheck="false">
+  <span id="saved" role="status"></span>
+  <span class="sp"></span>
+  <a href="/templates" title="Start another deck from a template">Templates</a>
+  <button class="btn" id="bAuto" title="Open the deck playing by itself, with the narrator and music">▶ Play by itself</button>
+  <button class="btn primary" id="bPresent" title="Open the deck from this slide, to click through">▶ Present</button>
+</header>
+<div id="tools">
+  <button id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button><button id="bRedo" title="Redo (Ctrl+Y)">↷ Redo</button><i></i>
+  <button id="bNew" title="Add a slide after this one">＋ Slide ▾</button><button id="bLayout" title="Change this slide's layout">Layout ▾</button><button id="bStyle" title="The look of the whole deck">🎨 Style ▾</button><button id="bTrans" title="How slides change">Transition ▾</button><i></i>
+  <button id="bText" title="A text box anywhere on the slide">𝐓 Text</button><button id="bPic" title="A picture: yours, a library character or a scene">🖼 Picture</button><button id="bVid" title="A video: yours, or a clip from a finished story">🎞 Video</button><button id="bArt" title="An animated drawing">✨ Animation ▾</button><button id="bShape" title="A shape">◼ Shape ▾</button><i></i>
+  <button id="bSound" title="Music and the narrator">🎵 Sound ▾</button><button id="bBrand" title="Your colours, lettering and logo">Brand</button><button id="bExport" title="PDF, PowerPoint, video, one file, template">⬇ Export ▾</button>
+</div>
+<main>
+  <aside id="strip" aria-label="Slides"></aside>
+  <section id="work">
+    <div id="canvas"><div id="sheet"></div><div id="busy"><div><b id="busyT">The chat is working on the deck</b><div class="bar"><i></i></div><span id="busyD"></span></div></div></div>
+    <div id="notesbox"><label for="notes">Speaker notes <span>shown in the presenter view, and read aloud by the narrator</span></label><textarea id="notes" placeholder="What you would say on this slide."></textarea></div>
+  </section>
+  <aside id="side">
+    <div id="tabs"><button data-p="chat" class="on">💬 Chat</button><button data-p="slide">Slide</button><button data-p="el">Selected</button><button data-p="deck">Deck</button></div>
+    <div class="pane on" id="p-chat">
+      <div id="msgs"></div><div id="doing"></div>
+      <div id="ask">
+        <div class="ideas" id="ideas"></div>
+        <div id="focus"></div>
+        <textarea id="prompt" placeholder="Say what to make or change. For example: make this slide a chart of the three numbers; add a slide about pricing; draw an animated lighthouse here."></textarea>
+        <div class="row"><button class="btn" id="bAttach" title="Attach a document, picture or notes for the chat to work from">📎</button><input type="file" id="attFile" hidden multiple accept="image/*,.txt,.md,.json,.pdf"><span id="atts"></span><button class="btn primary" id="bSend">Send</button></div>
+      </div>
+    </div>
+    <div class="pane" id="p-slide"></div>
+    <div class="pane" id="p-el"></div>
+    <div class="pane" id="p-deck"></div>
+  </aside>
+</main>
+<div id="toast" role="status"></div>
+<input type="file" id="upFile" hidden>
+<script>
+'use strict';
+const NAME = new URLSearchParams(location.search).get('story') || '';
+window.DECK_EMBED = true; window.DECK_BASE = '/deck-file/' + NAME + '/'; window.DECK = {slides: [{type: 'title', title: ''}]};
+</script>
+<script src="/deck-engine/engine.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), E = window.deck;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const clone = x => JSON.parse(JSON.stringify(x));
+const api = async (path, body) => { const r = await fetch(path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {}); let j = {}; try { j = await r.json(); } catch (e) {} j.status = r.status; if (!r.ok && !j.error) j.error = 'the studio did not answer'; return j; };
+const dataUrl = blob => new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => bad(new Error('the file could not be read')); fr.readAsDataURL(blob); });
+let S = null, D = null, at = 0, sel = null, undo = [], redo = [], mtime = 0, first = true, saveT = 0, saving = false, dirty = false, busy = false, after = null, ATT = [], lastChat = 0, thumbs = new Map();
+const PICS = /\.(png|jpe?g|webp|gif|svg)$/i, VIDS = /\.(mp4|webm)$/i, SNDS = /\.(mp3|wav|ogg|m4a)$/i;
+const STYLE_NAMES = Object.fromEntries(E.styles);
+const TYPES = [['title', 'Title'], ['section', 'Section'], ['bullets', 'Points'], ['columns', 'Columns'], ['compare', 'Compare two'], ['stat', 'Big number'], ['quote', 'Quote'], ['image', 'Picture'], ['video', 'Video'], ['timeline', 'Timeline'], ['process', 'Steps'], ['table', 'Table'], ['chart', 'Chart'], ['code', 'Code'], ['quiz', 'Quiz question'], ['poll', 'Poll'], ['closing', 'Closing']];
+const BLANK = {
+  title: {type: 'title', title: 'The title of the talk', sub: 'One line that says why it matters'},
+  section: {type: 'section', title: 'The next part'},
+  bullets: {type: 'bullets', title: 'The point of this slide, as a sentence', items: [{text: 'First point', detail: ''}, {text: 'Second point', detail: ''}, {text: 'Third point', detail: ''}]},
+  columns: {type: 'columns', title: 'Two sides of it', columns: [{heading: 'One', text: 'What it is'}, {heading: 'Two', text: 'What it is'}]},
+  compare: {type: 'compare', title: 'Which one, and why', left: {heading: 'This', items: ['A point', 'A point']}, right: {heading: 'That', items: ['A point', 'A point']}, highlight: 'right'},
+  stat: {type: 'stat', title: 'The number that matters', stats: [{value: '0', label: 'what it counts'}]},
+  quote: {type: 'quote', text: 'The words they said.', by: ''},
+  image: {type: 'image', title: 'What the picture shows', image: '', alt: '', caption: ''},
+  video: {type: 'video', title: 'What the video shows', video: '', caption: ''},
+  timeline: {type: 'timeline', title: 'How it happened', events: [{when: 'First', what: 'What happened'}, {when: 'Then', what: 'What happened'}, {when: 'Now', what: 'What happened'}]},
+  process: {type: 'process', title: 'How it works', steps: [{name: 'One', detail: ''}, {name: 'Two', detail: ''}, {name: 'Three', detail: ''}]},
+  table: {type: 'table', title: 'The details side by side', head: ['', 'A', 'B'], rows: [['First', '', ''], ['Second', '', '']]},
+  chart: {type: 'chart', title: 'What the numbers show', chart: 'bar', labels: ['A', 'B', 'C'], series: [{name: '', values: [1, 2, 3]}], unit: '', source: ''},
+  code: {type: 'code', title: 'What the code does', language: '', code: ''},
+  quiz: {type: 'quiz', title: 'The question', options: ['An answer', 'An answer', 'An answer'], answer: 0, explain: ''},
+  poll: {type: 'poll', title: 'What do you think?', options: ['One', 'Two', 'Three']},
+  closing: {type: 'closing', title: 'What to do next', cta: 'The one thing to do'}
+};
+const ITEM = {items: {text: '', detail: ''}, columns: {heading: '', text: ''}, stats: {value: '', label: ''}, images: {src: '', alt: '', caption: ''}, events: {when: '', what: '', detail: ''}, steps: {name: '', detail: ''}, options: ''};
+const style = () => D.style && STYLE_NAMES[D.style] ? D.style : 'corporate';
+const slide = () => D.slides[at];
+function toast(html, bad, keep) { const t = $('toast'); t.innerHTML = html; t.className = bad ? 'bad' : ''; t.style.display = 'block'; clearTimeout(t._t); if (!keep) t._t = setTimeout(() => { t.style.display = 'none'; }, bad ? 7000 : 4000); }
+
+/* ---------- changing the deck: every change goes through commit(), which keeps the step before it for Undo ---------- */
+function commit(before) { undo.push(before); if (undo.length > 200) undo.shift(); redo = []; changed(); }
+function change(fn) { const before = JSON.stringify(D); fn(); if (JSON.stringify(D) !== before) commit(before); else draw(); }
+function changed() { dirty = true; at = Math.max(0, Math.min(D.slides.length - 1, at)); draw(); strip(); panels(); $('saved').textContent = 'Saving…'; clearTimeout(saveT); saveT = setTimeout(save, 700); marks(); }
+function marks() { $('bUndo').disabled = !undo.length; $('bRedo').disabled = !redo.length; }
+function back() { if (!undo.length || busy) return; redo.push(JSON.stringify(D)); D = JSON.parse(undo.pop()); sel = null; changed(); }
+function forth() { if (!redo.length || busy) return; undo.push(JSON.stringify(D)); D = JSON.parse(redo.pop()); sel = null; changed(); }
+async function save(force) {
+  if (!dirty || busy) return true; if (saving) { saveT = setTimeout(save, 400); return false; }
+  saving = true; const sent = JSON.stringify(D); const r = await api(`/api/story/${NAME}/deck-save`, {deck: D, mtime, first, force: !!force}); saving = false;
+  if (r.ok) { mtime = r.mtime; first = false; if (JSON.stringify(D) === sent) { dirty = false; $('saved').textContent = 'Saved'; } else saveT = setTimeout(save, 300); return true; }
+  if (r.changed) return save(true);                         // the file moved under us (a chat change we have already taken in): ours is the newer
+  $('saved').textContent = 'Not saved'; if (r.status !== 409) toast('Not saved: ' + esc(r.error), true); saveT = setTimeout(save, 3000); return false;
+}
+
+/* ---------- the slide in the middle ---------- */
+function scaleSheet() { const c = $('canvas'), k = Math.min((c.clientWidth - 40) / 1280, (c.clientHeight - 40) / 720); $('sheet').style.transform = `translate(${(c.clientWidth - 1280 * k) / 2}px, ${(c.clientHeight - 720 * k) / 2}px) scale(${k})`; $('sheet')._k = k; }
+function draw() {
+  E.load(D); const sheet = $('sheet'), sec = E.render(at, style(), {edit: true}); sheet.innerHTML = ''; sheet.appendChild(sec); scaleSheet(); E.fit(sec);
+  sec.querySelectorAll('[data-k]').forEach(e => {
+    e.contentEditable = 'plaintext-only'; if (e.contentEditable !== 'plaintext-only') e.contentEditable = 'true'; e.spellcheck = true;
+    e.addEventListener('focus', () => { e.textContent = e._raw; });                           // show the words as kept (with ** and ` marks) while typing
+    e.addEventListener('blur', () => { const v = e.innerText.replace(/\n+$/, ''); if (v !== e._raw) change(() => setPath(slide(), e.dataset.k, v)); else draw(); });
+    e.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') { e.textContent = e._raw; e.blur(); } if (ev.key === 'Enter' && !ev.shiftKey && !e.closest('pre')) { ev.preventDefault(); e.blur(); } });
+    e.addEventListener('pointerdown', ev => { if (!e.closest('.el')) ev.stopPropagation(); });
+    e.addEventListener('paste', ev => { ev.preventDefault(); document.execCommand('insertText', false, (ev.clipboardData || window.clipboardData).getData('text/plain')); });
+  });
+  sec.querySelectorAll('.el').forEach(w => { const i = +w.dataset.i; if (i === sel) { w.classList.add('sel'); ['se', 'e', 's', 'r'].forEach(h => { const d = document.createElement('i'); d.className = 'hd ' + h; d.dataset.h = h; w.appendChild(d); }); }
+    w.addEventListener('pointerdown', ev => grab(ev, w, i)); w.addEventListener('dblclick', () => { const t = w.querySelector('[data-k]'); if (t) t.focus(); }); });
+  sec.addEventListener('pointerdown', ev => { if (!ev.target.closest('.el') && sel != null) { sel = null; draw(); panels(); } });
+  $('notes').value = slide().notes || ''; focusLine();
+}
+function setPath(o, path, v) { const ks = path.split('.'); for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; if (o == null) return; const k = ks[ks.length - 1]; if (v === '' && Array.isArray(o) && typeof o[k] === 'string') o[k] = ''; else o[k] = v; }
+function grab(ev, w, i) {                     // move, resize or turn a free element
+  if (busy || ev.button) return; const e = slide().elements[i], h = ev.target.dataset && ev.target.dataset.h, editing = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-k]');
+  if (editing && w.contains(editing)) return;
+  ev.stopPropagation(); if (sel !== i) { sel = i; draw(); panels(); tab('el'); w = $('sheet').querySelector(`.el[data-i="${i}"]`); }
+  const k = $('sheet')._k || 1, x0 = ev.clientX, y0 = ev.clientY, o = {x: +e.x || 0, y: +e.y || 0, w: +e.w || 30, h: +e.h || 0}, box = w.getBoundingClientRect(), before = JSON.stringify(D); let moved = false;
+  const move = m => { const dx = (m.clientX - x0) / k / 12.8, dy = (m.clientY - y0) / k / 7.2; if (Math.abs(dx) + Math.abs(dy) > 0.3) moved = true; const r = v => Math.round(v * 10) / 10;
+    if (h === 'r') { e.rot = Math.round(Math.atan2(m.clientX - (box.left + box.width / 2), -(m.clientY - (box.top + box.height / 2))) * 180 / Math.PI / 5) * 5; w.style.rotate = e.rot + 'deg'; }
+    else if (h) { if (h !== 's') e.w = Math.max(2, r(o.w + dx)); if (h !== 'e') e.h = Math.max(2, r((o.h || box.height / k / 7.2) + dy)); if (h === 'se' && m.shiftKey && o.h) e.h = r(e.w * o.h / o.w); w.style.width = e.w + '%'; if (e.h) w.style.height = e.h + '%'; }
+    else { e.x = r(o.x + dx); e.y = r(o.y + dy); if (Math.abs(e.x + e.w / 2 - 50) < 0.8) e.x = r(50 - e.w / 2); w.style.left = e.x + '%'; w.style.top = e.y + '%'; } };
+  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); if (moved) commit(before); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+}
+
+/* ---------- the slides down the left ---------- */
+function strip() {
+  const box = $('strip'), st = style(), common = JSON.stringify([D.title, D.footer, D.brand, D.css, D.build, D.slides.length, st]); box.innerHTML = ''; const fresh = new Map();
+  D.slides.forEach((s, n) => {
+    const row = document.createElement('div'); row.className = 'sl' + (n === at ? ' on' : ''); row.draggable = true; row.tabIndex = 0; row.setAttribute('aria-label', `Slide ${n + 1}`);
+    row.innerHTML = `<span class="no">${n + 1}</span><span class="marks" title="${s.notes ? 'has notes' : ''}">${s.notes ? '🗒' : ''}${S.narration[E.hash(E.spoken(s))] && E.spoken(s) ? '🔊' : ''}</span><div class="acts"><button data-a="dup" title="Duplicate">⧉</button><button data-a="del" title="Delete">🗑</button></div>`;
+    const key = n + common + JSON.stringify(s); let t = thumbs.get(key);
+    if (!t) { t = E.thumb(n, st); t._new = true; } fresh.set(key, t); row.insertBefore(t, row.children[1]); box.appendChild(row);
+    if (t._new) { t._fit(); t._new = false; }
+    row.onclick = e => { if (e.target.dataset.a === 'dup') return change(() => { D.slides.splice(n + 1, 0, clone(s)); at = n + 1; sel = null; }); if (e.target.dataset.a === 'del') return removeSlide(n); go(n); };
+    row.ondragstart = e => { e.dataTransfer.setData('text/plain', String(n)); e.dataTransfer.effectAllowed = 'move'; };
+    row.ondragover = e => { e.preventDefault(); row.classList.add('over'); }; row.ondragleave = () => row.classList.remove('over');
+    row.ondrop = e => { e.preventDefault(); row.classList.remove('over'); const from = +e.dataTransfer.getData('text/plain'); if (isNaN(from) || from === n) return; change(() => { const [m] = D.slides.splice(from, 1); D.slides.splice(n, 0, m); at = n; sel = null; }); };
+    row.onkeydown = e => { if (e.key === 'Delete' || e.key === 'Backspace') removeSlide(n); if (e.key === 'ArrowDown') go(n + 1, true); if (e.key === 'ArrowUp') go(n - 1, true); };
+  });
+  thumbs = fresh; const on = box.querySelector('.on'); if (on) on.scrollIntoView({block: 'nearest'});
+}
+function go(n, keepFocus) { n = Math.max(0, Math.min(D.slides.length - 1, n)); if (n === at) return; at = n; sel = null; draw(); strip(); panels(); if (keepFocus) { const r = $('strip').children[at]; if (r) r.focus(); } }
+function removeSlide(n) { if (D.slides.length < 2) return toast('A deck keeps at least one slide.', true); change(() => { D.slides.splice(n, 1); if (at >= n && at > 0) at--; sel = null; }); }
+
+/* ---------- small pop-up menus and dialogs ---------- */
+function pop(anchor, items, cls) {
+  closePop(); const p = document.createElement('div'); p.id = 'pop'; if (cls) p.className = cls;
+  items.forEach(it => { if (it === '-') return p.appendChild(document.createElement('hr')); if (typeof it === 'string') { const c = document.createElement('div'); c.className = 'cap'; c.textContent = it; return p.appendChild(c); }
+    const b = document.createElement('button'); if (it.on) b.className = 'on'; if (it.html) b.innerHTML = it.html; else b.textContent = it.label; if (it.small) { const s = document.createElement('small'); s.textContent = it.small; b.appendChild(s); }
+    if (it.node) b.insertBefore(it.node, b.firstChild); b.onclick = () => { closePop(); it.go(); }; p.appendChild(b); if (it.node && it.node._fit) setTimeout(() => it.node._fit()); });
+  document.body.appendChild(p); const r = anchor.getBoundingClientRect(); p.style.top = Math.min(r.bottom + 4, innerHeight - 60) + 'px'; p.style.left = Math.max(6, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + 'px'; p.style.maxHeight = (innerHeight - r.bottom - 14) + 'px';
+  setTimeout(() => addEventListener('pointerdown', away, true));
+}
+function away(e) { const p = $('pop'); if (p && !p.contains(e.target)) closePop(); }
+function closePop() { const p = $('pop'); if (p) p.remove(); removeEventListener('pointerdown', away, true); }
+function dialog(title, html, buttons) {
+  const back_ = document.createElement('div'); back_.className = 'dlgback'; back_.innerHTML = `<div class="dlg" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3><div class="body">${html}</div><div class="row"></div></div>`;
+  const close = () => back_.remove(); [...(buttons || []), {label: 'Close', go: close}].forEach(b => { const x = document.createElement('button'); x.className = 'btn' + (b.primary ? ' primary' : ''); x.textContent = b.label; x.onclick = () => { if (b.go(back_) !== false) close(); }; back_.querySelector('.row').appendChild(x); });
+  back_.addEventListener('pointerdown', e => { if (e.target === back_) close(); }); document.body.appendChild(back_); const f = back_.querySelector('input, select, textarea'); if (f) f.focus(); return back_;
+}
+async function upload(accept, kinds) {       // choose a file from this computer and keep it beside the deck
+  return new Promise(done => { const f = $('upFile'); f.value = ''; f.accept = accept; f.onchange = async () => { const file = f.files[0]; if (!file) return done(null);
+    if (file.size > 85e6) { toast('That file is too large (85 MB at most).', true); return done(null); }
+    toast('Bringing in ' + esc(file.name) + '…', false, true); const r = await api(`/api/story/${NAME}/deck-upload`, {name: file.name, data: await dataUrl(file)});
+    if (!r.ok) { toast('Not added: ' + esc(r.error), true); return done(null); } if (!S.files.includes(r.file)) S.files.push(r.file); toast('Added ' + esc(r.file)); done(r.file); }; f.click(); });
+}
+function chooseFile(title, test, accept, extra) {           // a file already beside the deck, or a new one
+  return new Promise(done => { const have = S.files.filter(f => test.test(f));
+    const d = dialog(title, `<p class="hint">${have.length ? 'Choose one that is already with the deck, or bring in a new one.' : 'Nothing of this kind is with the deck yet. Bring one in from this computer.'}</p><div class="files">` +
+      have.map(f => `<button data-f="${esc(f)}">${PICS.test(f) ? `<img src="${window.DECK_BASE + esc(f)}" alt="">` : VIDS.test(f) ? `<video src="${window.DECK_BASE + esc(f)}#t=0.5" preload="metadata" muted></video>` : '<div class="ic">🔊</div>'}<span>${esc(f)}</span></button>`).join('') + '</div>' + (extra ? extra.html : ''),
+      [{label: 'From this computer…', primary: true, go: () => { upload(accept).then(done); }}]);
+    d.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { d.remove(); done(b.dataset.f); }); if (extra) extra.wire(d, v => { d.remove(); done(v); }); });
+}
+async function run(cmd, arg, more, then) {    // a job the studio does: exports, narration, music, clips. Its result arrives in the chat
+  await flush(); const r = await api(`/api/story/${NAME}/deck-run`, {cmd, arg, ...(more || {})}); if (!r.ok) return toast(esc(r.error), true);
+  after = then || null; busyOn('Working: ' + cmd.replace('-', ' ')); tick();
+}
+async function flush() { clearTimeout(saveT); for (let i = 0; i < 20 && dirty; i++) { if (await save()) break; await new Promise(r => setTimeout(r, 300)); } }
+
+/* ---------- the toolbar ---------- */
+function addEl(e) { change(() => { const s = slide(); s.elements = s.elements || []; s.elements.push(e); sel = s.elements.length - 1; }); tab('el'); }
+$('bUndo').onclick = back; $('bRedo').onclick = forth;
+$('bNew').onclick = e => pop(e.currentTarget, TYPES.map(([t, label]) => ({label, go: () => change(() => { D.slides.splice(at + 1, 0, clone(BLANK[t])); at++; sel = null; })})));
+$('bLayout').onclick = e => pop(e.currentTarget, TYPES.map(([t, label]) => ({label, on: slide().type === t, go: () => change(() => { const s = slide(), b = clone(BLANK[t]); for (const k in b) if (s[k] == null || k === 'type') s[k] = b[k]; if (t === 'bullets' && !Array.isArray(s.items)) s.items = b.items; })})));
+$('bStyle').onclick = e => pop(e.currentTarget, E.styles.map(([id, label]) => ({label, on: style() === id, node: E.thumb(at, id), go: () => change(() => { D.style = id; })})), 'tiles');
+$('bTrans').onclick = e => pop(e.currentTarget, ['Between every slide', ...E.transitions.map(t => ({label: t === 'auto' ? "The style's own" : t[0].toUpperCase() + t.slice(1), small: t === 'morph' ? 'things with the same name glide' : '', on: (D.transition || 'auto') === t, go: () => change(() => { if (t === 'auto') delete D.transition; else D.transition = t; })})),
+  '-', 'Into this slide only', ...['', ...E.transitions.slice(1)].map(t => ({label: t ? t[0].toUpperCase() + t.slice(1) : 'Same as the deck', on: (slide().transition || '') === t, go: () => change(() => { if (t) slide().transition = t; else delete slide().transition; })}))]);
+$('bText').onclick = () => addEl({kind: 'text', text: 'Text', x: 35, y: 42, w: 30, size: 1.2, align: 'center'});
+const LIB = {html: '<h4>From the library</h4><div class="files" id="libpick"></div>', wire(d, done) { const box = d.querySelector('#libpick'); box.innerHTML = [...S.characters.map(c => ['character', c]), ...S.scenes.map(c => ['scene', c])].map(([k, c]) => `<button data-k="${k}" data-id="${c.id}"><img src="/library/${k}s/${c.id}.png" alt=""><span>${esc(c.name)}</span></button>`).join('') || '<span class="hint">No characters or scenes in the library yet.</span>';
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); const k = b.dataset.k, id = b.dataset.id; run(k, id, null, () => { const f = S.files.find(x => x.startsWith((k === 'character' ? 'char_' : 'scene_') + id + '.') && PICS.test(x)); if (f) addEl({kind: 'image', src: f, alt: b.textContent, x: 62, y: 22, w: 30, h: 56, anim: 'rise'}); else toast('It was brought in, but it has no picture to place.', true); }); }); }};
+$('bPic').onclick = async () => { const f = await chooseFile('A picture', PICS, 'image/*', LIB); if (!f) return; const s = slide(); if (s.type === 'image' && !s.image && !(s.images || []).length) change(() => { s.image = f; }); else addEl({kind: PICS.test(f) && /\.svg$/i.test(f) ? 'svg' : 'image', src: f, alt: '', x: 55, y: 22, w: 38, h: 52, anim: 'fade'}); };
+const CLIPS = {html: '<h4>A clip from a finished story</h4><div class="f row"><select id="clipS"></select><input type="number" id="clipA" value="0" min="0" title="From (seconds)" style="width:70px"><input type="number" id="clipB" value="12" min="1" title="To (seconds)" style="width:70px"><button class="btn" id="clipGo">Cut it</button></div>', wire(d) { d.querySelector('#clipS').innerHTML = S.clips.map(c => `<option>${esc(c)}</option>`).join('') || '<option value="">no story has a video yet</option>';
+  d.querySelector('#clipGo').onclick = () => { const st = d.querySelector('#clipS').value, a = +d.querySelector('#clipA').value || 0, b = +d.querySelector('#clipB').value || 0; if (!st) return; d.remove(); run('clip', st, {from: a, to: b}, () => placeVideo('clip_' + st + '.mp4')); }; }};
+function placeVideo(f) { if (!S.files.includes(f)) return toast('The video was not made.', true); const s = slide(); if (s.type === 'video' && !s.video) change(() => { s.video = f; }); else change(() => { D.slides.splice(at + 1, 0, {type: 'video', title: '', video: f, caption: ''}); at++; sel = null; }); }
+$('bVid').onclick = async () => { const f = await chooseFile('A video', VIDS, 'video/mp4,video/webm', CLIPS); if (f) placeVideo(f); };
+$('bArt').onclick = e => pop(e.currentTarget, [...E.art.map(a => ({html: E.artSvg(a) + `<span>${a}</span>`, go: () => addEl({kind: 'art', art: a, x: 72, y: 30, w: 20, h: 36, anim: 'pop'})})),
+  {label: '📁 An SVG file…', go: async () => { const f = await upload('.svg,image/svg+xml'); if (f) addEl({kind: 'svg', src: f, x: 60, y: 25, w: 30, h: 50, anim: 'draw'}); }},
+  {label: '💬 Ask the chat to draw one', go: () => { tab('chat'); $('prompt').value = 'Draw an animated SVG on this slide of: '; $('prompt').focus(); }}], 'tiles arts');
+$('bShape').onclick = e => pop(e.currentTarget, E.shapes.map(s => ({label: s[0].toUpperCase() + s.slice(1), go: () => addEl({kind: 'shape', shape: s, x: 40, y: 40, w: s === 'line' || s === 'arrow' ? 24 : 16, h: s === 'line' || s === 'arrow' ? 6 : s === 'circle' || s === 'star' ? 28 : 18, fill: 'accent', ...(s === 'bubble' ? {text: 'Say it'} : {})})})));
+$('bSound').onclick = e => pop(e.currentTarget, ['The narrator',
+  {label: '🎙 Read every slide\'s notes aloud', small: Object.keys(S.narration).length ? 'made; do it again after changing notes' : 'not made yet', go: () => run('narrate')},
+  {label: 'Choose the voice…', go: voiceDialog}, '-', 'Music under the whole deck',
+  ...S.music_styles.map(m => ({label: m.replace('_', ' '), on: (D.music && (D.music.file || D.music)) === `music_${m}.mp3`, go: () => run('music', m)})),
+  {label: '📁 Your own music file…', go: async () => { const f = await chooseFile('Music', SNDS, 'audio/*'); if (f) change(() => { D.music = {file: f, volume: 0.22}; }); }},
+  {label: 'No music', on: !D.music, go: () => change(() => { delete D.music; })}, '-', {label: 'A sound when this slide comes on…', small: slide().sound ? String(slide().sound.file || slide().sound) : '', go: async () => { const f = await chooseFile('A sound for this slide', SNDS, 'audio/*'); if (f) change(() => { slide().sound = f; }); }}]);
+function voiceDialog() { const v = D.voice || {engine: 'piper', voice: 'en_GB-alan-medium', stretch: 1.05, pitch: 1};
+  dialog('The narrator\'s voice', `<label class="f"><span>Voice</span><select id="vV">${(S.piper_voices.length ? S.piper_voices : [v.voice]).map(x => `<option ${x === v.voice ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label><label class="f row"><span>Pace (above 1 is slower)</span><input type="number" id="vS" step="0.05" min="0.6" max="1.8" value="${v.stretch || 1}"></label><p class="hint">The narrator reads each slide's speaker notes. After changing the voice or the notes, press “Read every slide's notes aloud” again. Nothing here can be listened to until then.</p>`,
+    [{label: 'Use this voice', primary: true, go: d => change(() => { D.voice = {engine: 'piper', voice: d.querySelector('#vV').value, stretch: +d.querySelector('#vS').value || 1, pitch: 1}; })}]); }
+$('bBrand').onclick = () => { const b = D.brand || {}, kit = S.brand || {};
+  dialog('Brand: your colours, lettering and logo', `<p class="hint">These go over whichever style the deck wears. Leave a box empty to keep the style's own.</p>
+    <label class="f row"><span>Main colour</span><input type="text" id="bA" placeholder="#1857b6" value="${esc(b.accent || '')}" style="width:130px"></label>
+    <label class="f row"><span>Background (give both, or neither)</span><input type="text" id="bB" placeholder="#ffffff" value="${esc(b.bg || '')}" style="width:130px"></label>
+    <label class="f row"><span>Words</span><input type="text" id="bI" placeholder="#111111" value="${esc(b.ink || '')}" style="width:130px"></label>
+    <label class="f"><span>Lettering (a font on this computer)</span><input type="text" id="bF" placeholder="Georgia" value="${esc(b.font || '')}"></label>
+    <label class="f row"><span>Logo ${b.logo ? '(' + esc(b.logo) + ')' : ''}</span><select id="bP">${['top-right', 'top-left', 'bottom-right', 'bottom-left'].map(p => `<option ${b.logoAt === p ? 'selected' : ''}>${p}</option>`).join('')}</select><button class="btn" id="bL">Choose…</button></label>
+    <p class="hint">${Object.keys(kit).length ? 'You have a saved brand kit' + (kit.name ? ': ' + esc(kit.name) : '') + '.' : 'No brand kit is saved yet. “Keep as my brand kit” saves these for every future deck.'}</p>`,
+    [{label: 'Put it on this deck', primary: true, go: d => { const g = id => d.querySelector(id).value.trim(), nb = {...(D.brand && D.brand.logo ? {logo: D.brand.logo} : {}), ...(d._logo ? {logo: d._logo} : {}), logoAt: g('#bP')}; if (g('#bA')) nb.accent = g('#bA'); if (g('#bB') && g('#bI')) { nb.bg = g('#bB'); nb.ink = g('#bI'); } if (g('#bF')) nb.font = g('#bF'); change(() => { D.brand = nb; }); }},
+     {label: 'Keep as my brand kit', go: d => { const g = id => d.querySelector(id).value.trim(); (async () => { let logo = null, name = null; const lf = d._logo || (D.brand && D.brand.logo); if (lf) { const blob = await (await fetch(window.DECK_BASE + lf)).blob(); logo = await dataUrl(blob); name = lf; }
+        const r = await api('/api/brand', {brand: {accent: g('#bA'), bg: g('#bB'), ink: g('#bI'), font: g('#bF'), logoAt: g('#bP'), logo: !!lf}, logo, logo_name: name}); if (r.ok) { S.brand = r.brand; toast('Saved as your brand kit.'); } else toast(esc(r.error), true); })(); return false; }},
+     ...(Object.keys(kit).length ? [{label: 'Use my brand kit', go: () => { run('brand'); }}] : []), {label: 'Remove', go: () => change(() => { delete D.brand; })}]).querySelector('#bL').onclick = async ev => { const d = ev.target.closest('.dlgback'), f = await chooseFile('A logo', PICS, 'image/*'); if (f) { d._logo = f; ev.target.textContent = f; } };
+};
+$('bExport').onclick = e => pop(e.currentTarget, [
+  {label: 'PDF', small: 'one slide a page', go: () => run('pdf')}, {label: 'PowerPoint, editable', small: 'plain look', go: () => run('pptx')}, {label: 'PowerPoint, exact pictures', small: 'not editable', go: () => run('pptx-pictures')},
+  {label: 'Video (MP4)', small: 'plays by itself, narrated', go: () => run('video')}, {label: 'One file to send', small: '.html, works offline', go: () => run('single')}, '-',
+  {label: 'Check every slide in every style', go: () => run('check')}, {label: 'Save this deck as a template…', go: () => dialog('Save as a template', '<label class="f"><span>Its name</span><input type="text" id="tN"></label><label class="f"><span>What it is for</span><input type="text" id="tA"></label><p class="hint">The slides, pictures and settings are kept in the library\'s templates, for any new deck to start from.</p>',
+    [{label: 'Save', primary: true, go: d => { const n = d.querySelector('#tN').value.trim(); if (!n) return false; flush().then(() => api(`/api/story/${NAME}/deck-template`, {name: n, about: d.querySelector('#tA').value})).then(r => toast(r.ok ? 'Saved. It is on the <a href="/templates">Templates</a> page.' : esc(r.error), !r.ok)); }}])},
+  ...(S.exports.length ? ['-', 'Made earlier', ...S.exports.map(f => ({label: f, go: () => window.open(`/file/${NAME}/deck/${f}`)}))] : [])]);
+const playUrl = q => `http://${location.hostname}:${S.page_port}/${NAME}/index.html${q}#${at + 1}`;
+$('bPresent').onclick = async () => { await flush(); window.open(playUrl('')); };
+$('bAuto').onclick = async () => { await flush(); window.open(playUrl('?autoplay=1&sound=1')); };
+
+/* ---------- the panels on the right ---------- */
+function tab(p) { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.p === p)); document.querySelectorAll('.pane').forEach(x => x.classList.toggle('on', x.id === 'p-' + p)); }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.p));
+const opt = (list, v) => list.map(x => { const [val, label] = Array.isArray(x) ? x : [x, x || '(none)']; return `<option value="${esc(val)}" ${String(v == null ? '' : v) === String(val) ? 'selected' : ''}>${esc(label)}</option>`; }).join('');
+const files = (test, v) => opt(['', ...S.files.filter(f => test.test(f)), ...(v && !S.files.includes(v) ? [v] : [])], v);
+function field(label, path, v, kind, extra) {          // one labelled control bound to a path in the object being edited
+  const id = `data-p="${esc(path)}"`;
+  if (kind === 'area') return `<label class="f"><span>${label}</span><textarea ${id}>${esc(v == null ? '' : v)}</textarea></label>`;
+  if (kind === 'check') return `<label class="f row"><span>${label}</span><input type="checkbox" ${id} ${v ? 'checked' : ''}></label>`;
+  if (kind === 'num') return `<label class="f row"><span>${label}</span><input type="number" ${id} value="${v == null ? '' : esc(v)}" ${extra || ''}></label>`;
+  if (kind === 'sel') return `<label class="f row"><span>${label}</span><select ${id}>${extra}</select></label>`;
+  return `<label class="f"><span>${label}</span><input type="text" ${id} value="${esc(v == null ? '' : v)}"></label>`;
+}
+function bind(box, target) {                  // write a control's value back; empty clears the key
+  box.querySelectorAll('[data-p]').forEach(c => c.onchange = () => change(() => { const ks = c.dataset.p.split('.'); let o = target(); for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null || typeof o[ks[i]] !== 'object') o[ks[i]] = {}; o = o[ks[i]]; }
+    const k = ks[ks.length - 1]; let v = c.type === 'checkbox' ? c.checked : c.type === 'number' ? (c.value === '' ? null : +c.value) : c.value; if (c.dataset.json) { try { v = JSON.parse(v); } catch (e) { return toast('Not understood: ' + esc(e.message), true); } }
+    if (v === '' || v == null || (c.type === 'checkbox' && !v && c.dataset.del)) { if (Array.isArray(o)) o[k] = ''; else delete o[k]; } else o[k] = v; }));
+}
+function listEditor(key, items) {              // a list of the slide's own things, each with its fields, to add to, remove from and reorder
+  const shape = ITEM[key], rows = items.map((it, i) => { const one = typeof it !== 'object' || it == null; return `<div class="grp"><b>${i + 1}<span><button class="mini" data-mv="${key}.${i}.-1" title="Up">↑</button> <button class="mini" data-mv="${key}.${i}.1" title="Down">↓</button> <button class="mini" data-rm="${key}.${i}" title="Remove">✕</button></span></b>` +
+    (one ? `<label class="f"><input type="text" data-p="${key}.${i}" value="${esc(it)}"></label>` : Object.keys({...(typeof shape === 'object' ? shape : {}), ...it}).filter(k => typeof it[k] !== 'object' || it[k] == null).map(k => k === 'src' ? field(k, `${key}.${i}.${k}`, it[k], 'sel', files(PICS, it[k])) : field(k, `${key}.${i}.${k}`, it[k], k === 'detail' || k === 'text' ? 'area' : '')).join('') +
+      (Array.isArray(it.items) ? field('items (one a line)', `${key}.${i}.items`, it.items.map(x => typeof x === 'string' ? x : x.text).join('\n'), 'area').replace('data-p', 'data-lines="1" data-p') : '')) + '</div>'; }).join('');
+  return `<h4>${key}</h4>${rows}<button class="mini" data-add="${key}">＋ Add</button>`;
+}
+const toCsv = rows => rows.map(r => r.map(c => /[",\n\t]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(', ')).join('\n');
+function fromCsv(text) { const rows = []; text.split(/\r?\n/).forEach(line => { if (!line.trim()) return; const tab_ = line.includes('\t'), out = []; let cur = '', q = false; for (let i = 0; i < line.length; i++) { const ch = line[i]; if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"') q = true; else if (ch === (tab_ ? '\t' : ',')) { out.push(cur.trim()); cur = ''; } else cur += ch; } out.push(cur.trim()); rows.push(out); }); return rows; }
+function slidePanel() {
+  const s = slide(), box = $('p-slide'), t = s.type, bg = typeof s.background === 'string' ? {image: s.background} : s.background || {};
+  let h = `<h4>This slide</h4>` + field('Layout', 'type', t, 'sel', opt(TYPES, t)) + field('Small line above the title', 'kicker', s.kicker) + field(t === 'quote' ? 'Small heading' : 'Title', 'title', s.title, 'area') + field('Line under the title', 'sub', s.sub);
+  if (t === 'title') h += field('By', 'by', s.by) + field('Date', 'date', s.date);
+  if (t === 'quote') h += field('The words', 'text', s.text, 'area') + field('Who said it (needed)', 'by', s.by) + field('Where', 'where', s.where);
+  if (t === 'stat' && !Array.isArray(s.stats)) h += field('The number', 'value', s.value) + field('What it counts', 'label', s.label);
+  if (['stat', 'closing', 'poll'].includes(t) || (t === 'image' && !s.images)) h += field('Words under it', 'text', s.text, 'area');
+  if (t === 'closing') h += field('The one thing to do', 'cta', s.cta);
+  if (t === 'image' && !Array.isArray(s.images)) h += field('Picture', 'image', s.image, 'sel', files(PICS, s.image)) + field('What it shows (for people who cannot see it)', 'alt', s.alt) + field('Caption', 'caption', s.caption) + field('Picture on the', 'side', s.side || '', 'sel', opt([['', 'right'], ['left', 'left']], s.side || ''));
+  if (t === 'video') h += field('Video', 'video', s.video, 'sel', files(VIDS, s.video)) + field('Caption', 'caption', s.caption) + field('Play it again and again', 'loop', s.loop, 'check') + field('Without sound', 'muted', s.muted, 'check');
+  if (t === 'code') h += field('Language', 'language', s.language) + field('Code', 'code', Array.isArray(s.code) ? s.code.join('\n') : s.code, 'area') + field('Caption', 'caption', s.caption);
+  if (t === 'quiz') h += field('Right answer (0 is the first)', 'answer', s.answer, 'num', 'min="0" max="5"') + field('Shown after answering', 'explain', s.explain, 'area');
+  if (t === 'compare') h += field('Recommend', 'highlight', s.highlight || '', 'sel', opt([['', 'neither'], ['left', 'the left'], ['right', 'the right']], s.highlight || ''));
+  if (t === 'chart') { const lab = s.labels || [], ser = Array.isArray(s.series) && s.series.length ? s.series : [{name: s.name || '', values: s.values || []}];
+    h += field('Kind', 'chart', s.chart || 'bar', 'sel', opt([['bar', 'Bars'], ['line', 'Line'], ['donut', 'Ring (parts of a whole)']], s.chart || 'bar')) + `<label class="f"><span>The numbers: names across the top, one row for each series. Paste straight from a spreadsheet.</span><textarea id="csv" style="min-height:110px;font-family:monospace;font-size:12px">${esc(toCsv([['', ...lab], ...ser.map(x => [x.name || '', ...(x.values || [])])]))}</textarea></label>` +
+      field('Unit (%, $, ms …)', 'unit', s.unit) + field('Caption', 'caption', s.caption) + (s.chart === 'bar' || !s.chart ? field('Make one bar stand out (its name)', 'highlight', s.highlight) : ''); }
+  if (t === 'table') h += `<label class="f"><span>The table: first row is the heading. Paste straight from a spreadsheet.</span><textarea id="csv" style="min-height:130px;font-family:monospace;font-size:12px">${esc(toCsv([s.head || [], ...(s.rows || [])]))}</textarea></label>` + field('Caption', 'caption', s.caption);
+  for (const key of ['items', 'options', 'columns', 'stats', 'images', 'events', 'steps']) if (Array.isArray(s[key]) || ({bullets: 'items', closing: 'items', quiz: 'options', poll: 'options', timeline: 'events', process: 'steps'}[t] === key)) h += listEditor(key, s[key] || []);
+  for (const side of ['left', 'right']) if (s[side] && typeof s[side] === 'object') h += `<h4>${side}</h4>` + field('Heading', side + '.heading', s[side].heading) + field('Text', side + '.text', s[side].text, 'area') + field('Points (one a line)', side + '.items', (s[side].items || []).map(x => typeof x === 'string' ? x : x.text).join('\n'), 'area').replace('data-p', 'data-lines="1" data-p') + field('Verdict', side + '.verdict', s[side].verdict);
+  h += field('Source (where the facts come from)', 'source', s.source) + `<h4>How it plays</h4>` + field('Show its items one at a time', 'build', s.build != null ? s.build : !!D.build, 'check') + field('How items come in', 'anim', s.anim || '', 'sel', opt([['', 'rise'], 'fade', 'pop', 'left', 'zoom'], s.anim || '')) +
+    field('Seconds on screen when playing by itself', 'seconds', s.seconds, 'num', 'min="1" max="600" placeholder="auto"') + field('The narrator says (else the notes)', 'say', s.say, 'area') +
+    `<h4>Behind the slide</h4>` + field('Picture', 'background.image', bg.image, 'sel', files(PICS, bg.image)) + field('Video', 'background.video', bg.video, 'sel', files(VIDS, bg.video)) + field('How much the style covers it (0 to 1)', 'background.dim', bg.dim, 'num', 'min="0" max="1" step="0.05" placeholder="0.72"') +
+    `<h4>Everything, as data</h4><p class="hint">For anything the boxes above do not show.</p><label class="f"><textarea id="raw" style="min-height:150px;font-family:monospace;font-size:12px">${esc(JSON.stringify(s, null, 1))}</textarea></label>`;
+  box.innerHTML = h;
+  if (typeof s.background === 'string') s.background = {image: s.background};
+  box.querySelectorAll('[data-lines]').forEach(c => { c.onchange = () => change(() => setPath(slide(), c.dataset.p, c.value.split('\n').map(x => x.trim()).filter(Boolean))); delete c.dataset.p; });
+  bind(box, slide);
+  box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => change(() => { const k = b.dataset.add; (slide()[k] = slide()[k] || []).push(clone(ITEM[k] != null ? ITEM[k] : '')); }));
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => change(() => { const [k, i] = b.dataset.rm.split('.'); slide()[k].splice(+i, 1); }));
+  box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => change(() => { const [k, i, d] = b.dataset.mv.split('.'), a = slide()[k], j = +i + +d; if (j < 0 || j >= a.length) return; [a[+i], a[j]] = [a[j], a[+i]]; }));
+  const csv = box.querySelector('#csv'); if (csv) csv.onchange = () => change(() => { const rows = fromCsv(csv.value), s2 = slide(); if (!rows.length) return;
+    if (s2.type === 'table') { s2.head = rows[0]; s2.rows = rows.slice(1); } else { s2.labels = rows[0].slice(1); s2.series = rows.slice(1).map(r => ({name: r[0], values: r.slice(1).map(v => parseFloat(String(v).replace(/[^0-9.eE+-]/g, '')) || 0)})); delete s2.values; delete s2.name; } });
+  box.querySelector('#raw').onchange = ev => { try { const v = JSON.parse(ev.target.value); if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('a slide is one { ... }'); change(() => { D.slides[at] = v; }); } catch (e) { toast('Not understood: ' + esc(e.message), true); } };
+}
+function elPanel() {
+  const box = $('p-el'), s = slide(), e = sel != null && s.elements ? s.elements[sel] : null;
+  if (!e) { box.innerHTML = '<p class="hint">Nothing is selected. Click a text box, picture, drawing or shape on the slide; or add one from the toolbar (Text, Picture, Video, Animation, Shape).</p><p class="hint">The slide\'s own words are changed by clicking them, or in the Slide tab.</p>'; return; }
+  const kind = e.kind || (e.art ? 'art' : e.shape ? 'shape' : 'text'), colours = [['', "the style's own"], ['accent', 'accent'], ['ink', 'words'], ['muted', 'quiet'], ['c2', 'second'], ['c3', 'third'], ['c4', 'fourth']];
+  let h = `<h4>The selected ${kind === 'art' ? 'animation' : kind === 'svg' ? 'drawing' : kind}</h4>`;
+  if (kind === 'text' || kind === 'shape') h += field('Words', 'text', e.text, 'area') + field('Size', 'size', e.size, 'num', 'min="0.3" max="8" step="0.1" placeholder="1"') + field('Colour', 'color', e.color || '', 'sel', opt(colours, e.color || ''));
+  if (kind === 'text') h += field('Line up', 'align', e.align || '', 'sel', opt([['', 'left'], ['center', 'centre'], ['right', 'right']], e.align || '')) + field('Bold', 'bold', e.bold, 'check') + field("The style's headline lettering", 'display', e.display, 'check');
+  if (kind === 'image') h += field('Picture', 'src', e.src, 'sel', files(PICS, e.src)) + field('What it shows', 'alt', e.alt) + field('Fill its box (crops)', 'cover', e.cover, 'check') + field('Round', 'round', e.round, 'check');
+  if (kind === 'video') h += field('Video', 'src', e.src, 'sel', files(VIDS, e.src)) + field('Start by itself', 'autoplay', e.autoplay, 'check') + field('Again and again', 'loop', e.loop === true, 'check') + field('Without sound', 'muted', e.muted, 'check');
+  if (kind === 'art') h += field('Animation', 'art', e.art, 'sel', opt(E.art, e.art)) + field('Colour', 'color', e.color || '', 'sel', opt(colours, e.color || ''));
+  if (kind === 'svg') h += (e.code ? field('The drawing (SVG)', 'code', e.code, 'area') : field('Drawing', 'src', e.src, 'sel', files(/\.svg$/i, e.src))) + field('Line colour', 'color', e.color || '', 'sel', opt(colours, e.color || ''));
+  if (kind === 'shape') h += field('Shape', 'shape', e.shape, 'sel', opt(E.shapes, e.shape)) + field('Fill', 'fill', e.fill || 'accent', 'sel', opt(colours.slice(1), e.fill || 'accent'));
+  h += `<h4>Movement</h4>` + field('Comes in by', 'anim', e.anim || '', 'sel', opt(['', ...E.anims], e.anim || '')) + (kind === 'video' ? '' : field('Keeps on', 'loop', typeof e.loop === 'string' ? e.loop : '', 'sel', opt(['', ...E.loops], typeof e.loop === 'string' ? e.loop : ''))) +
+    field('Appears on step (0: with the slide)', 'step', e.step, 'num', 'min="0" max="20" placeholder="0"') + field('Wait first (seconds)', 'delay', e.delay, 'num', 'min="0" max="20" step="0.1" placeholder="0"') + field('A sound as it appears', 'sound', typeof e.sound === 'string' ? e.sound : '', 'sel', files(SNDS, e.sound)) +
+    `<h4>Place</h4>` + field('From the left (%)', 'x', e.x, 'num', 'step="0.5"') + field('From the top (%)', 'y', e.y, 'num', 'step="0.5"') + field('Width (%)', 'w', e.w, 'num', 'step="0.5" min="1"') + field('Height (%)', 'h', e.h, 'num', 'step="0.5" min="0"') + field('Turn (degrees)', 'rot', e.rot, 'num', 'step="5"') +
+    field('See-through (0 to 1)', 'opacity', e.opacity, 'num', 'min="0.05" max="1" step="0.05" placeholder="1"') + field('Behind the slide\'s words', 'back', e.back, 'check') + field('Name (the same name on the next slide makes it glide there with the Morph transition)', 'id', e.id) +
+    `<div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="eDup">Duplicate</button><button class="btn" id="eFront">To front</button><button class="btn" id="eBack">To back</button><button class="btn" id="eDel">Delete</button></div>`;
+  box.innerHTML = h; bind(box, () => slide().elements[sel]);
+  $('eDup').onclick = () => change(() => { const c = clone(e); c.x = (+c.x || 0) + 3; c.y = (+c.y || 0) + 3; delete c.id; s.elements.push(c); sel = s.elements.length - 1; });
+  $('eDel').onclick = () => change(() => { s.elements.splice(sel, 1); sel = null; });
+  $('eFront').onclick = () => change(() => { s.elements.push(s.elements.splice(sel, 1)[0]); sel = s.elements.length - 1; });
+  $('eBack').onclick = () => change(() => { s.elements.unshift(s.elements.splice(sel, 1)[0]); sel = 0; });
+}
+function deckPanel() {
+  const box = $('p-deck'), a = D.autoplay || {};
+  box.innerHTML = `<h4>The whole deck</h4>` + field('Line at the foot of every slide', 'footer', D.footer) + field('By', 'author', D.author) + field('Date', 'date', D.date) + field('Every slide shows its items one at a time', 'build', D.build, 'check') +
+    `<h4>Playing by itself</h4>` + field('Seconds a slide stays (longer if its narration is longer)', 'autoplay.seconds', a.seconds, 'num', 'min="1" max="120" placeholder="6"') + field('Start again at the end (for a screen left running)', 'autoplay.loop', a.loop, 'check') + field('Start playing as soon as it opens', 'autoplay.start', a.start, 'check') +
+    `<h4>Rehearsing</h4>` + field('The talk should take (minutes)', 'minutes', D.minutes, 'num', 'min="1" max="240" placeholder="none"') + `<p class="hint">With a length set, the presenter view (P while presenting) shows the time on each slide against its share, and whether you are ahead or behind.</p>` +
+    `<h4>Counts</h4><p class="hint">${D.slides.length} slides · ${D.slides.filter(s => s.notes).length} with notes · ${Object.keys(S.narration).length} narrated · ${S.files.length} files with the deck</p>` +
+    `<h4>Its own extra styling (CSS)</h4><label class="f"><textarea data-p="css" style="min-height:90px;font-family:monospace;font-size:12px" placeholder=".slide h2.h { letter-spacing: .02em; }">${esc(D.css || '')}</textarea></label>`;
+  bind(box, () => D);
+}
+function panels() { slidePanel(); elPanel(); deckPanel(); }
+function focusLine() { const s = slide(), e = sel != null && s.elements && s.elements[sel]; $('focus').textContent = `About slide ${at + 1} of ${D.slides.length}` + (e ? `, the selected ${e.kind || 'element'}` : ''); }
+const focusText = () => { const s = slide(), e = sel != null && s.elements && s.elements[sel]; return `slide ${at + 1} of ${D.slides.length} (type "${s.type}"${s.title ? ', titled "' + String(s.title).slice(0, 80) + '"' : ''})` + (e ? `, element ${sel + 1} of its "elements" (${e.kind || 'element'})` : ''); };
+$('notes').onchange = () => change(() => { const v = $('notes').value.trim(); if (v) slide().notes = v; else delete slide().notes; });
+$('title').onchange = () => change(() => { D.title = $('title').value.trim() || 'Presentation'; document.title = D.title + ' · Slides'; });
+
+/* ---------- chat: the same chat as the studio's, told which slide is open ---------- */
+const IDEAS = ['Tighten the words on this slide', 'Make this slide a chart', 'Add an animated drawing that fits', 'Write speaker notes for every slide', 'Add a quiz question after this slide', 'Make the deck from the document I attach'];
+$('ideas').innerHTML = IDEAS.map(i => `<button>${esc(i)}</button>`).join(''); $('ideas').querySelectorAll('button').forEach(b => b.onclick = () => { $('prompt').value = b.textContent; $('prompt').focus(); });
+function drawChat(msgs) {
+  const box = $('msgs'), stick = box.scrollTop + box.clientHeight > box.scrollHeight - 40;
+  box.innerHTML = msgs.slice(-80).map(m => `<div class="msg ${m.role === 'you' ? 'you' : m.role === 'note' ? 'note' : 'claude'}">${esc(m.text)}${m.file ? `\n<a href="/file/${NAME}/${esc(m.file)}" target="_blank" download>⬇ ${esc(m.file.split('/').pop())}</a>` : ''}</div>`).join('') ||
+    '<div class="msg note">Say what the presentation is about, who will watch it and what they should do afterwards. Attach a document or notes with 📎 and the chat builds the deck from them. Everything the chat changes can be undone.</div>';
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+$('bAttach').onclick = () => $('attFile').click();
+$('attFile').onchange = async () => { for (const f of $('attFile').files) { const ext = (f.name.split('.').pop() || '').toLowerCase().replace('jpeg', 'jpg'); if (!['jpg', 'png', 'webp', 'gif', 'txt', 'md', 'json', 'pdf'].includes(ext)) { toast('Pictures, PDF and text files can be attached.', true); continue; }
+    const r = await api('/api/attach', {ext, name: f.name, data: await dataUrl(f)}); if (r.ok) ATT.push({file: r.file, kind: ['txt', 'md', 'json', 'pdf'].includes(ext) ? 'doc' : 'image', label: f.name}); else toast(esc(r.error), true); }
+  $('atts').textContent = ATT.map(a => a.label).join(', '); $('attFile').value = ''; };
+async function send() {
+  const p = $('prompt').value.trim(); if (!p) return; $('bSend').disabled = true; await flush();
+  const r = await api(`/api/story/${NAME}/ask`, {prompt: p, focus: focusText(), attachments: ATT}); $('bSend').disabled = false;
+  if (!r.ok) return toast(esc(r.error), true);
+  $('prompt').value = ''; ATT = []; $('atts').textContent = ''; if (r.queued) toast('The studio is busy; your request is in line.'); tick();
+}
+$('bSend').onclick = send; $('prompt').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); });
+
+/* ---------- keeping in step with the studio: a job changing this deck locks the slide until it is done ---------- */
+function busyOn(text) { busy = true; $('busy').classList.add('on'); $('busyT').textContent = text; }
+async function reload(note) {
+  const r = await api('/api/deck/' + NAME); if (!r.deck) { if (r.broken) toast('deck.js cannot be read: ' + esc(r.broken) + '. Ask the chat to fix it, or press Undo in the studio.', true, true); return; }
+  const was = D ? JSON.stringify(D) : null; S = r; mtime = r.mtime;
+  if (was && was !== JSON.stringify(r.deck)) { undo.push(was); redo = []; if (note) toast(note); }
+  D = r.deck; thumbs = new Map(); at = Math.min(at, D.slides.length - 1); sel = null; dirty = false; $('title').value = D.title || ''; document.title = (D.title || 'Presentation') + ' · Slides'; $('saved').textContent = 'Saved';
+  draw(); strip(); panels(); marks(); drawChat(r.chat); lastChat = r.chat.length;
+}
+let ticking = 0;
+async function tick() {
+  clearTimeout(ticking); const j = await api('/api/job'), mine = j.running && j.story === NAME;
+  if (mine) { if (!busy) busyOn(String(j.title || '').startsWith('deck:') ? 'Working: ' + j.title.slice(5).replace('-', ' ') : 'The chat is working on the deck'); $('busyD').textContent = j.doing || ''; $('doing').textContent = j.doing || 'Working…'; document.querySelector('#busy .bar i').style.width = (j.percent || 5) + '%';
+    const c = await api('/api/deck/' + NAME); if (c.chat && c.chat.length !== lastChat) { drawChat(c.chat); lastChat = c.chat.length; } }
+  else if (busy) { busy = false; $('busy').classList.remove('on'); $('doing').textContent = ''; await reload('The deck was changed. Undo brings back how it was.'); const f = after; after = null; if (f) f();
+    const last = S.chat[S.chat.length - 1]; if (last && last.file) toast(`Ready: <a href="/file/${NAME}/${esc(last.file)}" target="_blank" download>${esc(last.file.split('/').pop())}</a>`, false, true); }
+  else { $('doing').textContent = j.running ? 'The studio is busy with another story' : ''; if (j.queue && j.queue.some(q => q.story === NAME)) $('doing').textContent = 'Your request is waiting in line'; }
+  ticking = setTimeout(tick, mine ? 1200 : 4000);
+}
+
+addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+  if ((e.ctrlKey || e.metaKey) && !typing) { const k = e.key.toLowerCase(); if (k === 'z') { e.preventDefault(); e.shiftKey ? forth() : back(); } else if (k === 'y') { e.preventDefault(); forth(); }
+    else if (k === 'd' && sel != null) { e.preventDefault(); $('eDup').click(); } else if (k === 'm') { e.preventDefault(); $('bNew').click(); } return; }
+  if (typing || busy) return; if (e.key === 'Escape') { closePop(); if (sel != null) { sel = null; draw(); panels(); } return; }
+  const el_ = sel != null && slide().elements && slide().elements[sel];
+  if (el_) { const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key]; if (d) { e.preventDefault(); change(() => { el_.x = Math.round(((+el_.x || 0) + d[0] * (e.shiftKey ? 5 : 0.5)) * 10) / 10; el_.y = Math.round(((+el_.y || 0) + d[1] * (e.shiftKey ? 5 : 0.5)) * 10) / 10; }); } else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); $('eDel').click(); } return; }
+  if (e.key === 'PageDown' || e.key === 'ArrowDown') go(at + 1); else if (e.key === 'PageUp' || e.key === 'ArrowUp') go(at - 1);
+});
+addEventListener('resize', scaleSheet);
+addEventListener('beforeunload', e => { if (dirty) { save(); e.preventDefault(); e.returnValue = ''; } });
+$('canvas').addEventListener('dragover', e => e.preventDefault());
+$('canvas').addEventListener('drop', async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f || busy) return; if (f.size > 85e6) return toast('That file is too large.', true);
+  const r = await api(`/api/story/${NAME}/deck-upload`, {name: f.name, data: await dataUrl(f)}); if (!r.ok) return toast(esc(r.error), true); if (!S.files.includes(r.file)) S.files.push(r.file);
+  if (VIDS.test(r.file)) placeVideo(r.file); else if (PICS.test(r.file)) addEl({kind: /\.svg$/i.test(r.file) ? 'svg' : 'image', src: r.file, alt: '', x: 55, y: 22, w: 38, h: 52, anim: 'fade'}); else toast('Added ' + esc(r.file) + '. Use it from Sound.'); });
+addEventListener('paste', async e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable || busy) return; const it = [...(e.clipboardData || {items: []}).items].find(i => i.type.startsWith('image/')); if (!it) return; const f = it.getAsFile();
+  const r = await api(`/api/story/${NAME}/deck-upload`, {name: 'pasted_' + Date.now().toString(36) + '.' + (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg'), data: await dataUrl(f)}); if (r.ok) { S.files.push(r.file); addEl({kind: 'image', src: r.file, alt: '', x: 55, y: 22, w: 38, h: 52, anim: 'fade'}); } else toast(esc(r.error), true); });
+
+(async () => { if (!NAME) { document.body.innerHTML = '<p style="padding:30px">No presentation was named. Go back to the <a href="/" style="color:#9ecbff">studio</a>.</p>'; return; }
+  const r = await api('/api/deck/' + NAME); if (r.error && !r.deck) { document.body.innerHTML = `<p style="padding:30px">${esc(r.error || r.broken || 'This presentation could not be opened.')} <a href="/" style="color:#9ecbff">Back to the studio</a></p>`; return; }
+  S = r; await reload(); tick(); })();
+</script>
+</body>
+</html>
