@@ -7,9 +7,9 @@ animated story you can watch, change by asking, and share. It runs on your own c
 
 **Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md) · [Characters](docs/characters.md) · [Scenes](docs/scenes.md)
 
-<p align="center"><a href="stories/story_forge_trailer/page/film.mp4"><img src="docs/img/trailer.webp" alt="The story-forge trailer: clips from finished films, story books and drawn stories" width="100%"></a></p>
+<p align="center"><a href="showcase/story_forge_trailer.mp4"><img src="docs/img/trailer.webp" alt="The story-forge trailer: clips from finished films, story books and drawn stories" width="100%"></a></p>
 
-The trailer above plays here without sound; click it for the [full video with sound](stories/story_forge_trailer/page/film.mp4) (44 s).
+The trailer above plays here without sound; click it for the [full video with sound](showcase/story_forge_trailer.mp4) (44 s).
 It was cut by story-forge itself from its own finished stories. More to watch: the studio's animated opening,
 [`showcase/welcome.mp4`](showcase/welcome.mp4) (43 s, silent), and a Claymation film, [`showcase/the_last_biscuit.mp4`](showcase/the_last_biscuit.mp4).
 
@@ -209,8 +209,9 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
   change in plain words, or run the `/film-story` skill (or `/story-book` for an interactive story book, or `/cinematic-story` for a
   hand-drawn 2D animation).
 - **The studio's chat.** Runs Claude Code on this machine against the open story; see above. The agent layer
-  (`storyforge/agents.py`) also has Codex and Gemini adapters, switched off and never seen working; turn them on
-  with `STORYFORGE_AGENTS=claude,codex,gemini`.
+  (`storyforge/agents.py`) also has Codex and Gemini adapters. Switch them on and choose each agent's model under Settings,
+  AI agents, or with `uv run storyforge agent list | install <id> | enable <id> | model <id> <name>`. Codex and Gemini have
+  not been seen working end to end.
 - **Live in Blender.** With the Blender MCP add-on connected, Claude can build a story straight into the
   running Blender session: `from storyforge.bl import run; run.build_story("<story folder>")`.
 
@@ -237,6 +238,7 @@ stories/the_kingdom_in_the_sky/        map story example: why Lesotho has the hi
 stories/from_a_ton_to_a_fingernail/  Tech timeline example: the history of data storage (1 min 57 s; `new <name> --timeline`)
 stories/tell_it_your_story/        presentation example: 14 narrated slides introducing story-forge, nine switchable styles
 library/templates/                 eight presentation templates
+showcase/story_forge_trailer.mp4   the story-forge trailer, for sharing (44 s, with sound)
 showcase/welcome.mp4               the studio's animated welcome, as a silent screen recording (43 s)
 docs/img/                          the SVG graphics on this page
 stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)

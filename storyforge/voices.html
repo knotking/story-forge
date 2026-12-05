@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voices · Story Forge</title>
+<style>
+  :root { --ok:#3fb97a; --warn:#e0a526; --bad:#e5484d; }
+  [data-theme=dark] { --bg:#14161b; --panel:#1c1f26; --raised:#2a2f3a; --field:#0e1014; --line:#2b303b; --text:#e8eaf0; --dim:#939aab; --you:#33405c; }
+  [data-theme=midnight] { --bg:#0c1022; --panel:#131a33; --raised:#1f2a4d; --field:#080b18; --line:#253056; --text:#e6ebff; --dim:#8f9cc9; --you:#2a3a78; }
+  [data-theme=warm] { --bg:#1d1714; --panel:#28201b; --raised:#3a2e26; --field:#150f0c; --line:#3d3028; --text:#f3e9e0; --dim:#b39f8f; --you:#5a4030; }
+  [data-theme=light] { --bg:#f3f4f7; --panel:#ffffff; --raised:#e9ecf2; --field:#ffffff; --line:#d5d9e2; --text:#1d2230; --dim:#646c7f; --you:#dbe6ff; --warn:#a36a00; }
+  [data-accent=coral] { --accent:#ff7a59; --on:#231008; } [data-accent=blue] { --accent:#4c8dff; --on:#051230; } [data-accent=green] { --accent:#35c282; --on:#04210f; }
+  [data-accent=pink] { --accent:#f0609e; --on:#2b0616; } [data-accent=purple] { --accent:#9d7bff; --on:#150a33; } [data-accent=gold] { --accent:#e9b12c; --on:#241a02; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:0 14px; height:52px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:16px; margin:0 12px 0 0; } header h1 span { color:var(--accent); } header .grow { flex:1; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  button, a.btn { background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 13px; font:inherit; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  button:hover:not(:disabled), a.btn:hover { border-color:var(--dim); } button:disabled { opacity:.45; cursor:default; } button.primary { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:600; }
+  button.small { font-size:12px; padding:3px 9px; } button.sure { color:#f0609e; outline:1px solid #f0609e; }
+  input, select, textarea { background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; width:100%; min-width:0; }
+  textarea { resize:vertical; min-height:54px; } input[type=range] { padding:0; accent-color:var(--accent); } input[type=checkbox] { width:auto; flex:none; }
+  label { font-size:12px; color:var(--dim); display:flex; flex-direction:column; gap:3px; } label.inline { flex-direction:row; align-items:center; gap:6px; }
+  h2 { font-size:17px; margin:0; } h3 { margin:0; font-size:14px; } .hint { color:var(--dim); font-size:13px; margin:0; } .warn { color:var(--warn); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .four { display:grid; grid-template-columns:1fr 1.4fr 1fr 1fr; gap:8px; }
+  .pill { font-size:12px; padding:3px 10px; border-radius:99px; background:var(--raised); color:var(--dim); flex:none; } .pill.run { background:var(--warn); color:#fff; } .pill.ok { background:var(--ok); color:#fff; }
+  main { max-width:1280px; margin:0 auto; padding:18px 16px 60px; display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:980px) { main { grid-template-columns:1fr; } .four { grid-template-columns:1fr 1fr; } }
+  section { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:9px; }
+  .vcard .top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .vcard .top b { font-size:15px; } .vcard .top .grow { flex:1; min-width:120px; }
+  .tag { font-size:11px; padding:2px 8px; border-radius:99px; background:var(--raised); color:var(--dim); } .tag.no { background:none; outline:1px solid var(--warn); color:var(--warn); }
+  .recs { display:flex; flex-direction:column; gap:6px; } .recs div { display:flex; gap:8px; align-items:center; font-size:12px; color:var(--dim); } audio { height:30px; max-width:230px; }
+  details { border:1px solid var(--line); border-radius:10px; background:var(--bg); } details > summary { cursor:pointer; padding:8px 12px; font-weight:600; display:flex; gap:8px; align-items:center; } details > summary small { color:var(--dim); font-weight:400; }
+  details > div { padding:4px 12px 12px; display:flex; flex-direction:column; gap:7px; }
+  .lv { display:grid; grid-template-columns:1fr auto; gap:6px 8px; align-items:center; border-top:1px solid var(--line); padding-top:7px; font-size:13px; } .lv small { color:var(--dim); display:block; font-size:11px; } .lv .row { justify-content:flex-end; }
+  .vrow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px; border-top:1px solid var(--line); padding-top:7px; } .vrow b { flex:1; min-width:120px; } .vrow small { display:block; color:var(--dim); font-weight:400; }
+  #chat { display:flex; flex-direction:column; gap:6px; max-height:300px; overflow:auto; } #chat:empty { display:none; } .msg { padding:7px 10px; border-radius:10px; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; } .msg.you { background:var(--you); align-self:flex-end; } .msg.claude { background:var(--raised); align-self:flex-start; }
+  .find { max-width:240px; }
+</style>
+</head>
+<body>
+<header><h1>Story <span>Forge</span></h1><a class="btn" href="/">← Studio</a><span class="grow">Voices: your voice library, and voices for other languages</span><span class="pill" id="status">Ready</span></header>
+<main>
+  <section>
+    <div class="row"><h2 style="flex:1">Your voice library</h2><input class="find" id="find" type="search" placeholder="Find a voice" aria-label="Find a voice"></div>
+    <p class="hint">Voices you keep here are offered in every story, wherever a voice is chosen, as “Library: name”. Nobody but you can hear how they sound: press Listen.</p>
+    <div class="card" id="addCard">
+      <h3 id="formTitle">Add a voice</h3>
+      <div class="two"><label>Name<input id="fName" maxlength="60" placeholder="For example: Grandmother"></label><label>What it is like <span class="hint" style="display:inline">(optional)</span><input id="fAbout" maxlength="600" placeholder="Slow and warm"></label></div>
+      <div class="four"><label>Language<select id="fLang"></select></label><label>Speaker<select id="fVoice"></select></label>
+        <label>Pace <span id="fStretchV"></span><input type="range" id="fStretch" min="0.7" max="1.6" step="0.01" value="1"></label><label>Pitch <span id="fPitchV"></span><input type="range" id="fPitch" min="0.6" max="1.6" step="0.01" value="1"></label></div>
+      <label>Words to try it with <input id="fText" maxlength="300" placeholder="Leave empty for a greeting in the voice's language"></label>
+      <div class="row"><button id="fTry">▶ Listen</button><button class="primary" id="fAdd">＋ Add to the library</button><button id="fCancel" hidden>Cancel</button><span class="hint" id="fNote" role="status"></span></div>
+    </div>
+    <div id="list"></div>
+  </section>
+  <section>
+    <h2>Ask the assistant</h2>
+    <div class="card">
+      <p class="hint">Describe the voices you want (“a sleepy old wizard and a cheeky child, in Hindi”). The assistant makes them from the voices on this computer by choosing a speaker, pace and pitch. It never downloads anything and never uses ElevenLabs.</p>
+      <div id="chat"></div>
+      <textarea id="prompt" aria-label="Message" placeholder="Describe the voice or voices to make, or say what to change."></textarea>
+      <div class="row"><select id="agent" aria-label="Which AI agent does the work" style="width:auto"></select><button id="bClear">Clear</button><span style="flex:1"></span><button class="primary" id="bAsk">Ask</button></div>
+      <p class="hint" id="chatNote" role="status"></p>
+    </div>
+    <h2>Languages</h2>
+    <p class="hint">Natural voices (Piper) that run on this computer. Getting one downloads it into your home folder (roughly 20 to 120 MB each) and needs the internet once. A story can be told in any language that has a voice here: choose it under Add story.</p>
+    <div id="langs"></div>
+    <h2>ElevenLabs</h2>
+    <div class="card" id="eleven"></div>
+  </section>
+</main>
+<audio id="player"></audio>
+<script>
+const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api = async (u, body) => { try { const r = await fetch(u, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined); return await r.json(); } catch (e) { return {error:'The studio did not answer. Is it still running?'}; } };
+document.documentElement.dataset.theme = localStorage.getItem('sf-theme') || 'dark'; document.documentElement.dataset.accent = localStorage.getItem('sf-accent') || 'coral';
+const sure = (b, again = 'Press again') => { if (b.classList.contains('sure')) return true; const was = b.textContent; b.classList.add('sure'); b.textContent = again; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = was; } }, 4000); return false; };
+const play = url => { const p = $('player'); p.src = url; p.play().catch(() => {}); };
+const dataUrl = blob => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(new Error('the file could not be read')); r.readAsDataURL(blob); });
+/* any audio file as a 16-bit mono WAV, which is what the studio keeps and sends */
+async function toWav(file) { const ac = new (window.AudioContext || window.webkitAudioContext)(); try { const buf = await ac.decodeAudioData(await file.arrayBuffer()), n = Math.min(buf.length, buf.sampleRate * 180), ch = buf.numberOfChannels;
+    const out = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, buf.sampleRate, true); out.setUint32(28, buf.sampleRate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * 2, true);
+    const D = [...Array(ch)].map((_, c) => buf.getChannelData(c)); for (let i = 0; i < n; i++) { let s = 0; for (let c = 0; c < ch; c++) s += D[c][i]; s = Math.max(-1, Math.min(1, s / ch)); out.setInt16(44 + i * 2, s * 32767, true); }
+    return await dataUrl(new Blob([out], {type:'audio/wav'})); } finally { ac.close(); } }
+
+let V = {voices:[], languages:[], piper_voices:[], flite_voices:[], eleven_voices:[], eleven:{}, agents:[], chat:[]}, EDIT = '', OPEN = new Set(JSON.parse(localStorage.getItem('sf-voice-langs') || '["en","hi"]')), wasBusy = false, REC = null;
+const langName = c => (V.languages.find(l => l.code === c) || {name:c}).name;
+
+/* ---- the form: the speakers offered are the ones on this computer for the chosen language, then Flite (English) and ElevenLabs (any language) */
+function speakers(lang) { const L = V.languages.find(l => l.code === lang) || {voices:[]}, known = new Set(L.voices.map(v => v.voice));
+  const out = L.voices.filter(v => v.installed).map(v => ['piper|' + v.voice, v.label + ' (natural)']);
+  V.piper_voices.filter(v => v.slice(0, 2) === lang && !known.has(v)).forEach(v => out.push(['piper|' + v, v + ' (natural)']));
+  if (lang === 'en') V.flite_voices.forEach(v => out.push(['flite|' + v, ({rms:'Man', slt:'Woman', awb:'Scottish man', kal16:'Robot'}[v] || v) + ' (synthetic)']));
+  (V.eleven.key ? V.eleven_voices : []).forEach(v => out.push(['elevenlabs|' + v.id, v.name + ' (ElevenLabs, uses credits)']));
+  return out; }
+function fillSpeakers(keep) { const s = speakers($('fLang').value); $('fVoice').innerHTML = s.length ? s.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('') : '<option value="">No voice here yet: get one under Languages</option>';
+  if (keep && s.some(x => x[0] === keep)) $('fVoice').value = keep; else if (keep) { $('fVoice').insertAdjacentHTML('beforeend', `<option value="${esc(keep)}">${esc(keep.split('|')[1])} (not on this computer)</option>`); $('fVoice').value = keep; } }
+const formVoice = () => { const [engine, voice] = ($('fVoice').value || '|').split('|'); return {engine, voice, stretch:+$('fStretch').value, pitch:+$('fPitch').value}; };
+const nums = () => { $('fStretchV').textContent = (+$('fStretch').value > 1.02 ? 'slower ' : +$('fStretch').value < 0.98 ? 'faster ' : '') + (+$('fStretch').value).toFixed(2); $('fPitchV').textContent = (+$('fPitch').value > 1.02 ? 'higher ' : +$('fPitch').value < 0.98 ? 'lower ' : '') + (+$('fPitch').value).toFixed(2); };
+function startEdit(id) { const e = V.voices.find(x => x.id === id); EDIT = e ? id : ''; $('formTitle').textContent = e ? `Change “${e.name}”` : 'Add a voice'; $('fAdd').textContent = e ? 'Save changes' : '＋ Add to the library'; $('fCancel').hidden = !e; $('fNote').textContent = '';
+  $('fName').value = e ? e.name : ''; $('fAbout').value = e ? e.about || '' : ''; if (e) { $('fLang').value = e.language || 'en'; fillSpeakers(e.voice.engine + '|' + e.voice.voice); $('fStretch').value = e.voice.stretch; $('fPitch').value = e.voice.pitch; } else { $('fStretch').value = 1; $('fPitch').value = 1; fillSpeakers(); }
+  nums(); if (e) $('addCard').scrollIntoView({behavior:'smooth', block:'center'}); }
+$('fLang').onchange = () => fillSpeakers(); $('fStretch').oninput = $('fPitch').oninput = nums; $('fCancel').onclick = () => startEdit('');
+$('fTry').onclick = async () => { const voice = formVoice(); if (!voice.voice) { $('fNote').textContent = 'Choose a speaker first.'; return; } $('fNote').textContent = voice.engine === 'elevenlabs' ? 'Asking ElevenLabs (this uses your credits)…' : 'Speaking…';
+  const r = await api('/api/voices/try', {voice, text:$('fText').value, language:$('fLang').value}); $('fNote').textContent = r.error || ''; if (r.url) play(r.url); };
+$('fAdd').onclick = async () => { const voice = formVoice(), name = $('fName').value.trim(); if (!name) { $('fNote').textContent = 'Give the voice a name.'; return; } if (!voice.voice) { $('fNote').textContent = 'Choose a speaker first.'; return; }
+  const body = {name, about:$('fAbout').value, language:$('fLang').value, voice}, r = await api(EDIT ? `/api/voice/${EDIT}/save` : '/api/voices/new', body);
+  if (r.error) { $('fNote').textContent = r.error; return; } const was = EDIT; startEdit(''); $('fNote').textContent = was ? 'Saved.' : `“${name}” is in the library.`; await load(); };
+
+/* ---- the library */
+function drawList() { const q = $('find').value.trim().toLowerCase(), list = V.voices.filter(e => !q || (e.name + ' ' + (e.about || '') + ' ' + e.language_name + ' ' + e.voice.voice).toLowerCase().includes(q));
+  $('list').innerHTML = list.length ? list.map(e => `<div class="card vcard" data-id="${e.id}" style="margin-bottom:10px">
+    <div class="top"><b>${esc(e.name)}</b><span class="tag">${esc(e.language_name)}</span><span class="tag">${esc({piper:'natural', flite:'synthetic', elevenlabs:'ElevenLabs'}[e.voice.engine])}</span>${e.usable ? '' : '<span class="tag no">cannot speak on this computer</span>'}<span class="grow"></span>
+      <button class="small" data-a="listen" ${e.usable ? '' : 'disabled'}>▶ Listen</button><button class="small" data-a="edit">Change</button><button class="small" data-a="delete">Delete</button></div>
+    <p class="hint">${esc(e.about || '')}${e.about ? ' · ' : ''}${esc(e.voice.voice)}, pace ${e.voice.stretch}, pitch ${e.voice.pitch}${e.source ? ' · ' + esc(e.source) : ''}</p>
+    <div class="recs">${e.recordings.map(r => `<div><audio controls preload="none" src="${r.url}"></audio><span>${esc(r.file)}</span><button class="small" data-a="rec-delete" data-f="${esc(r.file)}">Remove</button></div>`).join('')}</div>
+    <div class="row"><button class="small" data-a="upload" title="Keep a recording of your own with this voice: to listen to, and to copy the voice with ElevenLabs if you choose to">⬆ Add a recording</button><button class="small" data-a="record">● Record</button><span class="hint" data-note></span></div></div>`).join('')
+    : `<p class="hint">${V.voices.length ? 'No voice matches.' : 'The library is empty. Add a voice above, ask the assistant, or press “Add to library” beside a voice under Languages.'}</p>`; }
+$('find').oninput = drawList;
+const pickFile = () => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*'; i.onchange = () => ok(i.files[0]); i.click(); });
+$('list').onclick = async ev => { const b = ev.target.closest('button[data-a]'); if (!b) return; const card = b.closest('.vcard'), id = card.dataset.id, note = t => card.querySelector('[data-note]').textContent = t, a = b.dataset.a;
+  if (a === 'listen') { b.disabled = true; const r = await api(`/api/voice/${id}/sample`, {}); b.disabled = false; if (r.error) note(r.error); else play(r.url); }
+  else if (a === 'edit') startEdit(id);
+  else if (a === 'delete') { if (!sure(b)) return; const r = await api(`/api/voice/${id}/delete`, {}); if (r.error) note(r.error); else { if (EDIT === id) startEdit(''); await load(); } }
+  else if (a === 'rec-delete') { if (!sure(b)) return; await api(`/api/voice/${id}/upload-delete`, {file:b.dataset.f}); await load(); }
+  else if (a === 'upload') { const f = await pickFile(); if (!f) return; note('Preparing the recording…'); try { const r = await api(`/api/voice/${id}/upload`, {data:await toWav(f), label:f.name.replace(/\.[^.]+$/, '')}); if (r.error) { note(r.error); return; } } catch (e) { note('That file could not be read as sound.'); return; } await load(); }
+  else if (a === 'record') { if (REC) { REC.stop(); return; }
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({audio:true}); } catch (e) { note('The microphone is not available.'); return; }
+    const parts = []; REC = new MediaRecorder(stream); REC.ondataavailable = e => parts.push(e.data); b.textContent = '■ Stop'; note('Recording… press Stop when done.');
+    REC.onstop = async () => { stream.getTracks().forEach(t => t.stop()); REC = null; try { const r = await api(`/api/voice/${id}/upload`, {data:await toWav(new Blob(parts)), label:'recorded'}); if (r.error) { note(r.error); b.textContent = '● Record'; return; } } catch (e) { note('The recording could not be read.'); b.textContent = '● Record'; return; } await load(); };
+    REC.start(); } };
+
+/* ---- languages: what exists, what is here, get and remove */
+function drawLangs() { $('langs').innerHTML = V.languages.map(l => { const here = l.voices.filter(v => v.installed).length;
+  return `<details data-c="${l.code}" ${OPEN.has(l.code) ? 'open' : ''} style="margin-bottom:8px"><summary>${esc(l.name)} <small>${esc(l.native)} · ${here ? here + ' of ' + l.voices.length + ' here' : 'none here yet'}</small></summary><div>` +
+    l.voices.map(v => `<div class="lv"><span>${esc(v.label)}<small>${esc(v.voice)}</small></span><span class="row">${v.installed
+      ? `<button class="small" data-a="hear" data-v="${esc(v.voice)}">▶ Listen</button><button class="small" data-a="keep" data-v="${esc(v.voice)}" data-l="${esc(l.name + ': ' + v.label)}">Add to library</button><button class="small" data-a="drop" data-v="${esc(v.voice)}">Remove</button>`
+      : `<button class="small" data-a="get" data-v="${esc(v.voice)}" ${V.piper && !V.studio_busy ? '' : 'disabled'}>⬇ Get</button>`}</span></div>`).join('') + `<p class="hint" data-note></p></div></details>`; }).join('') +
+  (V.piper ? '' : '<p class="hint warn">Piper is not installed on this computer, so natural voices cannot be downloaded: run <code>uv run storyforge setup</code> first.</p>');
+  $('langs').querySelectorAll('details').forEach(d => d.ontoggle = () => { d.open ? OPEN.add(d.dataset.c) : OPEN.delete(d.dataset.c); localStorage.setItem('sf-voice-langs', JSON.stringify([...OPEN])); }); }
+$('langs').onclick = async ev => { const b = ev.target.closest('button[data-a]'); if (!b) return; const d = b.closest('details'), code = d.dataset.c, note = t => d.querySelector('[data-note]').textContent = t, voice = b.dataset.v, a = b.dataset.a, vc = {engine:'piper', voice, stretch:1, pitch:1};
+  if (a === 'hear') { b.disabled = true; const r = await api('/api/voices/try', {voice:vc, language:code}); b.disabled = false; if (r.error) note(r.error); else play(r.url); }
+  else if (a === 'keep') { const r = await api('/api/voices/new', {name:b.dataset.l, language:code, voice:vc, source:'a Piper voice'}); note(r.error || 'Added to your library.'); await load(); }
+  else if (a === 'get') { if (!sure(b, 'Press again to download')) return; const r = await api('/api/voices/get', {voice}); if (r.error) { note(r.error); return; } await load(); }
+  else if (a === 'drop') { if (!sure(b)) return; const r = await api('/api/voices/remove-download', {voice}); if (r.error) note(r.error); await load(); } };
+
+/* ---- ElevenLabs: every call here is the person's own press; each uses their credits or changes their account */
+function drawEleven() { const E = V.eleven || {}, box = $('eleven'); if (box.dataset.drawn === String(!!E.key) + (E.problem || '')) return; box.dataset.drawn = String(!!E.key) + (E.problem || '');
+  box.innerHTML = E.key ? `${E.problem ? `<p class="hint warn">Your key was found, but: ${esc(E.problem)}</p>` : ''}
+    <p class="hint">Online voices that speak most languages. Everything here uses your ElevenLabs credits or changes your ElevenLabs account, so it only happens when you press the button. A voice you keep is added to your library.</p>
+    <label>Name for the new voice<input id="elName" maxlength="60" placeholder="For example: Storm giant"></label>
+    <h3>Design a voice from a description</h3><textarea id="elDesc" maxlength="900" placeholder="A deep, slow, kind old man with a slight rasp, telling a bedtime story."></textarea>
+    <div class="row"><button id="elDesign">Design it</button></div><div id="elPreviews"></div>
+    <h3>Find one in their voice library</h3><div class="row"><input id="elQ" placeholder="Hindi narrator, pirate, calm teacher…" style="flex:1"><button id="elFind">Search</button></div><div id="elShared"></div>
+    <h3>Copy a real voice</h3><p class="hint">From recordings of at least five seconds each (up to eight files). Only copy your own voice, or a voice whose owner has agreed.</p>
+    <input type="file" id="elWavs" multiple accept="audio/*"><label class="inline"><input type="checkbox" id="elMine"> This is my own voice, or its owner has agreed to this copy</label>
+    <div class="row"><button id="elClone">Copy this voice</button></div><p class="hint" id="elNote" role="status"></p>`
+    : '<p class="hint">ElevenLabs is not set up on this computer. Put your ElevenLabs key on the first line of the file <code>~/.config/storyforge/elevenlabs_key</code> (or set <code>ELEVENLABS_API_KEY</code>) and start the studio again. Then you can design a voice from a description, pick one from their voice library, or copy your own voice, and keep it here for any story in any language.</p>';
+  if (!E.key) return;
+  const note = t => $('elNote').textContent = t, named = fb => $('elName').value.trim() || fb;
+  const took = async (id, name, how) => { const r = await api('/api/voices/new', {name, voice:{engine:'elevenlabs', voice:id, stretch:1, pitch:1}, language:$('fLang').value, source:'ElevenLabs: ' + how}); note(r.error || `“${name}” is in your library. Listening to it uses credits.`); await load(); };
+  $('elDesign').onclick = async e => { const d = $('elDesc').value.trim(); if (d.length < 20) { note('Describe the voice in a sentence first.'); return; } if (!sure(e.currentTarget, 'Press again: this uses credits')) return;
+    note('ElevenLabs is making a few voices. This takes up to a minute…'); const r = await api('/api/eleven/design', {description:d, sure:true}); if (!r.ok) { note(r.error || 'No voices came back.'); return; } note('Listen, then keep the one that fits.');
+    $('elPreviews').innerHTML = r.previews.map((p, i) => `<div class="vrow"><b>Try ${i + 1}</b><audio controls preload="none" src="${p.url}"></audio><button class="small" data-id="${p.id}">Keep this one</button></div>`).join('');
+    $('elPreviews').querySelectorAll('button').forEach(b => b.onclick = async () => { b.disabled = true; const n = named('Designed voice'), k = await api('/api/eleven/keep', {id:b.dataset.id, name:n, description:d}); if (!k.ok) { note(k.error || 'It could not be kept.'); b.disabled = false; return; } took(k.voice, n, 'designed from a description'); }); };
+  $('elFind').onclick = async () => { note('Looking…'); const r = await api('/api/eleven/shared', {q:$('elQ').value.trim()}); if (!r.ok) { note(r.error || 'Nothing came back.'); return; } note(r.voices.length ? '' : 'No voices matched.');
+    $('elShared').innerHTML = r.voices.map((x, i) => `<div class="vrow"><b>${esc(x.name)}<small>${esc(x.about || (x.description || '').slice(0, 80))}${x.free ? '' : ' · needs a paid plan'}</small></b>${x.preview ? `<audio controls preload="none" src="${esc(x.preview)}"></audio>` : ''}<button class="small" data-i="${i}">Use this voice</button></div>`).join('');
+    $('elShared').querySelectorAll('button').forEach(b => b.onclick = async () => { const x = r.voices[+b.dataset.i]; b.disabled = true; const k = await api('/api/eleven/add-shared', {owner:x.owner, id:x.id, name:x.name}); if (!k.ok) { note(k.error || 'It could not be added.'); b.disabled = false; return; } took(k.voice, x.name, 'from their voice library'); }); };
+  $('elQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('elFind').click(); } });
+  $('elClone').onclick = async () => { const files = [...$('elWavs').files]; if (!files.length) { note('Choose the recordings first.'); return; } if (!$('elMine').checked) { note('Tick the box first: only copy your own voice, or one whose owner has agreed.'); return; }
+    note('Preparing the recordings…'); let wavs; try { wavs = await Promise.all(files.slice(0, 8).map(toWav)); } catch (e) { note('A recording could not be read: ' + e.message); return; }
+    const n = named('My voice'); note('Sending to ElevenLabs…'); const r = await api('/api/eleven/clone', {name:n, wavs, mine:true}); if (!r.ok) { note(r.error || 'The voice could not be copied.'); return; } took(r.voice, n, 'a copy of a real voice'); }; }
+
+/* ---- the assistant */
+function drawChat() { const c = $('chat'), n = c.children.length; c.innerHTML = V.chat.map(m => `<div class="msg ${m.role === 'you' ? 'you' : 'claude'}">${esc(m.text)}</div>`).join(''); if (V.chat.length !== n) c.scrollTop = c.scrollHeight;
+  if (!$('agent').options.length) { $('agent').innerHTML = V.agents.map(a => `<option value="${a.id}" ${a.available ? '' : 'disabled'} ${a.id === V.default_agent ? 'selected' : ''}>${esc(a.label)}${a.available ? '' : ' (not installed)'}</option>`).join(''); $('agent').hidden = V.agents.length < 2; }
+  const any = V.agents.some(a => a.available); $('bAsk').disabled = !any || V.studio_busy; if (!any) $('chatNote').textContent = 'No AI agent is installed on this computer, so the assistant is unavailable.'; }
+$('bAsk').onclick = async () => { const prompt = $('prompt').value.trim(); if (!prompt) return; const r = await api('/api/voices/ask', {prompt, agent:$('agent').value}); if (r.error) { $('chatNote').textContent = r.error; return; } $('prompt').value = ''; $('chatNote').textContent = ''; await load(); };
+$('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('bAsk').click(); });
+$('bClear').onclick = async e => { if (!sure(e.currentTarget)) return; const r = await api('/api/voices/newchat', {}); $('chatNote').textContent = r.error || ''; await load(); };
+
+async function load() { const r = await api('/api/voices'); if (r.error) { $('status').textContent = r.error; return; } const first = !V.languages.length; V = r;
+  if (first) { $('fLang').innerHTML = V.languages.map(l => `<option value="${l.code}">${esc(l.name)}${l.native !== l.name ? ' · ' + esc(l.native) : ''}</option>`).join(''); startEdit(''); }
+  else if (!EDIT) fillSpeakers($('fVoice').value);
+  drawList(); drawLangs(); drawEleven(); drawChat();
+  const st = $('status'); st.textContent = V.busy ? V.doing : V.studio_busy ? 'The studio is busy with something else' : V.last || 'Ready'; st.className = 'pill' + (V.busy || V.studio_busy ? ' run' : '');
+  if (V.busy || V.studio_busy) { wasBusy = true; setTimeout(load, 1500); } else wasBusy = false; }
+load();
+</script>
+</body>
+</html>

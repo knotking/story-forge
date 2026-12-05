@@ -11,7 +11,7 @@ Set STORYFORGE_AGENTS=claude,codex,gemini to offer the others in the studio.
 An agent turns a request into a command, and turns the tool's event stream into progress lines, a final
 reply and metrics (tokens, cost, turns). Add another agent by subclassing Agent and registering it in AGENTS.
 """
-import json, os, shutil
+import json, os, re, shutil, subprocess
 
 VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Looking for", "Grep": "Searching for", "Bash": "Running",
          "read_file": "Reading", "write_file": "Writing", "replace": "Editing", "edit": "Editing", "run_shell_command": "Running",
@@ -76,6 +76,18 @@ def character_brief(cid, kinds):
             f"now, and anything that did not work.")
 
 
+def voice_brief():
+    """What the assistant is told when the person asks for voices on the Voices page (the voice library, not a story)."""
+    return ("You are the voice maker inside story-forge studio. The person is working on the shared voice library, whose voices can be used in any of their stories; "
+            "they talk in plain words and do not read code. storyforge/voicefiles.py is the source of truth (read its docstring). Use only these commands: "
+            "`python3 -m storyforge voice list`, `voice languages` (the voices on this computer are marked), `voice show <id>`, "
+            "`voice new \"<name>\" --engine piper --voice <a voice that is here> --stretch <pace, above 1 is slower> --pitch <above 1 is higher> --language <code> --about \"..\"`, "
+            "`voice set <id> ...`, `voice sample <id>` and `voice delete <id>` (only when asked). Shape a voice from a description with the engine voice, pace and pitch: "
+            "a child is a woman's voice at pitch 1.3, a giant a man's at pitch 0.72 and stretch 1.2, a calm teacher a little slower than 1. Offer two or three voices when the "
+            "description is open. Never download anything, never call ElevenLabs (the person has their own buttons for both), and never edit files outside library/voices/. "
+            "Nobody can hear a voice from the command line: say so, and tell the person to press Listen. Reply in two or three plain sentences: which voices you made or changed.")
+
+
 def scene_brief(sid, sets):
     """What the assistant is told when the person builds a scene in the scene library (not inside a story)."""
     return (f"You are the scene builder inside story-forge studio. Read .claude/skills/scene/SKILL.md and follow it. The person is making the scene '{sid}' in the "
@@ -87,6 +99,9 @@ def scene_brief(sid, sets):
             f"`python3 -m storyforge scene picture {sid}` and look at library/scenes/{sid}.png with the Read tool before you say how it looks. Never edit anything "
             f"outside library/scenes/ in this conversation: if a character needs changing, say so and point the person to the Characters page. Reply in two or three "
             f"plain sentences: what the scene is now, and anything that did not work.")
+
+
+VERSIONS = {}
 
 
 def new_state():
@@ -102,8 +117,32 @@ class Agent:
         """A plain explanation if the output shows a known problem (such as not being signed in), else None."""
         return self.signin if any(m in output for m in self.signin_marks) else None
 
+    package = ""          # the npm package the tool comes in, for `storyforge agent install`
+    model_flag = "--model"; models = ()     # how the tool is told which model to use; names worth offering (any other name can be typed)
+    start = ""            # the command the person runs once, in a terminal, to sign in
+
+    def path(self):
+        """Where the tool is: on the PATH, or installed by the studio into the person's home folder."""
+        own = os.path.join(TOOLS, "node_modules", ".bin", self.exe)
+        return shutil.which(self.exe) or (own if os.path.isfile(own) else None)
+
     def available(self):
-        return bool(shutil.which(self.exe))
+        return bool(self.path())
+
+    def model(self):
+        return str(settings().get("models", {}).get(self.id) or "")
+
+    def with_model(self):
+        """The command-line words that choose the model, or none to leave the tool's own choice."""
+        return [self.model_flag, self.model()] if self.model() else []
+
+    def version(self):
+        if not self.available(): return ""
+        p = self.path(); key = (p, os.path.getmtime(os.path.realpath(p)))
+        if key not in VERSIONS:                              # asked once per tool: starting it takes a second or two
+            try: VERSIONS[key] = (subprocess.run([p, "--version"], capture_output=True, text=True, timeout=20).stdout.strip().splitlines() or [""])[0][:60]
+            except (OSError, subprocess.SubprocessError): VERSIONS[key] = ""
+        return VERSIONS[key]
 
     def command(self, prompt, repo, session=None, first=True):
         raise NotImplementedError
@@ -112,7 +151,12 @@ class Agent:
         raise NotImplementedError
 
     def info(self):
-        return {"id": self.id, "label": self.label, "vendor": self.vendor, "available": self.available()}
+        return {"id": self.id, "label": self.label, "vendor": self.vendor, "available": self.available(), "model": self.model()}
+
+    def details(self):
+        """Everything Settings shows about this agent."""
+        p = self.path(); return {**self.info(), "enabled": self.id in AGENTS, "default": default_agent() == self.id, "path": p or "", "ours": bool(p and p.startswith(TOOLS)), "version": self.version(),
+                                 "package": self.package, "models": list(self.models), "start": self.start, "locked": bool(os.environ.get("STORYFORGE_AGENTS"))}
 
     @staticmethod
     def step(state, verb, what=""):
@@ -120,13 +164,14 @@ class Agent:
 
 
 class ClaudeCode(Agent):
-    id = "claude"; label = "Claude Code"; vendor = "Anthropic"; exe = "claude"; keeps_conversation = True
+    id = "claude"; label = "Claude Code"; vendor = "Anthropic"; exe = "claude"; keeps_conversation = True; package = "@anthropic-ai/claude-code"; start = "claude"
+    models = ("opus", "sonnet", "haiku")       # Claude Code's own short names, which follow the newest model of each kind; a full model id can be typed instead
     signin = "Claude Code is not signed in on this computer. Open a terminal, run `claude`, sign in, then try again."
     signin_marks = ("Invalid API key", "Please run /login", "authentication_error")
 
     def command(self, prompt, repo, session=None, first=True):
-        cmd = [shutil.which(self.exe), "-p", prompt] + (["--session-id", session] if first else ["--resume", session])
-        return cmd + ["--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits",
+        cmd = [self.path(), "-p", prompt] + (["--session-id", session] if first else ["--resume", session])
+        return cmd + self.with_model() + ["--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits",
                       "--allowedTools", "Read,Edit,Write,Glob,Grep,Skill,Bash(python3 -m storyforge:*)"]
 
     def reader(self, state):
@@ -150,12 +195,12 @@ class ClaudeCode(Agent):
 
 
 class Codex(Agent):
-    id = "codex"; label = "Codex"; vendor = "OpenAI"; exe = "codex"
+    id = "codex"; label = "Codex"; vendor = "OpenAI"; exe = "codex"; package = "@openai/codex"; model_flag = "-m"; start = "codex login"
     signin = "Codex is installed but not signed in on this computer. Open a terminal, run `codex login`, sign in with your OpenAI account, then try again."
     signin_marks = ("401 Unauthorized", "Missing bearer", "Not logged in")
 
     def command(self, prompt, repo, session=None, first=True):
-        return [shutil.which(self.exe), "exec", "--json", "--sandbox", "workspace-write", "--skip-git-repo-check", "-C", repo, prompt]
+        return [self.path(), "exec", "--json", "--sandbox", "workspace-write", "--skip-git-repo-check", "-C", repo] + self.with_model() + [prompt]
 
     def reader(self, state):
         def on_line(line):
@@ -183,12 +228,12 @@ class Codex(Agent):
 
 
 class Gemini(Agent):
-    id = "gemini"; label = "Gemini"; vendor = "Google"; exe = "gemini"
+    id = "gemini"; label = "Gemini"; vendor = "Google"; exe = "gemini"; package = "@google/gemini-cli"; model_flag = "-m"; start = "gemini"
     signin = "Gemini is installed but not signed in on this computer. Open a terminal, run `gemini`, choose a sign-in method, then try again."
     signin_marks = ("Please set an Auth method", "GEMINI_API_KEY", "Failed to authenticate")
 
     def command(self, prompt, repo, session=None, first=True):
-        return [shutil.which(self.exe), "-p", prompt, "-o", "stream-json", "--approval-mode", "auto_edit", "--skip-trust"]
+        return [self.path(), "-p", prompt, "-o", "stream-json", "--approval-mode", "auto_edit", "--skip-trust"] + self.with_model()
 
     def reader(self, state):
         def on_line(line):
@@ -211,14 +256,99 @@ class Gemini(Agent):
         return on_line
 
 
+SETTINGS = os.path.expanduser("~/.config/storyforge/agents.json")
+TOOLS = os.path.expanduser("~/.local/share/storyforge/agents")        # where `agent install` puts a tool
 ALL_AGENTS = {a.id: a for a in (ClaudeCode(), Codex(), Gemini())}
-# Only Claude Code is switched on for now. To offer the others too: STORYFORGE_AGENTS=claude,codex,gemini
-ENABLED = [x.strip() for x in os.environ.get("STORYFORGE_AGENTS", "claude").split(",") if x.strip() in ALL_AGENTS] or ["claude"]
-AGENTS = {k: ALL_AGENTS[k] for k in ENABLED}
+# Which agents the studio offers, which is used unless another is chosen, and each one's model: ~/.config/storyforge/agents.json
+#   {"enabled": ["claude", "codex"], "default": "claude", "models": {"claude": "opus", "codex": "..."}}
+# Changed with `python3 -m storyforge agent ...` or in the studio under Settings, AI agents. Without the file only Claude Code is on.
+# STORYFORGE_AGENTS=claude,codex,gemini (the older way) still wins over "enabled" when it is set.
+AGENTS = {}                       # the enabled ones; filled by refresh() and changed in place, so every reader sees the change
+MODEL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/\-\[\]]{0,79}$")
+
+
+def settings():
+    try: s = json.load(open(SETTINGS))
+    except (OSError, ValueError): s = {}
+    return s if isinstance(s, dict) else {}
+
+
+def refresh():
+    s = settings(); env = os.environ.get("STORYFORGE_AGENTS")
+    on = [x.strip() for x in env.split(",")] if env else s.get("enabled") if isinstance(s.get("enabled"), list) else ["claude"]
+    on = [x for x in on if x in ALL_AGENTS] or ["claude"]
+    AGENTS.clear(); AGENTS.update({k: ALL_AGENTS[k] for k in ALL_AGENTS if k in on})
+    return AGENTS
 
 
 def default_agent():
-    return next((a.id for a in AGENTS.values() if a.available()), "claude")
+    want = settings().get("default")
+    if want in AGENTS and AGENTS[want].available(): return want
+    return next((a.id for a in AGENTS.values() if a.available()), next(iter(AGENTS)))
+
+
+def configure(aid=None, enabled=None, model=None, default=None):
+    """Change the settings file: switch an agent on or off, set or clear its model, or make it the one used first."""
+    if aid not in ALL_AGENTS: raise ValueError("the agents are: " + ", ".join(ALL_AGENTS))
+    s = settings(); on = [x for x in (s.get("enabled") if isinstance(s.get("enabled"), list) else ["claude"]) if x in ALL_AGENTS]
+    if enabled is True and aid not in on: on.append(aid)
+    if enabled is False:
+        on = [x for x in on if x != aid]
+        if not on: raise ValueError("one agent has to stay switched on")
+    if model is not None:
+        model = str(model).strip()
+        if model and not MODEL_NAME.match(model): raise ValueError("a model name is letters, numbers and . - _ : / only")
+        m = dict(s.get("models") or {}); m.pop(aid, None)
+        if model: m[aid] = model
+        s["models"] = m
+    if default: s["default"] = aid; on = on if aid in on else on + [aid]
+    s["enabled"] = on; os.makedirs(os.path.dirname(SETTINGS), exist_ok=True); json.dump(s, open(SETTINGS, "w"), indent=2)
+    refresh(); return ALL_AGENTS[aid].details()
+
+
+def install_command(aid):
+    """The command that downloads an agent's tool into the person's home folder (no admin rights). Run only when the person asks."""
+    a = ALL_AGENTS.get(aid)
+    if not a: raise ValueError("the agents are: " + ", ".join(ALL_AGENTS))
+    npm = shutil.which("npm")
+    if not npm: raise FileNotFoundError(f"{a.label} is downloaded with npm, which is not on this computer. Install Node.js (https://nodejs.org) first, or install {a.label} the way {a.vendor} describes; the studio finds it once `{a.exe}` works in a terminal")
+    os.makedirs(TOOLS, exist_ok=True)
+    return [npm, "install", "--prefix", TOOLS, "--no-fund", "--no-audit", a.package + "@latest"]
+
+
+def uninstall_command(aid):
+    a = ALL_AGENTS.get(aid); p = a.path() if a else None
+    if not p or not p.startswith(TOOLS): raise ValueError("the studio only removes a tool it downloaded itself")
+    return [shutil.which("npm") or "npm", "uninstall", "--prefix", TOOLS, a.package]
+
+
+def everything():
+    return [a.details() for a in ALL_AGENTS.values()]
+
+
+def main(a):
+    """python3 -m storyforge agent list | install <id> | remove <id> | enable <id> | disable <id> | model <id> [name, or nothing for the tool's own] | default <id>"""
+    if a.what == "list":
+        for d in everything():
+            print(f"{d['id']:<8} {d['label']:<12} {d['vendor']:<10} " + (f"{d['version'] or 'installed'}" if d["available"] else "not installed") +
+                  f" · {'on' if d['enabled'] else 'off'}" + (" · used first" if d["default"] and d["enabled"] else "") + f" · model: {d['model'] or 'its own choice'}")
+        print("install one with `storyforge agent install <id>`, switch it on with `agent enable <id>`, then sign in once in a terminal (claude, codex login, gemini)")
+    elif a.what == "install":
+        cmd = install_command(a.target); x = ALL_AGENTS[a.target]; print(f"downloading {x.label} ({x.package}) into {TOOLS} ..."); code = subprocess.run(cmd).returncode
+        if code or not x.available(): raise SystemExit(f"{x.label} could not be installed")
+        configure(a.target, enabled=True); print(f"{x.label} is installed and switched on. Sign in once: run `{x.path() if not shutil.which(x.exe) else x.start}` in a terminal. The studio shows it in the chat's agent list.")
+    elif a.what == "remove":
+        subprocess.run(uninstall_command(a.target)); print("removed")
+    elif a.what in ("enable", "disable"):
+        if a.what == "enable" and not ALL_AGENTS.get(a.target, Agent()).available(): print("note: it is not installed yet; `storyforge agent install " + str(a.target) + "`")
+        configure(a.target, enabled=a.what == "enable"); print(f"{a.target} is {'on' if a.what == 'enable' else 'off'}")
+    elif a.what == "model":
+        d = configure(a.target, model=a.model or ""); print(f"{d['label']} uses " + (d["model"] or "its own choice of model"))
+    elif a.what == "default":
+        configure(a.target, default=True); print(f"{a.target} is used first")
+
+
+refresh()
 
 
 def request_text(agent, name, prompt, history, first, book=False):

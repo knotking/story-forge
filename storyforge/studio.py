@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import agents, castinfo, charfiles, cinematic, deck, models, music, pyfilm, scenefiles, share, timing, tts, youtube, storyfiles, skillfiles
+from . import agents, castinfo, charfiles, cinematic, deck, models, music, pyfilm, scenefiles, share, timing, tts, youtube, storyfiles, skillfiles, voicefiles
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -303,7 +303,7 @@ def lib_id(text):
 
 
 def lib_list():
-    out = {"characters": charfiles.everything(), "scenes": scenefiles.everything(), "music": []}          # characters: see charfiles.py; scenes: see scenefiles.py (each has its own page)
+    out = {"characters": charfiles.everything(), "scenes": scenefiles.everything(), "voices": voicefiles.everything(), "music": []}          # characters: see charfiles.py; scenes: see scenefiles.py (each has its own page)
     for e in out["scenes"]: e["set_label"] = scenefiles.SETS[e["set"]]["label"]
     for kind in ("music",):
         d = os.path.join(LIB, kind)
@@ -368,6 +368,7 @@ def lib_use(data):
 
 def lib_delete(data):
     folder = {"character": "characters", "scene": "scenes", "music": "music"}.get(data.get("type")); lid = data.get("id") or ""
+    if data.get("type") == "voice": return voicefiles.delete(lid)
     if not folder or not LIB_ID.match(lid): raise ValueError("that is not in the library")
     if folder == "characters": return charfiles.delete(lid)
     if folder == "scenes":
@@ -838,6 +839,88 @@ def char_ask(cid, prompt, shown=None, agent_id=None):
     return True
 
 
+AGENT_JOB = {"on": False, "last": ""}                   # Settings, AI agents: a tool being downloaded or removed
+VOICE_CHAT = os.path.join(voicefiles.LIB, ".chat.json")
+VOICE_JOB = {"on": False, "what": ""}                   # the Voices page's own work: a download, or the assistant making voices
+
+
+def voice_chat(): return json.load(open(VOICE_CHAT)) if os.path.isfile(VOICE_CHAT) else {"sessions": {}, "messages": []}
+def voice_chat_add(role, text, **extra):
+    c = voice_chat(); c["messages"].append({"role": role, "text": text, "time": time.time()}); c.update(extra); os.makedirs(voicefiles.LIB, exist_ok=True); json.dump(c, open(VOICE_CHAT, "w"), indent=1)
+
+
+def voice_view():
+    def card(e): return {**e, "sample_url": f"/voice-file/{e['id']}/sample.wav" if e["sample"] else "", "recordings": [{"file": r, "url": f"/voice-file/{e['id']}/{r}"} for r in e["recordings"]]}
+    return {"voices": [card(e) for e in voicefiles.everything()], "languages": voicefiles.catalog(), "piper": bool(shutil.which("piper")), "piper_voices": tts.piper_voices(),
+            "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()},
+            "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "chat": voice_chat()["messages"][-30:],
+            "busy": bool(JOB["running"] and VOICE_JOB["on"]), "doing": VOICE_JOB["what"] if JOB["running"] and VOICE_JOB["on"] else "", "studio_busy": bool(JOB["running"]), "last": VOICE_JOB.get("last", "")}
+
+
+def voice_ask(prompt, agent_id=None):
+    """Send a request about the voice library to a coding agent. Returns False if the studio is busy."""
+    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
+    if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
+    c = voice_chat(); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4()); state = agents.new_state(); brief = agents.voice_brief()
+    if agent.keeps_conversation: text = f"{brief}\n\nRequest: {prompt}" if first else prompt
+    else:
+        recent = "\n".join(f"{'Person' if m['role'] == 'you' else 'Assistant'}: {m['text'][:600]}" for m in c["messages"][-6:])
+        text = f"{brief}\n\n" + (f"Earlier in this conversation:\n{recent}\n\n" if recent else "") + f"Request: {prompt}"
+
+    def done(outputs, code, times):
+        VOICE_JOB["on"] = False
+        reply = state["reply"] or state["said"] or (outputs[0].strip()[-600:] if outputs and outputs[0].strip() else "(no reply)")
+        known = agent.problem(outputs[0]) if code and outputs else None
+        voice_chat_add("claude", (known or reply + (f"\n\n{agent.label} stopped with an error." if code else ""))[-4000:])
+    if not start_job(agent.id, "", [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}], done, state["steps"]): return False
+    VOICE_JOB.update(on=True, what="The assistant is working on your voices…"); sessions[agent.id] = session; voice_chat_add("you", prompt, sessions=sessions)
+    return True
+
+
+def voice_post(self, path, data):
+    """Everything the Voices page asks for (the voice library and voices for other languages). Returns the answer, or None if the path is not one of these."""
+    busy = lambda: {"error": "the studio is busy with something else; try again when it is done"}
+    if path == "/api/voices/new":
+        return {"ok": True, "voice": voicefiles.new(data.get("name"), data.get("voice"), data.get("language"), data.get("about") or "", str(data.get("source") or "made by hand"))}
+    if path == "/api/voices/try":                          # hear a voice setting before keeping it
+        vc = voicefiles.clean_voice(data.get("voice")); os.makedirs(voicefiles.LIB, exist_ok=True); out = os.path.join(voicefiles.LIB, ".try.wav")
+        with LOCK: tts.say(str(data.get("text") or "").strip()[:300] or voicefiles.sample_text(data.get("language") or voicefiles.language_of(vc)), out, vc)
+        return {"ok": True, "url": f"/voice-file/_/try.wav?t={time.time()}"}
+    if path == "/api/voices/get":                          # download one Piper voice into the person's home folder: only ever from this button
+        v = str(data.get("voice") or ""); cmd = voicefiles.download_command(v)
+        def done(outputs, code, times): VOICE_JOB.update(on=False, last=f"{v} could not be downloaded (is the internet reachable?)" if code or v not in tts.piper_voices() else f"{v} is ready")
+        if not start_job("voice", "", [cmd], done): return busy()
+        VOICE_JOB.update(on=True, what=f"Downloading {v}…", last=""); return {"ok": True}
+    if path == "/api/voices/remove-download":
+        v = str(data.get("voice") or "")
+        if v in cli_default_voices(): raise ValueError("that voice is one the studio's own stories use; it stays")
+        voicefiles.remove_download(v); return {"ok": True}
+    if path == "/api/voices/ask":
+        prompt = str(data.get("prompt") or "").strip()
+        if not prompt: return {"error": "empty request"}
+        return {"ok": True} if voice_ask(prompt, data.get("agent")) else busy()
+    if path == "/api/voices/newchat":
+        if JOB["running"] and VOICE_JOB["on"]: return {"error": "the assistant is still working; clear the chat when it is done"}
+        if os.path.isfile(VOICE_CHAT): os.remove(VOICE_CHAT)
+        return {"ok": True}
+    m = re.fullmatch(r"/api/voice/([a-z0-9_]{1,48})/(save|delete|sample|upload|upload-delete)", path)
+    if not m: return None
+    vid, what = m.groups()
+    if not voicefiles.exists(vid): return {"error": "that voice is not in the library any more"}
+    if what == "save": return {"ok": True, "voice": voicefiles.update(vid, data.get("name"), data.get("voice"), data.get("language"), data.get("about"))}
+    if what == "delete": voicefiles.delete(vid); return {"ok": True}
+    if what == "sample":
+        with LOCK: voicefiles.sample(vid, data.get("text"))
+        return {"ok": True, "url": f"/voice-file/{vid}/sample.wav?t={time.time()}"}
+    if what == "upload": return {"ok": True, "file": voicefiles.add_recording(vid, data_file(data.get("data"), 60_000_000), str(data.get("label") or ""))}
+    if what == "upload-delete": voicefiles.remove_recording(vid, str(data.get("file") or "")); return {"ok": True}
+
+
+def cli_default_voices():
+    from . import cli
+    return set(getattr(cli, "DEFAULT_VOICES", ()))
+
+
 def char_post(self, path, data):
     """Everything the Characters page asks for. Returns the answer, or None if the path is not one of these."""
     busy = lambda: {"error": "the studio is busy with something else; try again when it is done"}
@@ -1069,13 +1152,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
                 return self.send({"stories": names, "cards": story_cards(), "trash": trash_list(), "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "story_kinds": skillfiles.kinds(), "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
-                                  "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper"))})
+                                  "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper")), "languages": [{k: c[k] for k in ("code", "name", "native", "ready")} for c in voicefiles.catalog()], "eleven_ready": bool(tts.elevenlabs_key())})
             if path == "/api/skills":
                 return self.send({"skills": skillfiles.skills(), "kinds": skillfiles.kinds()})
             if path in ("/guide.js", "/welcome.js"):                                  # the guided tour both pages load, and the studio's animated welcome
                 return self.file(os.path.join(os.path.dirname(__file__), path[1:]))
-            if path in ("/characters", "/character-view", "/scenes", "/scene-view", "/slides", "/templates"):
-                return self.file(os.path.join(os.path.dirname(__file__), {"/characters": "characters.html", "/character-view": "character_view.html", "/scenes": "scenes.html", "/scene-view": "scene_view.html", "/slides": "deckedit.html", "/templates": "templates.html"}[path]))
+            if path in ("/characters", "/character-view", "/scenes", "/scene-view", "/slides", "/templates", "/voices"):
+                return self.file(os.path.join(os.path.dirname(__file__), {"/voices": "voices.html", "/characters": "characters.html", "/character-view": "character_view.html", "/scenes": "scenes.html", "/scene-view": "scene_view.html", "/slides": "deckedit.html", "/templates": "templates.html"}[path]))
             m = re.fullmatch(r"/deck-engine/(engine\.js|deck\.css|styles\.css)", path)             # the slide editor draws with the current viewer
             if m: return self.file(os.path.join(deck.TEMPLATE, m.group(1)))
             m = re.fullmatch(r"/deck-file/([A-Za-z0-9_-]{1,64})/([A-Za-z0-9_][A-Za-z0-9_.-]{0,79})", path)
@@ -1114,6 +1197,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(tts.ELEVEN_CACHE, "design", m.group(1) + ".mp3"))
             if path == "/api/library":
                 return self.send(lib_list())
+            if path == "/api/voices":
+                return self.send(voice_view())
+            if path == "/api/agents":
+                return self.send({"agents": agents.everything(), "npm": bool(shutil.which("npm")), "busy": bool(JOB["running"] and AGENT_JOB["on"]), "studio_busy": bool(JOB["running"]), "last": AGENT_JOB.get("last", "")})
+            m = re.fullmatch(r"/voice-file/([a-z0-9_]{1,48})/((?:sample|try|rec_[a-z0-9_]{1,40})\.wav)", path)
+            if m:
+                return self.file(os.path.join(voicefiles.LIB, ".try.wav") if m.group(1) == "_" else voicefiles.folder(m.group(1), m.group(2)))
             if path == "/api/models":
                 return self.send(models.view())
             m = re.fullmatch(r"/library/(characters|scenes|music)/([a-z0-9_]{1,48}\.(png|wav))", path)
@@ -1159,6 +1249,9 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/scene"):
                 r = scene_post(self, path, data)
                 return self.send(r, 409 if r and "busy" in str(r.get("error", "")) else 400 if r and r.get("error") else 200) if r is not None else self.send({"error": "not found"}, 404)
+            if path.startswith(("/api/voices/", "/api/voice/")):
+                r = voice_post(self, path, data)
+                return self.send(r, 409 if r and "busy" in str(r.get("error", "")) else 400 if r and r.get("error") else 200) if r is not None else self.send({"error": "not found"}, 404)
             if path.startswith(("/api/character", "/api/eleven/")):
                 r = char_post(self, path, data)
                 return self.send(r, 409 if r and "busy" in str(r.get("error", "")) else 400 if r and r.get("error") else 200) if r is not None else self.send({"error": "not found"}, 404)
@@ -1178,6 +1271,19 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/avatar/([A-Za-z0-9_-]{1,64})/delete", path)
             if m:
                 shutil.rmtree(os.path.join(AVATARS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
+            m = re.fullmatch(r"/api/agents/(install|remove|enable|disable|model|default)", path)
+            if m:                                          # Settings, AI agents: each is the person's own press
+                what, aid = m.group(1), str(data.get("id") or "")
+                if what in ("install", "remove"):
+                    cmd = agents.install_command(aid) if what == "install" else agents.uninstall_command(aid)
+                    def done(outputs, code, times):
+                        if what == "install" and not code and agents.ALL_AGENTS[aid].available(): agents.configure(aid, enabled=True)
+                        AGENT_JOB.update(on=False, last=(f"{agents.ALL_AGENTS[aid].label} could not be downloaded; see Details" if code else ""))
+                    if not start_job("agent-" + what, "", [cmd], done): return self.send({"error": "the studio is busy with something else; try again when it is done"}, 409)
+                    AGENT_JOB.update(on=True, last=""); return self.send({"ok": True})
+                if os.environ.get("STORYFORGE_AGENTS") and what in ("enable", "disable"): return self.send({"error": "which agents are on is fixed by STORYFORGE_AGENTS on this computer"}, 400)
+                agents.configure(aid, enabled={"enable": True, "disable": False}.get(what), model=data.get("model") if what == "model" else None, default=what == "default")
+                return self.send({"ok": True, "agents": agents.everything()})
             if path == "/api/models/pull":
                 models.pull(data.get("id") or ""); return self.send({"ok": True})
             if path == "/api/models/remove":
@@ -1222,6 +1328,12 @@ class Handler(BaseHTTPRequestHandler):
                 if bring:
                     try: save_page(name, data.get("files"))
                     except Exception: shutil.rmtree(d, ignore_errors=True); raise
+                lang = str(data.get("language") or "en"); lang_voice = None
+                if not bring and lang != "en":
+                    try:
+                        lang_voice = voicefiles.apply_language(d, lang)
+                        if not lang_voice: raise ValueError(f"there is no {voicefiles.language_name(lang)} voice on this computer yet: get one on the Voices page (Library, Voices), then add the story again")
+                    except Exception: shutil.rmtree(d, ignore_errors=True); raise
                 tpl = str(data.get("template") or "") if made and made["id"] == "presentation" else ""
                 if tpl:
                     try: deck.template_use(tpl, d, title)
@@ -1234,6 +1346,7 @@ class Handler(BaseHTTPRequestHandler):
                          (f"\nIt is the page stories/{name}/page/index.html" + (f", started from the \"{tpl}\" template in the library: keep its order of slides, its layouts, animations and style, and replace every placeholder in [square brackets] with this talk's own words (remove a slide that has nothing true to say)" if tpl else ", just copied from the skill's template" if made["template"] else ", which is only a placeholder so far") + "; make it this story, following every step of the " if made else
                           f"\nThe story was just made from the {what} template and still holds the template's sample; replace all of it with this story" + (", keeping \"style\": \"clay\" in story.json" if clay else ", keeping \"genre\": \"timeline\" in story.json; this request is for a finished first draft, so go straight through and say what you chose; research the facts on the web if you can, and if you cannot reach the web, say so plainly, keep to what the person gave you and mark every other fact unverified in research.md" if tech else "") + ", following every step of the ") +
                          f"{made['id'] if made else 'cinematic-story' if cine else 'story-book' if book else 'clay-story' if clay else 'tech-timeline-explainer-video' if tech else 'film-story'} skill.")
+                if lang != "en": brief += voicefiles.brief(lang, lang_voice); more.append(f"Language: {voicefiles.language_name(lang)}")
                 note, kept = attachments_for(name, data.get("attachments"))
                 shown = f"New {what if book else 'Claymation film' if clay else 'Tech timeline' if tech else 'story'}: {title + ' — ' if title else ''}{idea}" + "".join("\n" + m for m in more)
                 try: waiting = ask_or_queue(name, note + brief, shown, data.get("agent"), kept)

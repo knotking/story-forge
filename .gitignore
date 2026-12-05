@@ -10,4 +10,6 @@ attachments/
 .trash/
 library/characters/*/
 library/scenes/*/
+library/voices/*/
+library/voices/.*
 library/brand/

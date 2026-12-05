@@ -258,6 +258,40 @@ like, press **Save**, and use the **Copy** buttons to paste each block on the si
 
 Pick an engine per voice in the Sound tab, or ask in the chat.
 
+### The voice library
+
+Library, Voices (the `/voices` page) keeps voices you want to reuse. A library voice is a speaker with a pace and a pitch, and it is offered
+wherever a voice is chosen, as "Library: name".
+
+- **Add, change, delete:** choose a language and a speaker, move Pace and Pitch, press Listen, then Add to the library.
+- **Your own recordings:** Add a recording or Record on a voice keeps a sound file with it. A recording does not speak new words by itself; it is
+  there to listen to, and it is what ElevenLabs copies a voice from if you choose to.
+- **Ask the assistant:** describe the voices you want. It makes them from the voices on this computer. It never downloads and never uses ElevenLabs.
+- **ElevenLabs:** design a voice from a description, take one from their voice library, or copy your own voice. Each button uses your credits or
+  changes your account, so nothing happens without your press.
+- **Command line:** `uv run storyforge voice list | languages | show <id> | new "<name>" --engine piper --voice <voice> | set <id> | sample <id> | delete <id>`.
+
+### Other languages
+
+The Voices page lists 27 languages with natural voices that run on this computer. Press Get beside a voice to download it into your home folder
+(roughly 20 to 120 MB each). Under Add story, choose the Language: the studio writes the lines, captions and titles in it and uses a voice that
+speaks it. A language with no voice here is greyed out until you get one (or set up ElevenLabs, whose voices speak most languages).
+
+## AI agents
+
+The chat's work is done by a coding agent. Settings, AI agents shows Claude Code, Codex and Gemini: which are installed, which are switched on,
+which is used first, and the model each uses (empty leaves the choice to the tool). The same from the command line:
+
+```
+uv run storyforge agent list
+uv run storyforge agent install codex      # needs npm; goes into your home folder
+uv run storyforge agent enable codex
+uv run storyforge agent model claude opus  # or: agent model claude   (back to the tool's own choice)
+uv run storyforge agent default claude
+```
+
+Sign in to each tool once in a terminal (`claude`, `codex login`, `gemini`). The studio never signs in for you.
+
 ## Privacy
 
 Rendering, voices (Piper, Flite) and music all run on your computer. These things leave it:

@@ -245,6 +245,27 @@ showreel cut from finished stories' footage with big moving type; its story keep
   installed; `python3 -m storyforge doctor` lists the ones available. `stretch` and `pitch` work on them too.
 - Nobody can hear the result from the command line: say so, and tell the person to press Listen or play the preview.
 
+## The voice library and languages
+
+`storyforge/voicefiles.py` is the source of truth (read its docstring). The studio's Voices page (`/voices`, `storyforge/voices.html`; Library, Voices) is
+where a person adds, changes and deletes voices, keeps their own recordings, gets voices for other languages, asks the assistant or uses ElevenLabs.
+
+- A library voice is `library/voices/<id>.json` (name, about, `language`, `voice`: engine, voice, stretch, pitch). Its folder `library/voices/<id>/`
+  holds `sample.wav` and the person's recordings: never committed. `tts.presets()` offers every usable one as "Library: <name>".
+- `python3 -m storyforge voice list | languages | show <id> | new "<name>" --engine piper --voice <v> [--stretch --pitch --language --about] | set <id> ... | sample <id> | delete <id>`.
+- A story's language is `"language": "<code>"` in `story.json` (absent is English); `voicefiles.LANGUAGES` lists the codes and the Piper voices for
+  each. In a story with a language, write every spoken line, caption, title and word on screen in that language and its own script, keep ids, file
+  names and code in English, and use only voices that speak it (`voice languages` marks the ones on this computer; Flite is English only). Look at a
+  still to check the script is drawn and not empty boxes. `stories/bhagavad_gita` and `stories/ramayana` are Hindi models.
+- Downloading a Piper voice and every ElevenLabs action happen only on the person's own button press, never from a chat request.
+
+## Agents
+
+`storyforge/agents.py`: Claude Code, Codex and Gemini. Which are on, which is used first and each one's model are in
+`~/.config/storyforge/agents.json`, changed under Settings, AI agents or with `python3 -m storyforge agent list | install <id> | remove <id> |
+enable <id> | disable <id> | model <id> [name] | default <id>`. `install` uses npm and puts the tool in `~/.local/share/storyforge/agents`.
+Never invent model names: offer only what the tool documents, and let the person type one. Codex and Gemini have not been seen working end to end.
+
 ## Posts
 
 Every story can carry what to paste beside it when it is shared: `"posts"` in its `story.json`,
@@ -272,7 +293,7 @@ The studio shows them under the film ("Posts"), with Copy buttons and "Write the
 - Each story has its own chat (`build/chat.json`); the studio shows only the open story's, and Clear empties only that one.
 - The studio's chat goes through `storyforge/agents.py`. Each agent builds a command, reads the tool's event
   stream into progress lines and a reply, and reports metrics (tokens, cost, turns). Keep new agents sandboxed.
-- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py`, `cinematic.py`, `storyfiles.py`, `skillfiles.py`, `charfiles.py`, `pyfilm.py`, `deck.py` must not import `bpy`; they run on the
+- `storyforge/tts.py`, `music.py`, `timing.py`, `agents.py`, `cli.py`, `studio.py`, `cinematic.py`, `storyfiles.py`, `skillfiles.py`, `charfiles.py`, `voicefiles.py`, `pyfilm.py`, `deck.py` must not import `bpy`; they run on the
   system Python with the standard library only.
 - Never commit `build/` folders.
 - Be honest about what was checked: say which stills you looked at, and that audio cannot be listened to from here.

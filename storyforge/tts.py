@@ -38,7 +38,9 @@ PIPER_PRESETS = {
 def presets():
     have = set(piper_voices())
     cloud = {f"ElevenLabs: {v['name']}": {"engine": "elevenlabs", "voice": v["name"], "stretch": 1.0, "pitch": 1.0} for v in elevenlabs_voices()[:60]}
-    return {**cloud, **{k: v for k, v in PIPER_PRESETS.items() if v["voice"] in have}, **PRESETS}
+    from . import voicefiles                                # the person's own voice library comes first; other languages' voices follow the English ones
+    other = {f"{c['name']}: {v['label']} (natural)": {"engine": "piper", "voice": v["voice"], "stretch": 1.0, "pitch": 1.0} for c in voicefiles.catalog() if c["code"] != "en" for v in c["voices"] if v["installed"]}
+    return {**voicefiles.presets(), **cloud, **{k: v for k, v in PIPER_PRESETS.items() if v["voice"] in have}, **other, **PRESETS}
 _flite = None
 
 

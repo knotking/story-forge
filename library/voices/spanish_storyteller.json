@@ -1,0 +1,13 @@
+{
+  "name": "Spanish storyteller",
+  "about": "narrador tranquilo",
+  "language": "es",
+  "voice": {
+    "engine": "piper",
+    "voice": "es_ES-davefx-medium",
+    "stretch": 1.04,
+    "pitch": 1.0
+  },
+  "source": "made in the chat",
+  "made": "2026-12-05"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Cheeky child",
+  "about": "quick and high",
+  "language": "en",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-amy-medium",
+    "stretch": 0.96,
+    "pitch": 1.3
+  },
+  "source": "made in the chat",
+  "made": "2026-12-05"
+}

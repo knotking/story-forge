@@ -1,0 +1,13 @@
+{
+  "name": "Bedtime grandmother",
+  "about": "slow and soft, for sleepy stories",
+  "language": "en",
+  "voice": {
+    "engine": "piper",
+    "voice": "en_GB-jenny_dioco-medium",
+    "stretch": 1.18,
+    "pitch": 0.94
+  },
+  "source": "made in the chat",
+  "made": "2026-12-05"
+}
