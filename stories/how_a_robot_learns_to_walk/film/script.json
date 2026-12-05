@@ -1,0 +1,27 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.0, "pitch": 1.0},
+  "lead": 0.6,
+  "gap": 0.4,
+  "tail": 2.0,
+  "poster": 8.7,
+  "lines": [
+    "Nobody tells a walking robot how to move its legs.",
+    {"text": "It works that out for itself, by falling over. A lot.", "gap": 1.3},
+    "A walking robot has about a dozen motors, and must decide what each one does, many times a second.",
+    {"text": "That is far too much to write down as rules, so engineers give it a small brain: a neural network.", "gap": 1.3},
+    "At first the brain knows nothing. It tries random movements, and the robot falls flat.",
+    "But every try gets a score, called a reward.",
+    {"text": "Points for moving forward and staying upright. Points off for falling.", "gap": 1.3},
+    "Then the brain is nudged toward whatever scored more.",
+    {"text": "Try, score, adjust. This is reinforcement learning.", "gap": 1.3},
+    "It takes millions of tries, and a real robot would break long before that.",
+    "So it practices in a simulation: a video game with realistic physics.",
+    {"text": "Thousands of copies train at once, so years of practice fit into hours.", "gap": 1.3},
+    {"text": "At first the score is terrible. Then the robot shuffles, then steps, then strides.", "gap": 1.3},
+    "But the real world is never quite like the game.",
+    {"text": "So the simulation keeps changing: slippery floors, bumpy ground, sudden shoves.", "gap": 1.3},
+    "Then the trained brain is copied into the real robot.",
+    "And it walks: over grass, up stairs, even when pushed.",
+    "It was never told how. It practiced."
+  ]
+}

@@ -135,12 +135,17 @@ Each request runs the same steps, shown as a bar above the film and a checklist 
 
 ## 4b. The kinds of story
 
-Three kinds are built in, and a skill can add more. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
+Films (also as Claymation), story books and cinematic stories are built in, and a skill can add more, as the pixel, life story, shadow puppet and whiteboard skills do. You choose the kind under "What kind of story" when you add a story, and each kind has a template saved as a skill, so every new story of that kind starts the same way.
 
 | Kind | What it is | Its template skill | Where it lives |
 |---|---|---|---|
 | **Film** | A narrated 3D animated film you watch, rendered by Blender | `film-story` | `stories/<name>/story.json` and `scene.py` |
 | **Story book** | An interactive 3D web page you steer, tap and take part in | `story-book`, with the starter page `storyforge/template_book/index.html` | `stories/<name>/page/`, starting at `index.html` |
+| **Claymation** | A film shown as stop-motion clay: lumpy matte clay, movement held for two frames, soft table-top light | `clay-story` (it is a film with `"style": "clay"`) | The same files as a film |
+| **Pixel story** | A narrated retro pixel-art video with chiptune music, drawn in Python | `pixel-story-video` | `stories/<name>/film/` (the drawing code) and `page/` (the video built from it) |
+| **Life story** | A narrated dark cartoon documentary with chapter cards, maps and evidence boards, drawn in Python | `detailed-animation2` | As a pixel story |
+| **Shadow puppet** | A narrated shadow play: jointed black silhouettes on a glowing paper screen, drawn in Python | `shadow-puppet` | As a pixel story |
+| **Whiteboard** | A narrated explainer in which a marker drawing draws itself as the narrator speaks, drawn in Python | `whiteboard-story` | As a pixel story |
 | **One a skill adds** | Whatever that skill makes, as a web page | The skill itself, marked `makes: <name>` | `stories/<name>/page/`, starting at `index.html` |
 | **Cinematic** | A short hand-drawn 2D animated film (ink lines, cel shading, painted backgrounds), drawn in code, with music, effects and optional narration | `cinematic-story`, with the starter project `storyforge/template_cinematic/` | `stories/<name>/cinematic/` (the drawing and sound code) and `stories/<name>/page/index.html` (the film built from it) |
 
@@ -155,6 +160,22 @@ A skill can add a kind of its own: a comic strip, a slide show, a quiz, a poster
 - **Using it:** the name then appears under "What kind of story" when you add a story (`python3 -m storyforge new <name> --kind <skill>` from a terminal). The story is the page `stories/<name>/page/index.html`, played as it is, and the chat follows that skill for it.
 - **In the skill's file** this is one front-matter line, `makes: Comic strip`. If the skill's folder holds `template/` with an `index.html`, new stories of the kind start as a copy of it (keep its files in that one folder).
 - **Limits:** the result has to be a web page, and the studio's chat can only edit files and run `python3 -m storyforge` commands. A skill that needs its own tools (as the cinematic one did) needs code added to story-forge, in a terminal with Claude Code.
+
+**Claymation**
+
+- **Make one:** press ＋ Add story and choose Claymation, or run `python3 -m storyforge new <name> --clay`. It is made and changed exactly like a film.
+- **Switch a film:** open the film, go to Sound, and set **The film's look** to Claymation or Standard, then Save sound settings. The preview is rebuilt in the new look. Every character, set and library scene works in both.
+- **Fine tuning:** optional `"clay": {"step": 2, "boil": 1, "bump": 1, "dof": true, "blur": 1, "sss": false}` in `story.json`. A film with burned-in subtitles has no depth of field.
+- **Cost:** a clay film renders about 1.4 times as slowly as the same film in the standard look.
+- **Finished example:** `showcase/the_last_biscuit.mp4` (54 s).
+
+**Stories drawn in Python (pixel, life story, shadow puppet, whiteboard)**
+
+- **Make one:** press ＋ Add story and choose the kind, or run `python3 -m storyforge new <name> --kind <skill>` with `pixel-story-video`, `detailed-animation2`, `shadow-puppet`, `whiteboard-story` or `trailer` (a fast showreel cut from your finished stories).
+- **Its commands:** `python3 -m storyforge pyfilm <name> voice` (speak the lines and time them), `cast` (a sheet of the characters or pictures), `stills 4,12.5,30` (a contact sheet of those seconds) and `render` (the video, its poster and the page that plays it).
+- **Change it:** ask in the chat. The words are in `film/script.json`; the pictures are Python in `film/video.py`.
+- **What it needs:** uv. No Blender and no browser. The first run lets uv fetch Pillow, numpy and ffmpeg into its cache.
+- **Finished examples:** `stories/the_wooden_horse` and `stories/the_two_minute_rule` (pixel), `stories/anansi_and_the_pot_of_wisdom` (shadow puppet), `stories/how_a_robot_learns_to_walk` (whiteboard) `stories/nvidia_scam_or_real` (life story) and `stories/story_forge_trailer` (a trailer for story-forge itself).
 
 **Cinematic stories**
 
@@ -174,6 +195,7 @@ A skill can add a kind of its own: a comic strip, a slide show, a quiz, a poster
 - **Play it:** the story board shows only the story book and the chat. ⛶ Full screen fills the screen. A story book has no film, script or timeline.
 - **Change it:** ask in the chat. The agent edits the page itself, and Undo puts it back.
 - **Card picture:** an optional `poster.jpg` in the page folder.
+- **As its own app:** `python3 -m storyforge app <name>` adds the story to the desktop's application menu (Linux); opening it plays the story in its own window, with no studio around it. `python3 -m storyforge play <name>` does the same once from a terminal. It is served to this computer only. `app <name> --remove` takes it off the menu.
 
 Pages are served from their own address (the studio's port plus one), separate from the studio. A page that loads its 3D library or fonts from the internet needs a connection to run. `python3 -m storyforge look <name> --press "#bStart"` opens a story book unseen, saves a picture of it and lists its errors; the agent uses it to check its work.
 

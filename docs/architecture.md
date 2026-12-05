@@ -108,3 +108,8 @@ The server only listens on this computer (`127.0.0.1`) and refuses requests from
 - **Engines are swappable.** Voices, music, characters and chat agents each sit behind a small interface, so another engine can be added without touching the rest.
 
 See [usage.md](usage.md) for how to use the studio.
+
+## The clay look
+
+`storyforge/bl/clay.py` runs at the end of `build_story` when `story.json` has `"style": "clay"`. It rewrites materials, adds a Stepped modifier to
+every animation curve, softens lights and sets depth of field; all of it is saved in the .blend, so every render path shows it.

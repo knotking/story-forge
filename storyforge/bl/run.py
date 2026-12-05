@@ -57,6 +57,9 @@ def build_story(story_dir, fresh_file=False):
     spec.loader.exec_module(mod); mod.build(story)
     for a in story.actors: a.root["sf_actor"] = a.root.name          # lets previs colour each character as a stand-in
     kit.finish(story, p["video"])
+    if cfg.get("style") == "clay":                                   # the stop-motion clay look, over everything the scene script made
+        from storyforge.bl import clay
+        clay.apply(scene, cfg)
     print(f"[storyforge] built '{p['name']}': {scene.frame_end} frames, {story.END:.1f}s, {len(scene.collection.all_objects)} objects")
     return story
 
@@ -132,6 +135,9 @@ def render_cast(story_dir):
             print(f"[storyforge] could not build character {cid}: {e}"); continue
         bpy.context.view_layer.update()
         new = [o for o in scene.collection.all_objects if o not in before]
+        if cfg.get("style") == "clay":                               # a clay film's portraits are clay too
+            from storyforge.bl import clay
+            clay.materials(new, clay.settings(cfg))
         pts = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]
         lo = Vector((min(v.x for v in pts), min(v.y for v in pts), min(v.z for v in pts)))
         hi = Vector((max(v.x for v in pts), max(v.y for v in pts), max(v.z for v in pts)))

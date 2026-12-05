@@ -1,0 +1,13 @@
+{
+  "voice": {"engine": "piper", "voice": "en_GB-alan-medium", "stretch": 1.08, "pitch": 0.97},
+  "lead": 3.6,
+  "gap": 0.6,
+  "tail": 3.0,
+  "poster": 9,
+  "lines": [
+    "When the lamp is lit, the paper screen wakes up.",
+    "A traveller walks out of the dark, carrying a lantern.",
+    "Anything that can be cut from paper can live here.",
+    "Tell me your tale, and the shadows will tell it back."
+  ]
+}

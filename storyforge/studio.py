@@ -407,10 +407,13 @@ def save_page(name, files):
 
 
 def story_kind(name):
-    """What the chat agent is told the story is: False (a film), True (a story book), "cinematic", or the kind a skill adds as {"skill", "label"}."""
+    """What the chat agent is told the story is: False (a film), "clay" (a film in the Claymation look), True (a story book), "cinematic",
+    or the kind a skill adds as {"skill", "label"}."""
     d = sdir(name)
     if storyfiles.is_cinematic(d): return "cinematic"
-    if not has_page(name): return False
+    if not has_page(name):
+        try: return "clay" if json.load(open(os.path.join(d, "story.json"))).get("style") == "clay" else False
+        except (OSError, ValueError): return False
     try: k = skillfiles.kind_of(json.load(open(os.path.join(d, "story.json"))).get("kind"))
     except (OSError, ValueError): k = None
     return {"skill": k["id"], "label": k["label"]} if k else True
@@ -428,7 +431,7 @@ def story_cards():
         changed = max(os.path.getmtime(f), os.path.getmtime(os.path.join(d, "scene.py")) if os.path.isfile(os.path.join(d, "scene.py")) else 0)
         out.append({"name": n, "title": cfg.get("title") or n.replace("_", " "), "lines": len(cfg.get("lines") or []), "cast": len(cfg.get("cast") or []),
                     "thumb": f"/poster/{n}" if os.path.isfile(os.path.join(d, "page", "poster.jpg")) else f"/file/{n}/stills/{stills[len(stills) // 2]}" if stills else None,
-                    "changed": max(changed, os.path.getmtime(os.path.join(d, "page", "index.html")) if has_page(n) else 0), "page": has_page(n), "cinematic": storyfiles.is_cinematic(d), "made": (skillfiles.kind_of(cfg.get("kind")) or {}).get("label") if has_page(n) else None,
+                    "changed": max(changed, os.path.getmtime(os.path.join(d, "page", "index.html")) if has_page(n) else 0), "page": has_page(n), "cinematic": storyfiles.is_cinematic(d), "style": cfg.get("style") if cfg.get("style") == "clay" and not has_page(n) else None, "made": (skillfiles.kind_of(cfg.get("kind")) or {}).get("label") if has_page(n) else None,
                     "video": playable(os.path.join(d, "build", n + ".mp4"))})
     return sorted(out, key=lambda c: -c["changed"])
 
@@ -669,7 +672,7 @@ def ask(name, prompt, shown=None, agent_id=None, attachments=None):
         elif code: reply += "\n\nThe preview could not be rebuilt after this change; see Details."
         m = {**state["metrics"], "agent_seconds": round(times[0], 1) if times else 0, "preview_seconds": round(sum(times[1:]), 1), "steps": len(state["steps"])}
         chat_add(name, "claude", reply[-4000:], meta={"agent": agent.id, "metrics": m})
-    steps = [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}] + ([] if book else preview_steps(name))      # a story book has no film to rebuild
+    steps = [{"cmd": agent.command(text, REPO, session, first), "on_line": agent.reader(state)}] + ([] if book and book != "clay" else preview_steps(name))      # a story book has no film to rebuild
     with LOCK:
         if JOB["running"]: return False
     snap = snapshot(name, (shown or prompt)[:44])
@@ -991,7 +994,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/scenes":
                 return self.send({"scenes": scenefiles.everything(), "sets": scenefiles.SETS, "most": scenefiles.MOST,
                                   "characters": [{"id": c["id"], "name": c["name"], "picture": c["picture"], "kind": c.get("kind") or "", "can_stand": bool(c["forms"]["body"] or c["forms"]["mesh"] or c["forms"]["picture"])} for c in charfiles.everything()],
-                                  "stories": [{"name": c["name"], "title": c["title"], "label": (c["made"] or "").lower() or ("cinematic" if c["cinematic"] else "story book" if c["page"] else "film")} for c in story_cards()],
+                                  "stories": [{"name": c["name"], "title": c["title"], "label": (c["made"] or "").lower() or ("cinematic" if c["cinematic"] else "story book" if c["page"] else "claymation film" if c["style"] else "film")} for c in story_cards()],
                                   "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent()})
             m = re.fullmatch(r"/api/scene/([a-z0-9_]{1,48})", path)
             if m:
@@ -1111,25 +1114,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True})
             if path in ("/api/new", "/api/import-page"):     # a new story: a film or a story book from an idea, or a finished story book brought in
                 idea = (data.get("idea") or "").strip()[:4000]; title = re.sub(r"\s+", " ", data.get("title") or "").strip()[:80]
-                bring = path == "/api/import-page"; cine = not bring and data.get("kind") == "cinematic"; made = None if bring else skillfiles.kind_of(data.get("kind")); book = bring or cine or bool(made) or data.get("kind") == "book"
+                bring = path == "/api/import-page"; cine = not bring and data.get("kind") == "cinematic"; clay = not bring and data.get("kind") == "clay"; made = None if bring else skillfiles.kind_of(data.get("kind")); book = bring or cine or bool(made) or data.get("kind") == "book"
                 name = data.get("name") or (slug(title or idea) if (title or idea) else "")
                 if bring and not title: return self.send({"error": "give the story a title first"}, 400)
                 if not NAME.match(name): return self.send({"error": "use letters, numbers, - and _ only"}, 400)
                 if book and not bring and not idea: return self.send({"error": "say what happens in the story first"}, 400)
-                d = storyfiles.new_story(os.path.join(STORIES, name), made["id"] if made else "cinematic" if cine else "book" if book else "film", title, starter=not bring)
+                d = storyfiles.new_story(os.path.join(STORIES, name), made["id"] if made else "cinematic" if cine else "book" if book else "clay" if clay else "film", title, starter=not bring)
                 if bring:
                     try: save_page(name, data.get("files"))
                     except Exception: shutil.rmtree(d, ignore_errors=True); raise
                 if bring or not idea: return self.send({"ok": True, "name": name})
                 more = [f"{label}: {re.sub(chr(10), ' ', str(data.get(key) or '')).strip()[:300]}" for key, label in
                         (("characters", "Main characters"), ("place", "Where it happens"), ("mood", "Mood"), ("length", "Length"), ("audience", "Who it is for")) if str(data.get(key) or "").strip()]
-                what = made["label"].lower() if made else "cinematic story" if cine else "story book" if book else "film"
+                what = made["label"].lower() if made else "cinematic story" if cine else "story book" if book else "Claymation film (a 3D film in the stop-motion clay look)" if clay else "film"
                 brief = (f"Make a complete new {what} from this idea: {idea}\n" + (f"Its title is: {title}\n" if title else "") + "".join(m + "\n" for m in more) +
                          (f"\nIt is the page stories/{name}/page/index.html" + (", just copied from the skill's template" if made["template"] else ", which is only a placeholder so far") + "; make it this story, following every step of the " if made else
-                          f"\nThe story was just made from the {what} template and still holds the template's sample; replace all of it with this story, following every step of the ") +
-                         f"{made['id'] if made else 'cinematic-story' if cine else 'story-book' if book else 'film-story'} skill.")
+                          f"\nThe story was just made from the {what} template and still holds the template's sample; replace all of it with this story" + (", keeping \"style\": \"clay\" in story.json" if clay else "") + ", following every step of the ") +
+                         f"{made['id'] if made else 'cinematic-story' if cine else 'story-book' if book else 'clay-story' if clay else 'film-story'} skill.")
                 note, kept = attachments_for(name, data.get("attachments"))
-                shown = f"New {what if book else 'story'}: {title + ' — ' if title else ''}{idea}" + "".join("\n" + m for m in more)
+                shown = f"New {what if book else 'Claymation film' if clay else 'story'}: {title + ' — ' if title else ''}{idea}" + "".join("\n" + m for m in more)
                 try: waiting = ask_or_queue(name, note + brief, shown, data.get("agent"), kept)
                 except Exception: shutil.rmtree(d, ignore_errors=True); raise
                 return self.send({"ok": True, "name": name, "queued": bool(waiting)})

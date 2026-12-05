@@ -204,9 +204,15 @@ storyforge/
   bl/sets/                         cookie_shop, stage
   template/                        what `new` copies
 stories/pip_and_the_cookie_shop/   example: a robot, a baker and a cookie (45 s)
+showcase/the_last_biscuit.mp4      Claymation example: a film shown as stop-motion clay (54 s)
+stories/the_wooden_horse/          pixel story example (1 min 35 s)
+stories/the_two_minute_rule/       pixel story example (1 min 24 s)
+stories/anansi_and_the_pot_of_wisdom/  shadow puppet example (1 min 39 s)
+stories/how_a_robot_learns_to_walk/    whiteboard example (1 min 40 s)
 stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)
 stories/how_ww2_was_won/           cinematic example: ten shots, weather, sea and crowds (1 min 55 s)
 stories/bhagavad_gita/             cinematic example in Hindi: twelve characters, on-screen names and titles (3 min 23 s)
+stories/ramayana/                  cinematic example in Hindi: the seven kandas, every main character named (6 min 38 s)
 ```
 
 ## Status

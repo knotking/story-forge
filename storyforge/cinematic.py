@@ -33,6 +33,7 @@ def beats(d):
 def cue_time(b, at):
     """A time in seconds from a number, a cue name, or a cue name with an offset ("lift+0.5")."""
     if isinstance(at, (int, float)): return float(at)
+    if str(at).strip() in b.get("cues", {}): return float(b["cues"][str(at).strip()])      # a cue called "leap-1" is that cue, not "leap" minus a second
     m = re.fullmatch(r"\s*([A-Za-z_][\w-]*?)?\s*([+-]\s*\d+(?:\.\d+)?)?\s*", str(at))
     if not m or (m.group(1) and m.group(1) not in b.get("cues", {})):
         try: return float(at)

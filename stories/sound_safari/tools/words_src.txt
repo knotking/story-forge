@@ -1,0 +1,173 @@
+# Sound Safari word list. General American pronunciation assumed.
+# "## sound position" starts a group (I = start, M = middle, F = end). Each entry: word:emoji:syllables
+# The letters in [ ] spell the target sound. No emoji = the word is shown as a word card. Syllables default to 1.
+# This is practice material written by a language model, not by a speech therapist: have the child's therapist review it.
+
+## p I
+[p]ig:🐷 [p]an:🍳 [p]ie:🥧 [p]en:🖊️ [p]aw:🐾 [p]anda:🐼:2 [p]izza:🍕:2 [p]encil:✏️:2 [p]arrot:🦜:2 [p]eanut:🥜:2 [p]umpkin:🎃:2 [p]opcorn:🍿:2 [p]et [p]ull
+## p M
+a[pp]le:🍎:2 ha[pp]y:😀:2 pa[p]er:📄:2 cu[p]cake:🧁:2 pinea[pp]le:🍍:3 tea[p]ot:🫖:2 pe[pp]er:🫑:2
+## p F
+cu[p]:☕ ma[p]:🗺️ ca[p]:🧢 to[p] sou[p]:🍲 na[p]:💤 ta[p]e
+
+## b I
+[b]all:⚽ [b]ee:🐝 [b]ed:🛏️ [b]ag:👜 [b]at:🦇 [b]ook:📖 [b]oat:⛵ [b]ike:🚲 [b]one:🦴 [b]oy:👦 [b]aby:👶:2 [b]anana:🍌:3 [b]unny:🐰:2 [b]ox:📦
+## b M
+ta[b]le::2 ri[bb]on:🎀:2 bu[bb]le:🫧:2 cow[b]oy:🤠:2 num[b]er:🔢:2 mail[b]ox:📬:2
+## b F
+we[b]:🕸️ ro[b]e cu[b]e:🧊 bi[b] ca[b]:🚕 jo[b]
+
+## m I
+[m]oon:🌙 [m]ilk:🥛 [m]an:👨 [m]eat:🍖 [m]ail:📨 [m]onkey:🐵:2 [m]oney:💰:2 [m]ountain:⛰️:2 [m]agnet:🧲:2 [m]usic:🎵:2 [m]ango:🥭:2 [m]eow:🐈:2 [m]ix
+## m M
+ha[mm]er:🔨:2 le[m]on:🍋:2 to[m]ato:🍅:3 ca[m]el:🐫:2 ca[m]era:📷:3 ha[m]ster:🐹:2 wo[m]an:👩:2 fa[m]ily:👪:3 ti[m]er:⏲️:2 snow[m]an:⛄:2
+## m F
+ha[m] co[mb] la[mb]:🐑 ti[m]e:⏰ ho[m]e:🏠
+
+## h I
+[h]at:🎩 [h]en:🐔 [h]and:✋ [h]ouse:🏡 [h]oney:🍯:2 [h]ippo:🦛:2 [h]elmet:⛑️:2 [h]ot_dog:🌭:2 [h]amburger:🍔:3 [h]elicopter:🚁:4 [h]ello:👋:2 [h]op [h]ay [h]ut:🛖 [h]eel:👠
+## h M
+be[h]ind::2 bee[h]ive::2 sea[h]orse::2
+
+## w I
+[w]ater:💧:2 [w]ave:🌊 [w]olf:🐺 [w]ing:🪽 [w]indow:🪟:2 [w]alk:🚶 [w]ink:😉 [w]et [w]ake [w]affle:🧇:2 [w]atermelon:🍉:4 [wh]ale:🐳 [wh]eel:🛞 [wh]ite:⚪ [w]in:🏆 [w]ait
+## w M
+sand[w]ich:🥪:2 a[w]ay::2 ki[w]i:🥝:2 high[w]ay:🛣️:2
+
+## n I
+[n]et:🥅 [n]ut:🌰 [n]ail:💅 [n]ine:9️⃣ [n]ight:🌃 [n]o [n]ote:📝 [n]oodle:🍜:2 [kn]ee [kn]ife:🔪 [kn]ot:🪢 [n]eedle:🪡:2
+## n M
+pe[nn]y:🪙:2 do[n]ut:🍩:2 pia[n]o:🎹:3 te[nn]is:🎾:2 ca[n]dy:🍬:2 tu[nn]el::2 o[n]ion:🧅:2 su[nn]y:🌞:2 fu[nn]y:🤣:2
+## n F
+pi[n]:📌 co[n]e quee[n] bea[n]:🫘 pi[n]e:🌲 tow[n]:🏘️ o[n]e:1️⃣
+
+## d I
+[d]og:🐕 [d]oll:🪆 [d]ot [d]ice:🎲 [d]ay [d]ollar:💵:2 [d]olphin:🐬:2 [d]inosaur:🦕:3 [d]iamond:💎:2 [d]eep [d]ance:💃 [d]own:⬇️ [d]ip
+## d M
+la[dd]er:🪜:2 ra[d]io:📻:3 te[dd]y:🧸:2 me[d]al:🏅:2
+## d F
+sa[d]:😢 mu[d] hea[d] ki[d]:🧒 see[d] si[d]e lou[d]:🔊 col[d]:🥶 pon[d]
+
+## t I
+[t]ea:🍵 [t]oe [t]en:🔟 [t]ie:👔 [t]axi:🚖:2 [t]elephone:☎️:3 [t]oilet:🚽:2 [t]icket:🎫:2 [t]ent:⛺ [t]aco:🌮:2 [t]all [t]ap:🚰 [t]ip [t]wo:2️⃣ [t]urkey:🦃:2
+## t M
+gui[t]ar:🎸:2 ho[t]el:🏨:2 po[t]ato:🥔:3 bath[t]ub:🛁:2
+## t F
+ca[t]:🐱 po[t] fee[t]:👣 boo[t]:🥾 baske[t]:🧺:2 eigh[t]:8️⃣ bi[t]e lef[t]:⬅️ ma[t]
+
+## k I
+[k]ey:🔑 [k]ite:🪁 [k]ing:🤴 [k]angaroo:🦘:3 [k]oala:🐨:3 [c]ow:🐄 [c]an:🥫 [c]ake:🍰 [c]oat:🧥 [c]andle:🕯️:2 [c]oin:🪙 [c]ookie:🍪:2 [c]astle:🏰:2 [c]alendar:📅:3 [c]all:📞 [c]oconut:🥥:3 [c]ucumber:🥒:3 [c]ape
+## k M
+bu[ck]et:🪣:2 ba[c]on:🥓:2 don[k]ey:🫏:2 pi[ck]le:🥒:2 bro[cc]oli:🥦:3 o[c]topus:🐙:3 ba[ck]pack:🎒:2 pea[c]ock:🦚:2 pan[c]ake:🥞:2 uni[c]orn:🦄:3 pi[c]nic:🧺:2 snea[k]er:👟:2
+## k F
+du[ck]:🦆 ki[ck] ba[ck]:🔙 hoo[k]:🪝 ne[ck] wee[k] pin[k] bea[k] ti[ck] ba[k]e hi[k]e:🥾 ma[k]e ta[k]e jo[k]e
+
+## g I
+[g]o [g]oat:🐐 [g]ate [g]ame:🎮 [g]um [g]ift:🎁 [g]as:⛽ [g]oose:🪿 [g]old [g]olf:⛳ [g]orilla:🦍:3 [g]arden::2 [g]oldfish:🐠:2 [g]oggles:🥽:2 [g]uard:💂
+## g M
+dra[g]on:🐉:2 ea[g]le:🦅:2 gi[gg]le:🤭:2 pen[g]uin:🐧:2 alli[g]ator:🐊:4 fin[g]er:☝️:2 lu[gg]age:🧳:2 ba[g]el:🥯:2 spa[gh]etti:🍝:3 sea[g]ull::2
+## g F
+bu[g]:🐛 hu[g]:🤗 mu[g]:☕ ru[g] le[g]:🦵 e[gg]:🥚 bi[g] di[g] lo[g]:🪵 wi[g] ta[g]:🏷️ wa[g] tu[g]
+
+## f I
+[f]an [f]ish:🐟 [f]ox:🦊 [f]oot:🦶 [f]ork:🍴 [f]in [f]ig [f]og:🌫️ [f]un [f]ootball:🏈:2 [f]ountain:⛲:2 [f]orest::2 [f]airy:🧚:2 [f]ull [ph]one:📱 [f]ind:🔍
+## f M
+ele[ph]ant:🐘:3 mu[ff]in::2 co[ff]ee:☕:2 tra[ff]ic:🚦:2 bu[ff]alo:🦬:3 break[f]ast::2 o[ff]ice:🏢:2 head[ph]ones:🎧:2 al[ph]abet:🔤:3 tro[ph]y:🏆:2 sa[f]ari::3 so[f]a:🛋️:2 butter[f]ly:🦋:3
+## f F
+roo[f] el[f]:🧝 cal[f] hal[f] hoo[f] che[f] lau[gh]:😂 cou[gh] loa[f] sa[f]e o[ff]
+
+## y I
+[y]es:✅ [y]ell [y]ak [y]am:🍠 [y]arn:🧶 [y]ard [y]awn:🥱 [y]ellow:🟡:2 [y]ogurt::2 [y]o-yo:🪀:2 [y]ummy:😋:2 [y]ou:🫵 [y]acht:🛥️
+## y M
+barn[y]ard::2 back[y]ard::2 be[y]ond::2
+
+## ng M
+si[ng]er::2 ki[ng]dom::2 ba[n]k:🏦 tru[n]k hu[n]gry::2
+## ng F
+ri[ng]:💍 si[ng]:🎤 so[ng]:🎶 lo[ng] ha[ng] ba[ng] go[ng] lu[ng]:🫁 ping-po[ng]:🏓:2 morni[ng]:🌅:2 eveni[ng]:🌆:2 puddi[ng]:🍮:2 duckli[ng]:🐥:2 weddi[ng]:💒:2 to[ngue]:👅
+
+## s I
+[s]un:☀️ [s]ock:🧦 [s]oap:🧼 [s]eal:🦭 [s]aw:🪚 [s]and [s]ea:🌊 [s]it [s]ix:6️⃣ [s]even:7️⃣:2 [s]eat:💺 [s]ick:🤒 [s]ink [s]ail [s]alt:🧂 [s]alad:🥗:2 [s]andal:👡:2 [s]ign:🪧 [s]ip [s]ew:🪡 [c]ity:🏙️:2 [c]ircle:⭕:2 [c]ircus:🎪:2 [c]ereal:🥣:3 [sc]issors:✂️:2 [s]illy:🤪:2
+## s M
+me[ss]y::2 gla[ss]es:👓:2 fo[ss]il::2 ba[s]eball:⚾:2 per[s]on:🧑:2 pa[s]ta:🍝:2 li[s]ten:👂:2 in[s]ide::2 pop[s]icle::3 era[s]er::3 motor[c]ycle:🏍️:4 prin[c]ess:👸:2 i[c]e_cream:🍦:2 medi[c]ine:💊:3 bi[c]ycle:🚲:3 re[c]ycle:♻️:3
+## s F
+bu[s]:🚌 mou[s]e:🐭 moo[s]e:🫎 ki[ss]:💋 fa[c]e:🙂 ri[c]e:🍚 mi[c]e:🐁 i[c]e:🧊 lettu[c]e:🥬:2 cactu[s]:🌵:2 mo[ss] pa[ss] gue[ss] che[ss]:♟️ fen[c]e pea[c]e:☮️ ra[c]e:🏁 ca[s]e:💼 le[ss]:➖ pie[c]e:🧩 me[ss] cla[ss]
+
+## z I
+[z]oo [z]ip [z]ebra:🦓:2 [z]ero:0️⃣:2 [z]ipper::2 [z]igzag::2 [z]oom [x]ylophone::3
+## z M
+dai[s]y:🌼:2 la[z]y::2 di[zz]y:😵:2 pu[zz]le:🧩:2 wi[z]ard:🧙:2 li[z]ard:🦎:2 de[ss]ert:🍨:2 noi[s]y:🔊:2
+## z F
+no[s]e:👃 ro[s]e:🌹 ho[s]e bu[zz] ja[zz]:🎷 pri[z]e:🏆 ma[z]e snee[z]e:🤧 free[z]e:🥶 plea[s]e noi[s]e qui[z] squee[z]e pea[s]:🫛
+
+## l I
+[l]ion:🦁:2 [l]eaf:🍃 [l]ip:👄 [l]amp:🪔 [l]ock:🔒 [l]ake [l]ight:💡 [l]adybug:🐞:3 [l]ook:👀 [l]unch:🍱 [l]awn [l]ollipop:🍭:3 [l]obster:🦞:2 [l]etter:✉️:2 [l]emonade::3 [l]ibrary:📚:3 [l]eopard:🐆:2 [ll]ama:🦙:2 [l]ist:📋 [l]oop:➰
+## l M
+ba[ll]oon:🎈:2 pi[ll]ow::2 vio[l]in:🎻:3 is[l]and:🏝️:2 po[l]ice:🚓:2 tu[l]ip:🌷:2 o[l]ive:🫒:2 ga[l]axy:🌌:3 sai[l]or::2 e[l]bow::2 umbre[ll]a:☂️:3 bu[ll]dozer::3 pe[l]ican::3
+## l F
+be[ll]:🔔 wa[ll]:🧱 hi[ll] fa[ll]:🍂 tai[l] pai[l]:🪣 poo[l] too[l]:🛠️ coo[l]:😎 ow[l]:🦉 bow[l]:🥣 ho[l]e:🕳️ ro[ll]:🧻 bott[le]:🍼:2 purp[le]:🟣:2 peop[le]:👥:2 litt[le]::2 anima[l]::3 hospita[l]:🏥:3 pee[l] oi[l]:🛢️ mea[l]
+
+## r I
+[r]ed:🔴 [r]un:🏃 [r]ain:🌧️ [r]ock:🪨 [r]ake [r]at:🐀 [r]oad:🛣️ [r]ope [r]obot:🤖:2 [r]abbit:🐇:2 [r]ocket:🚀:2 [r]ainbow:🌈:2 [r]accoon:🦝:2 [r]uler:📏:2 [r]ooster:🐓:2 [r]eindeer:🦌:2 [rh]ino:🦏:2 [r]ide [r]ip [wr]ite:✍️ [r]am:🐏 [r]ag [r]oot [r]iddle::2 [r]attle::2 [r]ound [wr]ap
+## r M
+ca[rr]ot:🥕:2 a[rr]ow:🏹:2 be[rr]y::2 pi[r]ate::2 sy[r]up::2 bu[rr]ito:🌯:3 o[r]ange:🍊:2 pa[r]ade::2 ca[r]ousel:🎠:3 so[rr]y::2 hu[rr]y::2 mi[rr]or:🪞:2 ba[rr]el:🛢️:2 a[r]ound::2 he[r]o:🦸:2 ve[r]y::2 tomo[rr]ow::3 ca[rr]y::2 fe[rr]y:⛴️:2 bo[rr]ow::2 fu[rr]y::2
+
+## sh I
+[sh]oe:👞 [sh]ip:🚢 [sh]eep:🐑 [sh]ark:🦈 [sh]ell:🐚 [sh]irt:👕 [sh]op:🏪 [sh]ow [sh]ake [sh]y [sh]ine:✨ [sh]eet [sh]ower:🚿:2 [sh]ovel::2 [sh]ampoo:🧴:2 [sh]adow::2 [sh]orts:🩳 [sh]ield:🛡️ [sh]are [s]ugar::2
+## sh M
+fi[sh]ing:🎣:2 ti[ss]ue::2 o[ce]an:🌊:2 ma[ch]ine::2 mu[sh]room:🍄:2 sta[ti]on:🚉:2 sea[sh]ell:🐚:2 mar[sh]mallow::3 para[ch]ute:🪂:3 milk[sh]ake:🥤:2 sun[sh]ine:☀️:2
+## sh F
+di[sh] wa[sh] ca[sh]:💵 pu[sh] bu[sh] wi[sh]:🌠 lea[sh] ma[sh] toothbru[sh]:🪥:2 radi[sh]::2 fini[sh]:🏁:2 jellyfi[sh]:🪼:3 fla[sh]:📸
+
+## ch I
+[ch]air:🪑 [ch]eese:🧀 [ch]icken:🐔:2 [ch]ick:🐤 [ch]in [ch]ip [ch]op [ch]alk [ch]eck:✔️ [ch]erry:🍒:2 [ch]ocolate:🍫:2 [ch]ain:⛓️ [ch]eer:📣 [ch]ew [ch]imp:🐒 [ch]ili:🌶️:2 [ch]urch:⛪ [ch]ipmunk:🐿️:2 [ch]opsticks:🥢:2
+## ch M
+tea[ch]er::2 ki[tch]en::2 ke[tch]up::2 na[ch]os::2 pic[t]ure:🖼️:2 lun[ch]box::2 adven[t]ure::3 sta[t]ue:🗽:2 ques[t]ion:❓:2
+## ch F
+wa[tch]:⌚ pea[ch]:🍑 bea[ch]:🏖️ cou[ch]:🛋️ ben[ch] ca[tch] ma[tch] ha[tch]:🐣 pin[ch]:🤏 ostri[ch]::2 tou[ch] tea[ch] coa[ch] wren[ch]:🔧
+
+## j I
+[j]am [j]ar:🫙 [j]et:🛩️ [j]eep:🚙 [j]uice:🧃 [j]ump [j]og:🏃 [j]ug [j]eans:👖 [j]uggle:🤹:2 [j]ungle::2 [g]iraffe:🦒:2 [g]iant::2 [g]erm:🦠 [j]oy:😄
+## j M
+pa[j]amas::3 ma[g]ic:🪄:2 an[g]el:👼:2 ve[g]etable::3 en[g]ine:🚂:2 ba[dg]er:🦡:2 he[dg]ehog:🦔:2 ban[j]o:🪕:2 ener[g]y:⚡:3
+## j F
+ca[ge] sta[ge] fri[dge] ba[dge]:📛 villa[ge]:🏘️:2 banda[ge]:🩹:2 messa[ge]:💬:2 ju[dge]:⚖️
+
+## v I
+[v]an:🚐 [v]et [v]est:🦺 [v]ase:🏺 [v]ine [v]olcano:🌋:3 [v]alentine:💌:3 [v]oice:🗣️ [v]ideo:📹:3 [v]ote:🗳️ [v]iolet:🪻:3 [v]olleyball:🏐:3
+## v M
+ri[v]er::2 o[v]en::2 bea[v]er:🦫:2 clo[v]er:🍀:2 di[v]er:🤿:2 ele[v]en::3 tele[v]ision:📺:4 a[v]ocado:🥑:4 sil[v]er:🥈:2 mo[v]ie:🎬:2
+## v F
+fi[ve]:5️⃣ lo[ve]:💕 gi[ve] ca[ve] hi[ve] di[ve]:🤿 sto[ve] slee[ve] cur[ve] twel[ve]:🕛
+
+## th I
+[th]umb:👍 [th]ree:3️⃣ [th]in [th]ick [th]ink:🤔 [th]ank:🙏 [th]ing [th]irsty::2 [th]irteen::2 [th]irty::2 [th]under:⛈️:2 [th]ermometer:🌡️:4 [th]eater:🎭:3 [th]ird:🥉 [th]read:🧵 [th]row
+## th M
+bir[th]day:🎂:2 no[th]ing::2 some[th]ing::2 heal[th]y::2 too[th]paste::2 mou[th]wash::2 ba[th]room::2 ste[th]oscope:🩺:3
+## th F
+ba[th]:🛁 tee[th]:😁 mou[th]:👄 pa[th] mo[th] too[th]:🦷 ear[th]:🌍 nor[th] mon[th] clo[th] bo[th] ma[th] slo[th]:🦥 sou[th] fif[th] brea[th]
+
+## dh I
+[th]is:👇 [th]at:👉 [th]ese [th]ose [th]ey [th]en [th]ere
+## dh M
+fea[th]er:🪶:2 mo[th]er:👩:2 fa[th]er:👨:2 bro[th]er::2 wea[th]er:🌦️:2 toge[th]er::3 grandmo[th]er:👵:3 grandfa[th]er:👴:3
+## dh F
+smoo[th] brea[the] ba[the]:🛀
+
+## sbl I
+[sp]oon:🥄 [sp]ider:🕷️:2 [sp]ace [sp]in [sp]ot [sp]onge:🧽 [st]ar:⭐ [st]op:🛑 [st]ick [st]one:🪨 [st]amp [st]airs [st]ory::2 [st]eak:🥩 [st]ore:🏬 [st]icker::2 [st]arfish::2 [st]ep [sk]y [sk]i:⛷️ [sk]ate:⛸️ [sk]unk:🦨 [sk]irt [sk]ip [sc]arf:🧣 [sc]ooter:🛴:2 [sch]ool:🏫 [sk]ateboard:🛹:2 [sm]ile:😊 [sm]ell [sm]all [sm]art:🤓 [sm]oothie::2 [sn]ake:🐍 [sn]ail:🐌 [sn]ow:❄️ [sn]ack [sn]ap [sw]im:🏊 [sw]ing [sw]an:🦢 [sw]eet:🍬 [sw]eater::2 [sw]eep [str]ing [str]aw [str]awberry:🍓:3 [str]eet [str]ong:💪 [spr]ing [spl]ash:💦 [scr]ew:🔩 [squ]are:🟦 [squ]irrel::2 [squ]id:🦑
+## sbl F
+ne[st]:🪺 toa[st]:🍞 ma[sk]:😷 de[sk] fa[st] we[st] be[st] du[st] fir[st]:🥇 di[sk]:💿 la[st]
+
+## lbl I
+[bl]ue:🔵 [bl]ack:⚫ [bl]ock [bl]anket::2 [bl]ow:🌬️ [bl]ueberry:🫐:3 [bl]ouse:👚 [cl]ock:🕐 [cl]oud:☁️ [cl]own:🤡 [cl]ap:👏 [cl]imb:🧗 [cl]ean [cl]ip:📎 [cl]othes [fl]ag:🚩 [fl]y:🪰 [fl]ower:🌸:2 [fl]oor [fl]ute:🪈 [fl]ashlight:🔦:2 [fl]amingo:🦩:3 [fl]ip-flop:🩴:2 [fl]at [gl]ass [gl]ove:🧤 [gl]ue [gl]obe:🌐 [gl]ow [pl]ane:✈️ [pl]ay [pl]ate:🍽️ [pl]ant:🪴 [pl]um [pl]anet:🪐:2 [pl]ug:🔌 [pl]us:➕ [pl]ayground:🛝:2 [sl]ide:🛝 [sl]ed:🛷 [sl]eep:😴 [sl]ipper::2 [sl]ow [sl]ip
+
+## rbl I
+[br]ead:🍞 [br]ush:🖌️ [br]idge:🌉 [br]own:🟤 [br]ick:🧱 [br]oom:🧹 [br]anch [br]ain:🧠 [br]acelet::2 [cr]ab:🦀 [cr]own:👑 [cr]ayon:🖍️:2 [cr]y:😭 [cr]acker::2 [cr]ocodile:🐊:3 [cr]eam [cr]ow [cr]ane:🏗️ [dr]um:🥁 [dr]ess:👗 [dr]ink:🥤 [dr]ip:💧 [dr]aw [dr]eam:💭 [dr]op [dr]ive:🚗 [fr]og:🐸 [fr]uit [fr]iend:👫 [fr]ies:🍟 [fr]ee:🆓 [fr]own:☹️ [gr]ass [gr]apes:🍇 [gr]een:🟢 [gr]ay [gr]andma:👵:2 [gr]andpa:👴:2 [gr]ow:🌱 [gr]asshopper:🦗:3 [gr]in:😁 [pr]etzel:🥨:2 [pr]ince:🤴 [pr]int:🖨️ [pr]ice:🏷️ [tr]ee:🌳 [tr]ain:🚆 [tr]uck:🚚 [tr]actor:🚜:2 [tr]ash:🗑️ [tr]ay [tr]iangle:🔺:3 [tr]ip [tr]ick [tr]umpet:🎺:2 [tr]ampoline::3 [tr]easure::2 [tr]ack:🛤️
+
+## vr I
+[ar]m:💪 [ar]t:🎨 [ear]:👂 [air]
+## vr M
+f[ar]m b[ar]n p[ar]k:🏞️ c[ar]d:🃏 d[ar]k:🌑 h[ear]t:❤️ m[ar]ker::2 p[ar]ty:🎉:2 b[ar]k h[ar]p c[or]n:🌽 h[or]n:📯 h[or]se:🐴 b[oar]d f[or]t:🏰 b[ir]d:🐦 g[ir]l:👧 d[ir]t n[ur]se p[ur]se:👛 t[ur]tle:🐢:2 w[or]m:🪱 w[or]d w[or]k w[or]ld:🌎 c[ur]l s[ur]f:🏄 t[ur]n:↩️ f[er]n:🌿 p[ear]l b[ear]d:🧔 st[or]m:🌩️ sh[ar]p ch[ar]t:📊
+## vr F
+c[ar]:🚗 f[ar] d[oor]:🚪 f[our]:4️⃣ m[ore] p[our] r[oar]:🦁 f[ur] butt[er]:🧈:2 wint[er]:❄️:2 doct[or]::2 comput[er]:💻:3 tow[er]:🗼:2 farm[er]::2 bak[er]::2 tig[er]:🐯:2 h[air]:💇 b[ear]:🐻 p[ear]:🍐 f[air]:🎡 p[air] d[eer]:🦌 g[ear]:⚙️ y[ear] h[ear]:👂 n[ear] f[ire]:🔥 t[ire]:🛞 w[ire]

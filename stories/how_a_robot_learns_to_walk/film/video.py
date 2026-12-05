@@ -1,0 +1,170 @@
+"""How a Robot Learns to Walk: eight boards, each drawn in step with the narration.
+
+Every time comes from the narration (line() and word()), so the drawing follows the script if the words change. There is one
+hand, so on each board the drawings come one after another: a call with `at=` waits for its word, a call without follows on."""
+from wb import *
+from sfkit import line, word, DUR
+import icons
+from cast import *
+
+def at(w, line_no=None, shift=0.0, nth=0):
+    """When the narration says this word (in this line), moved by `shift` seconds: at("robot", 4, -.2)."""
+    return word(w, nth, line_no) + shift
+
+
+# ============================================================ board 1: the hook (lines 0 and 1)
+b1 = Board(seed=1)
+t = b1.text("How a robot learns to walk", (960, 160), 96, align="c", at=0.25, dur=1.55)
+b1.underline(t, color=RED, dur=.25)
+b1.put(icons.robot, (470, 590), 440, at=at("robot", 0, -.1), dur=1.4)
+b1.text("?", (250, 760), 120, color=RED, at=at("legs", 0), dur=.25)
+b1.text("?", (650, 740), 90, color=RED, dur=.2)
+b1.line((170, 800), (1750, 800), at=line(1) + .05, dur=.5)
+b1.arrow((700, 430), (1180, 560), color=BLUE, bend=.28, at=at("works"), dur=.7)
+b1.text("by itself", (950, 330), 58, color=BLUE, align="c", at=at("itself", 1, -.15), dur=.6)
+b1.put(fallen, (1400, 640), 420, at=at("falling", 1, -.1), dur=1.05)
+lot = b1.text("a LOT.", (1400, 960), 96, color=RED, align="c", at=at("a", 1), dur=.6)
+b1.underline(lot, color=RED, dur=.2, double=True)
+
+# ============================================================ board 2: too much to write down (lines 2 and 3)
+b2 = Board(start=b1.wipe(at=line(2) - .95), seed=2)
+b2.put(icons.robot, (300, 560), 500, at=line(2) + .05, dur=1.6)
+m = b2.text("12 motors", (560, 300), 70, color=BLUE, at=at("dozen"), dur=.7)
+b2.arrow((560, 340), (392, 668), color=BLUE, bend=-.12, dur=.35)
+b2.text("what should\neach one do?", (540, 500), 54, at=at("decide"), dur=1.4)
+b2.put(icons.clock, (640, 800), 190, at=at("many", 2, -.2), dur=.8)
+b2.text("50 × a second", (760, 822), 56, color=RED, dur=.8)
+b2.put(icons.book, (1330, 240), 250, at=line(3) + .1, dur=1.3)
+r = b2.text("rules", (1330, 420), 60, align="c", at=at("write"), dur=.45)
+b2.cross((1210, 150, 1450, 340), at=at("rules", 3, -.1), dur=.4, width=8)
+b2.text("senses", (980, 716), 50, at=at("engineers", 3, -.1), dur=.45)
+b2.arrow((1150, 700), (1215, 700), dur=.2)
+b2.put(network, (1420, 700), 400, at=at("give"), dur=1.75)
+b2.arrow((1610, 700), (1675, 700), dur=.2)
+b2.text("motors", (1695, 716), 50, dur=.4)
+nn = b2.text("a neural network", (1420, 990), 68, color=BLUE, align="c", at=at("neural", 3, .55), dur=.85)
+b2.highlight(nn, dur=.3)
+
+# ============================================================ board 3: tries and rewards (lines 4 to 6)
+b3 = Board(start=b2.wipe(at=line(4) - .95), seed=3)
+b3.put(icons.brain, (270, 280), 250, at=line(4) + .05, dur=1.0)
+b3.text("knows nothing", (270, 480), 50, align="c", at=at("nothing", 4, -.2), dur=.7)
+b3.arrow((450, 280), (590, 280), at=at("tries", 4, -.2), dur=.25)
+b3.put(icons.dice, (740, 280), 190, dur=.75)
+b3.text("random moves", (740, 480), 50, align="c", dur=.7)
+b3.arrow((890, 280), (1030, 280), at=at("robot", 4, -.45), dur=.25)
+b3.put(fallen, (1370, 290), 400, dur=1.0)
+b3.line((1110, 444), (1700, 444), dur=.25)
+b3.text("falls flat", (1400, 530), 56, color=RED, align="c", dur=.5)
+sc = b3.text("score: 3", (130, 760), 76, at=at("try", 5, -.25), dur=.75)
+b3.box(sc, color=INK, dur=.35, pad=22)
+rw = b3.text("= reward", (500, 760), 90, color=RED, at=at("called", 5, -.1), dur=.8)
+b3.highlight(rw, dur=.3)
+b3.text("+ moving forward", (1060, 700), 60, color=GREEN, at=at("moving", 6, -.3), dur=.95)
+b3.text("+ staying upright", (1060, 810), 60, color=GREEN, at=at("staying", 6, -.2), dur=.95)
+b3.text("- falling", (1060, 920), 60, color=RED, at=at("off", 6, -.05), dur=.6)
+b3.brace((1030, 940), (1030, 650), color=GREY, dur=.4)
+
+# ============================================================ board 4: the loop (lines 7 and 8)
+b4 = Board(start=line(7) - .72, enter="slide", seed=4)
+b4.put(icons.brain, (270, 250), 230, at=line(7) + .0, dur=.9)
+b4.arrow((270, 380), (270, 500), color=BLUE, at=at("nudged", 7, -.1), dur=.3)
+b4.text("a little better", (270, 590), 54, color=BLUE, align="c", dur=.75)
+b4.text("+ more points", (270, 720), 54, color=GREEN, align="c", at=at("scored", 7, -.2), dur=.7)
+CX, CY = 1180, 430
+tr = b4.text("TRY", (CX, 205), 80, align="c", at=at("try", 8), dur=.3)
+b4.arrow((CX + 150, 200), (CX + 265, 400), color=BLUE, bend=-.3, dur=.2)
+sc4 = b4.text("SCORE", (CX + 250, 520), 80, color=RED, align="c", dur=.4)
+b4.arrow((CX + 110, 590), (CX - 110, 590), color=BLUE, bend=-.3, dur=.2)
+ad = b4.text("ADJUST", (CX - 250, 520), 80, color=BLUE, align="c", dur=.45)
+b4.arrow((CX - 265, 400), (CX - 150, 200), color=BLUE, bend=-.3, dur=.2)
+b4.put(icons.robot, (CX, 400), 190, dur=.55, pose="walk")
+rl = b4.text("reinforcement learning", (CX - 30, 900), 92, align="c", at=at("reinforcement", 8, .1), dur=1.3)
+b4.highlight(rl, dur=.35)
+b4.underline(rl, color=RED, dur=.25, gap=22)
+
+# ============================================================ board 5: practice in a simulation (lines 9 to 11)
+b5 = Board(start=b4.wipe(at=line(9) - .95), seed=5)
+mt = b5.text("millions of tries", (100, 170), 84, at=at("millions", 9, -.35), dur=1.1)
+b5.underline(mt, color=RED, dur=.25)
+b5.put(broken, (290, 580), 400, at=at("real", 9, -.3), dur=1.4)
+b5.line((90, 770), (500, 770), dur=.2)
+b5.text("broken!", (290, 880), 64, color=RED, align="c", dur=.5)
+b5.put(icons.monitor, (960, 560), 600, at=line(10) + .1, dur=1.0)
+b5.text("simulation", (960, 310), 72, color=BLUE, align="c", at=at("simulation", 10, -.1), dur=.8)
+b5.put(sim_world, (960, 560), 600, at=at("video", 10, -.15), dur=1.2)
+b5.text("real physics", (960, 880), 60, color=BLUE, align="c", at=at("realistic", 10, .1), dur=.75)
+first = True
+for row in range(3):
+    for col in range(3):
+        b5.put(icons.robot, (1470 + col * 150, 330 + row * 170), 120, at=at("thousands") if first else None, dur=.2, pose=("stand", "walk", "shuffle")[(row + col) % 3], joints=False); first = False
+b5.text("× 1000s", (1620, 800), 64, color=BLUE, align="c", dur=.45)
+b5.text("years", (1270, 980), 76, at=at("years"), dur=.45)
+b5.arrow((1490, 955), (1590, 955), dur=.2)
+hr = b5.text("hours", (1625, 980), 76, color=RED, at=at("hours", 11, -.3), dur=.45)
+b5.ring(hr, color=RED, dur=.3, pad=10)
+
+# ============================================================ board 6: the learning curve (line 12)
+b6 = Board(start=line(12) - .72, enter="slide", seed=6)
+b6.axes((240, 930), 1500, 780, xlabel="practice", ylabel="score", at=line(12) + .0, dur=.8, size=56)
+b6.plot([(250, 900), (400, 896), (560, 892), (700, 882)], dur=.25)
+b6.put(fallen, (520, 772), 240, at=at("terrible", 12, -.2), dur=.7, stars=False)
+b6.text("falls", (520, 690), 54, color=RED, align="c", dur=.25)
+b6.plot([(700, 882), (820, 852), (940, 782), (1040, 700)], dur=.22)
+b6.put(icons.robot, (850, 690), 230, at=at("shuffles", 12, -.3), dur=.62, pose="shuffle")
+b6.text("shuffles", (850, 520), 54, align="c", dur=.3)
+b6.plot([(1040, 700), (1150, 610), (1260, 540), (1350, 490)], dur=.2)
+b6.put(icons.robot, (1150, 470), 230, at=at("steps", 12, -.3), dur=.6, pose="walk")
+b6.text("steps", (1150, 300), 54, align="c", dur=.22)
+b6.plot([(1350, 490), (1460, 440), (1580, 410), (1700, 400)], dur=.2)
+b6.put(icons.robot, (1540, 262), 230, at=at("strides", 12, -.1), dur=.7, pose="stride", eyes="happy", lean=5)
+st = b6.text("strides!", (1290, 170), 64, color=GREEN, align="c", dur=.35)
+b6.underline(st, color=GREEN, dur=.15)
+
+# ============================================================ board 7: the real world is different (lines 13 and 14)
+b7 = Board(start=b6.wipe(at=line(13) - .95), seed=7)
+b7.put(icons.robot, (330, 300), 270, at=line(13) + .0, dur=.6, pose="walk")
+b7.line((130, 432), (640, 432), dur=.15)
+b7.put(icons.sun, (560, 150), 120, dur=.2)
+b7.text("the real world", (390, 520), 58, align="c", dur=.38)
+b7.text("≠", (790, 380), 190, color=RED, at=at("never", 13, .0), dur=.35)
+b7.put(sim_screen, (1260, 290), 400, dur=.95)
+b7.text("the game", (1260, 520), 58, color=BLUE, align="c", dur=.4)
+kc = b7.text("so keep changing the game:", (110, 670), 62, color=BLUE, at=at("keeps", 14, -.5), dur=1.1)
+b7.underline(kc, color=BLUE, dur=.2)
+# slippery
+b7.put(icons.robot, (340, 850), 200, at=at("slippery", 14, -.3), dur=.5, pose="wobble", eyes="wide", lean=-12)
+b7.line((180, 950), (560, 950), color=BLUE, dur=.1)
+for x in (220, 300, 440, 510): b7.line((x, 972), (x + 22, 958), color=BLUE, width=3, dur=.03)
+b7.text("slippery", (640, 900), 50, dur=.35)
+# bumpy
+b7.put(icons.robot, (1000, 836), 200, at=at("bumpy", 14, -.25), dur=.5, pose="walk")
+b7.curve([(840, 950), (890, 930), (940, 952), (990, 932), (1050, 950), (1110, 930), (1170, 950)], color=GREEN, dur=.15)
+b7.text("bumpy", (1130, 880), 50, dur=.3)
+# shoves
+b7.put(icons.robot, (1560, 850), 200, at=at("sudden", 14, -.1), dur=.5, pose="wobble", eyes="wide", lean=10)
+b7.line((1400, 950), (1740, 950), dur=.1)
+b7.arrow((1380, 800), (1490, 800), color=RED, width=8, dur=.15)
+b7.text("shoves", (1700, 880), 50, color=RED, dur=.3)
+
+# ============================================================ board 8: out into the world (lines 15 to 17)
+b8 = Board(start=line(15) - .72, enter="slide", seed=8)
+b8.put(icons.brain, (230, 280), 220, at=at("trained", 15, -.45), dur=.8)
+b8.put(icons.check, (350, 170), 80, dur=.15)
+b8.arrow((380, 300), (640, 360), color=BLUE, bend=.2, at=at("copied", 15, -.05), dur=.35)
+b8.text("copy", (500, 240), 54, color=BLUE, align="c", dur=.3)
+b8.put(icons.robot, (840, 500), 480, at=at("real", 15, -.4), dur=1.5, pose="stride", eyes="happy", lean=4)
+b8.line((110, 745), (1240, 745), at=at("walks", 16, -.1), dur=.35)
+b8.put(icons.sun, (1660, 180), 180, dur=.4)
+for i, x in enumerate((230, 470, 1110)): b8.put(icons.grass, (x, 670), 170, at=at("grass", 16, -.15) if i == 0 else None, dur=.22)
+b8.path([(1240, 745), (1240, 675), (1370, 675), (1370, 605), (1500, 605), (1500, 535), (1630, 535), (1630, 465), (1810, 465)], at=at("stairs", 16, -.15), dur=.6)
+b8.arrow((420, 470), (600, 470), color=RED, width=9, at=at("pushed", 16, -.15), dur=.25)
+b8.text("push!", (420, 430), 54, color=RED, dur=.35)
+b8.text("It was never told how.", (960, 880), 72, align="c", at=at("never", 17, -.35), dur=1.1)
+pr = b8.text("It practiced.", (960, 1010), 104, color=RED, align="c", at=at("practiced", 17, -.2), dur=.9)
+b8.highlight(pr, dur=.4)
+
+BOARDS = [b1, b2, b3, b4, b5, b6, b7, b8]
+
+if __name__ == "__main__":
+    run_film(BOARDS, cast=sheet)
