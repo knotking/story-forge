@@ -1,0 +1,52 @@
+{
+  "voice": {
+    "engine": "piper",
+    "voice": "en_GB-alan-medium",
+    "stretch": 1.0,
+    "pitch": 1.0
+  },
+  "lead": 0.6,
+  "gap": 0.45,
+  "tail": 2.0,
+  "poster": 78,
+  "lines": [
+    "How do you know if a number is prime?",
+    "A prime divides only by one and by itself, like seven. Six is not prime: it is two times three.",
+    {
+      "text": "Secret codes on computers need huge primes, so we need a test that is fast and certain.",
+      "gap": 1.3
+    },
+    "The oldest test is to try dividing by every smaller number, up to the square root.",
+    {
+      "text": "The ancient Greeks knew it. But for a number with hundreds of digits, it would take far too long.",
+      "gap": 1.3
+    },
+    "Fermat found a shortcut. It is very quick, and every prime passes it.",
+    {
+      "text": "But some numbers that are not prime pass it too. They are impostors.",
+      "gap": 1.3
+    },
+    "Later tests fixed that by tossing coins, or by trusting a guess that nobody has proved.",
+    {
+      "text": "Fast, sure, and no luck: nobody could get all three.",
+      "gap": 1.3
+    },
+    {
+      "text": "Then, in two thousand and two, three researchers in Kanpur, India, did it: Agrawal, Kayal and Saxena.",
+      "gap": 1.3
+    },
+    "Their idea was to use a formula with a letter in it, instead of plain numbers.",
+    "Multiply out X plus one, five times. You get one, five, ten, ten, five, one.",
+    {
+      "text": "The middle numbers all divide by five. That happens for primes, and only for primes.",
+      "gap": 1.3
+    },
+    "With four you get one, four, six, four, one. Six does not divide by four, so four is caught.",
+    {
+      "text": "For a huge number the formula is far too long, so they fold it into a short one, and check it a few times.",
+      "gap": 1.3
+    },
+    "And they proved that no impostor can pass every check.",
+    "So a computer can always tell if a number is prime, quickly and with certainty. That is what PRIMES is in P means."
+  ]
+}

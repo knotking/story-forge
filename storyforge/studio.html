@@ -68,7 +68,8 @@
   #stage.live { position:relative; aspect-ratio:auto; max-height:none; max-width:none; flex:1; min-height:0; align-self:stretch; }
   body.bookstory { grid-template-columns:minmax(0,1fr) var(--wr, minmax(300px,390px)); } body.bookstory section, body.bookstory #strip, body.bookstory #strip + div, body.bookstory #chips,
   body.bookstory #bPlay, body.bookstory #bPreview, body.bookstory #bShareTop, body.bookstory #bRender, body.bookstory #bCompare { display:none; } #liveFull { position:absolute; right:8px; bottom:8px; z-index:2; opacity:.85; font-size:12px; padding:4px 10px; }
-  #cine { display:flex; flex-direction:column; gap:8px; flex:none; } #cine[hidden] { display:none; } #cnForm { display:flex; flex-direction:column; gap:10px; max-height:38vh; overflow:auto; padding:8px 2px; }
+  #cine { display:flex; flex-direction:column; gap:8px; flex:none; } #cine[hidden] { display:none; } #posts { flex:none; } #poForm { display:flex; flex-direction:column; gap:8px; max-height:46vh; overflow:auto; padding:8px 2px; }
+  #poForm label { font-size:11px; color:var(--dim); display:flex; flex-direction:column; gap:3px; } #poForm textarea { min-height:110px; } #poForm h4 { margin:6px 0 0; font-size:13px; } #cnForm { display:flex; flex-direction:column; gap:10px; max-height:38vh; overflow:auto; padding:8px 2px; }
   #cnForm label { font-size:12px; color:var(--dim); display:flex; flex-direction:column; gap:3px; } #cnForm .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; } #cnForm textarea { min-height:44px; }
   #cnForm label.inline { flex-direction:row; align-items:center; gap:6px; } a.btnlike.primary { background:var(--accent); color:var(--on); border-color:var(--accent); font-weight:600; } a.btnlike { flex:none; padding:6px 12px; border:1px solid var(--line); border-radius:8px; text-decoration:none; color:inherit; }
   .scard .pic .kind { position:absolute; right:8px; top:8px; background:#000b; color:#fff; padding:2px 8px; border-radius:999px; font-size:11px; } #stage .empty { color:#aab; padding:24px; text-align:center; }
@@ -112,7 +113,7 @@
   #homeGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
   .scard { border:1px solid var(--line); border-radius:12px; background:var(--panel); overflow:hidden; cursor:pointer; text-align:left; padding:0; color:inherit; font:inherit; display:flex; flex-direction:column; }
   .scard:hover, .scard:focus-visible { border-color:var(--accent); outline:none; } .scard .pic { aspect-ratio:16/9; background:var(--field); display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:13px; position:relative; }
-  .scard .pic img { width:100%; height:100%; object-fit:cover; display:block; } .scard .badge { position:absolute; left:8px; top:8px; background:var(--accent); color:var(--on); border-radius:999px; padding:1px 9px; font-size:11px; }
+  .scard .pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }   /* out of the flow, so a tall (vertical) poster cannot stretch its card and its whole row */ .scard .badge { position:absolute; left:8px; top:8px; background:var(--accent); color:var(--on); border-radius:999px; padding:1px 9px; font-size:11px; }
   .scard .txt { padding:10px 12px 12px; } .scard .del { float:right; margin-top:8px; font-size:12px; color:var(--dim); border-radius:999px; padding:2px 8px; } .scard .del:hover, .scard .del.sure { color:#f0609e; outline:1px solid #f0609e; }
   #homeNote { margin:0 0 14px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); max-width:760px; } #homeNote button { font-size:12px; padding:2px 10px; margin-left:8px; } #homeTrash { margin-top:26px; color:var(--dim); } #homeTrash summary { cursor:pointer; } .scard b { display:block; font-size:15px; overflow-wrap:anywhere; } .scard small { color:var(--dim); }
   #addForm { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:16px 18px; margin-bottom:20px; max-width:760px; display:flex; flex-direction:column; gap:10px; } #addForm[hidden] { display:none; }
@@ -266,10 +267,16 @@
 </div>
 <main>
   <div id="flow" hidden role="status" aria-live="polite"></div>
+  <div id="posts" hidden>
+    <details id="poSet"><summary>📣 Posts: title, description and hashtags for YouTube and LinkedIn</summary><div id="poForm"></div></details>
+  </div>
   <div id="stage"><div class="empty">No preview yet.</div></div>
   <div id="cine" hidden>
     <div class="row"><button id="cnRender" title="Make the MP4 video file of this film, with its sound. It takes about a minute.">● Render video</button><a id="cnDown" class="btnlike" download hidden>⬇ Download video</a><span class="hint" id="cnNote" style="flex:3"></span></div>
     <details id="cnSet"><summary>Voice-over, look and sound</summary><div id="cnForm"></div></details>
+  </div>
+  <div id="pyf" hidden>
+    <details id="pfSet" open><summary>🎙 Narrator's voice</summary><div id="pfForm"></div></details>
   </div>
   <div id="strip"></div>
   <div><div class="label">Timeline (click a line to jump there and point at it)</div><div id="tl"></div></div>
@@ -560,7 +567,7 @@ async function open(n, keep) {
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }
   S = s; document.querySelectorAll('.story').forEach(e => e.classList.toggle('on', e.dataset.n === n));
   if (!atHome()) $('title').textContent = `${s.cfg.title || n}${s.end ? ' · ' + s.end.toFixed(0) + ' seconds' : ''}${s.voices_stale ? ' · script changed since last preview' : ''}`;
-  drawCine(); storyTabs(); drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
+  drawCine(); drawPyfilm(); drawPosts(); storyTabs(); drawLines(); drawSound(); if (document.activeElement !== $('code')) $('code').value = s.scene; drawStage(); drawTimeline(); drawChat(); drawShare(); drawPrevis(); drawUsage(); drawChips();
   if (!document.querySelector('#p-cast.on :focus')) { CA = Object.entries(S.cfg.cast || {}).map(([id, c]) => ({id, ...c, look:{...(c.look || {})}})); drawCast(); }
 }
 async function newStory(idea) {
@@ -742,6 +749,46 @@ $('bCompare').onclick = () => { comparing = !comparing; $('bCompare').classList.
 $('bPlay').onclick = () => { picked = null; drawStage(); const v = $('stage').querySelector('video'); if (v) v.play(); else $('log').textContent = 'No preview video yet. Press Rebuild preview.'; };
 /* ---- a cinematic story: render and download its video; change its voice-over, look and sound levels */
 let CNFOR = null, CNDIRTY = false;
+let POFOR = null, PODIRTY = false;
+function drawPosts() { $('posts').hidden = !S; if (!S) { POFOR = null; return; }       /* every story: what to paste beside the video on YouTube and LinkedIn; kept under "posts" in story.json */
+  if (POFOR === cur && PODIRTY) return; POFOR = cur; PODIRTY = false;
+  const po = S.cfg.posts || {}, y = po.youtube || {}, l = po.linkedin || {}, tags = a => (a || []).map(t => '#' + String(t).replace(/^#/, '').replace(/\s+/g, '')).join(' ');
+  $('poForm').innerHTML = `<span class="hint">${po.youtube || po.linkedin ? 'Change anything, then Save. Copy puts a block on the clipboard, ready to paste on the site.' : 'Nothing written yet. Type your own, or let the assistant write them from this story.'}</span>
+    <h4>YouTube</h4><label>Title <span id="poCount"></span><input id="poYtTitle" maxlength="100" value="${esc(y.title || '')}"></label>
+    <label>Description<textarea id="poYtDesc">${esc(y.description || '')}</textarea></label><label>Hashtags<input id="poYtTags" value="${esc(tags(y.hashtags))}" placeholder="#Animation #Explained"></label>
+    <div class="row"><button id="poCopyYtT">Copy title</button><button id="poCopyYtD">Copy description and hashtags</button></div>
+    <h4>LinkedIn</h4><label>Post<textarea id="poLiText">${esc(l.text || '')}</textarea></label><label>Hashtags<input id="poLiTags" value="${esc(tags(l.hashtags))}" placeholder="#Storytelling #Animation"></label>
+    <div class="row"><button id="poCopyLi">Copy post and hashtags</button></div>
+    <div class="row"><button id="poSave" class="primary">Save</button><button id="poWrite" title="The assistant reads this story and writes the posts; you can change them afterwards">✍ Write them for me</button><span class="hint" id="poNote" style="flex:3"></span></div>`;
+  const list = v => v.split(/[\s,]+/).map(t => t.replace(/^#/, '')).filter(Boolean), count = () => { $('poCount').textContent = `(${$('poYtTitle').value.length} of 100)`; }; count();
+  const now = () => ({youtube:{title:$('poYtTitle').value.trim(), description:$('poYtDesc').value.trim(), hashtags:list($('poYtTags').value)}, linkedin:{text:$('poLiText').value.trim(), hashtags:list($('poLiTags').value)}});
+  const copy = async (b, text) => { try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (e) { $('poNote').textContent = 'The browser did not allow copying; select the text and copy it.'; } };
+  $('poForm').oninput = () => { PODIRTY = true; count(); };
+  $('poCopyYtT').onclick = e => copy(e.target, $('poYtTitle').value.trim());
+  $('poCopyYtD').onclick = e => copy(e.target, [$('poYtDesc').value.trim(), tags(list($('poYtTags').value))].filter(Boolean).join('\n\n'));
+  $('poCopyLi').onclick = e => copy(e.target, [$('poLiText').value.trim(), tags(list($('poLiTags').value))].filter(Boolean).join('\n\n'));
+  $('poSave').onclick = async () => { S.cfg.posts = now(); PODIRTY = false; if (await save('config', {cfg:S.cfg}, 'Posts saved.')) $('poNote').textContent = 'Saved.'; };
+  $('poWrite').onclick = async () => { $('poNote').textContent = 'Asking…';
+    const r = await api(`/api/story/${cur}/ask`, {prompt:'Write the posts for this story: a YouTube title, description and hashtags, and a LinkedIn post with hashtags. Save them under "posts" in story.json as CLAUDE.md describes, and change nothing else.', agent:$('agent').value});
+    if (!r.ok) { $('poNote').textContent = r.error || 'Still working on the previous request; try again when it is done.'; return; }
+    PODIRTY = false; POFOR = null; $('poNote').textContent = r.queued ? 'Added to the line: it starts when the current work is done.' : 'The assistant is writing them; they appear here when it is done.'; if (!r.queued) await open(cur, true); poll(); }; }
+let PFFOR = null, PFDIRTY = false;
+function drawPyfilm() { const c = S && S.pyfilm; $('pyf').hidden = !c; if (!c) { PFFOR = null; return; }       /* a film drawn in Python (whiteboard, map, pixel ...): choose who narrates it */
+  if (PFFOR === cur && PFDIRTY) return; PFFOR = cur; PFDIRTY = false;
+  const v = c.voice || {}, pre = Object.entries(META.presets || {}).filter(([, p]) => p.engine === 'piper' || p.engine === 'flite'), known = new Set(pre.map(([, p]) => p.voice));
+  const extra = (META.piper_voices || []).filter(x => !known.has(x)), match = pre.find(([, p]) => p.engine === v.engine && p.voice === v.voice && Math.abs((p.pitch || 1) - (v.pitch || 1)) < 0.01);
+  const sl = (id, label, val, lo, hi) => `<label>${label} <output>${(+val).toFixed(2)}</output><input type="range" id="${id}" min="${lo}" max="${hi}" step="0.05" value="${val}"></label>`;
+  $('pfForm').innerHTML = `<div class="grid"><label>Voice<select id="pfVoice"><option value="">${esc(v.voice || 'Current voice')} (as it is)</option>${pre.map(([k]) => `<option value="p:${esc(k)}" ${match && match[0] === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}${extra.map(x => `<option value="v:${esc(x)}">${esc(x)}</option>`).join('')}</select></label>
+    ${sl('pfStretch', 'Speaking pace (higher is slower)', v.stretch || 1, 0.7, 1.5)}${sl('pfPitch', 'Voice pitch', v.pitch || 1, 0.6, 1.6)}</div>
+    <span class="hint">The pictures are timed to the narrator, so the film is drawn again for a new voice (about a minute or two). Undo brings the old voice back.${c.others.length ? ' Lines spoken by other voices in this film keep theirs.' : ''}</span>
+    <div class="row"><button id="pfListen" title="Hear the chosen voice say the film's first line">Listen to the voice</button><button id="pfSave" class="primary">Use this voice and make the film again</button><span class="hint" id="pfNote" style="flex:3"></span></div>`;
+  const pick = () => { const x = $('pfVoice').value; return x.startsWith('p:') ? META.presets[x.slice(2)] : x.startsWith('v:') ? {engine:'piper', voice:x.slice(2)} : null; };
+  const voiceNow = () => ({...(pick() || v), stretch:+$('pfStretch').value, pitch:+$('pfPitch').value});
+  $('pfForm').oninput = e => { PFDIRTY = true; const o = e.target.parentElement.querySelector('output'); if (o) o.textContent = (+e.target.value).toFixed(2); };
+  $('pfVoice').onchange = () => { const p = pick(); if (p) { $('pfStretch').value = p.stretch || 1; $('pfPitch').value = p.pitch || 1; $('pfForm').querySelectorAll('output').forEach(o => o.textContent = (+o.parentElement.querySelector('input').value).toFixed(2)); } PFDIRTY = true; };
+  $('pfListen').onclick = async () => { const r = await api(`/api/story/${cur}/sample`, {voice:voiceNow(), text:c.first || undefined}); if (r.url) new Audio(r.url).play(); else $('pfNote').textContent = r.error || 'The voice could not be played.'; };
+  $('pfSave').onclick = async () => { $('pfNote').textContent = 'Saving…'; const r = await api(`/api/story/${cur}/pyfilm`, {voice:voiceNow()});
+    if (r.error || !r.ok) { $('pfNote').textContent = r.error || 'Another job is still running; try again when it finishes.'; return; } PFDIRTY = false; $('pfNote').textContent = 'The narrator is speaking the lines again and the film is being drawn; it reloads when that is done.'; poll(); }; }
 function drawCine() { const c = S && S.cinematic; $('cine').hidden = !c; if (!c) { CNFOR = null; return; }
   const stale = S.video && S.video_mtime < S.page_mtime - 1; $('cnDown').hidden = !S.video; $('cnDown').href = `/file/${cur}/${cur}.mp4?t=${S.video_mtime}`; $('cnDown').setAttribute('download', cur + '.mp4');
   if (!$('cnNote').dataset.busy) $('cnNote').textContent = !S.video ? 'No video file yet: press Render video to make one you can download.' : stale ? 'The film changed after this video was made. Render again for an up-to-date file.' : 'The video is up to date.';

@@ -42,6 +42,25 @@ def skill_scripts(d):
     return p if skillfiles.SKILL_NAME.match(kind) and os.path.isdir(p) else None
 
 
+def settings(d):
+    """What a person can change about a drawn film without code: {"voice": the narrator, "lines": how many lines it speaks, "first": the first line}."""
+    try: s = json.load(open(os.path.join(d, "film", "script.json"), encoding="utf-8"))
+    except (OSError, ValueError): return None
+    lines = [l if isinstance(l, str) else str((l or {}).get("text") or "") for l in s.get("lines") or []]
+    return {"voice": s.get("voice") or {}, "lines": len(lines), "first": lines[0] if lines else "", "others": sorted(s.get("voices") or {})}
+
+
+def save_voice(d, voice):
+    """Give the film another narrator: {"engine", "voice", "stretch", "pitch"}. The pictures follow the new timing when the film is made again."""
+    if not isinstance(voice, dict) or not str(voice.get("voice") or "").strip(): raise ValueError("choose a voice first")
+    if voice.get("engine") not in ("piper", "flite"): raise ValueError("the narrator of a drawn film is a Piper or Flite voice")
+    p = os.path.join(d, "film", "script.json"); s = json.load(open(p, encoding="utf-8"))
+    s["voice"] = {"engine": voice["engine"], "voice": str(voice["voice"]).strip()[:80], "stretch": round(min(1.8, max(0.6, float(voice.get("stretch") or 1))), 2),
+                  "pitch": round(min(1.8, max(0.5, float(voice.get("pitch") or 1))), 2)}
+    json.dump(s, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    return s["voice"]
+
+
 def word_times(text, start, seconds):
     """Roughly when each word of a spoken line starts: the line's length shared out by the letters in each word, with a
     breath after punctuation. Good to about a fifth of a second, which is enough to pop a label on its word."""

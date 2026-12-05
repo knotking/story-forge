@@ -7,7 +7,7 @@ Serves only on this machine (127.0.0.1). Long jobs (voices, build, stills, rende
 import json, mimetypes, os, re, shutil, subprocess, sys, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import agents, castinfo, charfiles, cinematic, deck, models, music, scenefiles, share, timing, tts, youtube, storyfiles, skillfiles
+from . import agents, castinfo, charfiles, cinematic, deck, models, music, pyfilm, scenefiles, share, timing, tts, youtube, storyfiles, skillfiles
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(REPO, "stories")
@@ -209,6 +209,7 @@ JOB_NOTES = {"previs": ("The gray-box previs is ready: one reference clip and st
              "preview": ("The preview is rebuilt.", "The preview could not be rebuilt; open Details below the film to see why."),
              "render": ("The full-quality video is ready. Press Play to watch it.", "The render failed; open Details below the film to see why."),
              "cinematic": ("The film is made again with your changes. If you had a video file, it is now older than the film: render it again to match.", "The film could not be made again; open Details below it to see why."),
+             "pyfilm": ("The film is made again with the new voice. Press play to hear it.", "The film could not be made again; open Details below it to see why."),
              "cine-render": ("The video file is ready. Press Download video under the film.", "The video could not be rendered; open Details below the film to see why."),
              "cast": ("The character pictures are updated.", "The character pictures could not be made; open Details to see why."),
              "voices": ("Voices, music and sound effects are regenerated.", "The voices could not be generated; open Details to see why.")}
@@ -473,7 +474,7 @@ def load(name):
             return dict(name=name, cfg=cfg, book=True, cinematic=cinematic.settings(d), versions=version_list(name), page=f"{name}/index.html", page_port=PAGE_PORT, page_mtime=os.path.getmtime(os.path.join(page_dir(name), "index.html")),
                         scene="", fps=24, timeline=[], sfx=[], music=False, end=0, sounds=[], chat=msgs, usage=usage(msgs), exports={}, portraits=[], stills=[],
                         stills_before=[], video=vid, video_mtime=os.path.getmtime(vp) if vid else 0, previs=None, draft=False, draft_mtime=0, voices_stale=False)
-        return dict(name=name, cfg=cfg, book=True, versions=version_list(name), page=f"{name}/index.html", page_port=PAGE_PORT, page_mtime=os.path.getmtime(os.path.join(page_dir(name), "index.html")),
+        return dict(name=name, cfg=cfg, book=True, pyfilm=pyfilm.settings(d) if pyfilm.is_pyfilm(d) else None, versions=version_list(name), page=f"{name}/index.html", page_port=PAGE_PORT, page_mtime=os.path.getmtime(os.path.join(page_dir(name), "index.html")),
                     scene="", fps=24, timeline=[], sfx=[], music=False, end=0, sounds=[], chat=msgs, usage=usage(msgs), exports={}, portraits=[], stills=[],
                     stills_before=[], video=False, video_mtime=0, previs=None, draft=False, draft_mtime=0, voices_stale=False)
     mpath = os.path.join(b, "audio", "manifest.json"); manifest = json.load(open(mpath)) if os.path.exists(mpath) else []
@@ -505,7 +506,7 @@ def preview_frames(name):
 
 
 # The workflow's stages: what each is called, and how many seconds it usually takes until this story has its own timings.
-STAGES = {"cine": ("Cinematic film", 40), "agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
+STAGES = {"cine": ("Cinematic film", 40), "pyfilm": ("Voice and film", 60), "agent": ("Writing", 150), "voices": ("Voices and sound", 12), "cast": ("Character pictures", 10), "build": ("Building the scene", 8),
           "stills": ("Preview frames", 12), "draft": ("Draft video", 35), "render": ("Final video", 600),
           "export": ("Video for sharing", 240), "previs": ("Gray-box previs", 40), "avatar": ("Building the character", 12), "character": ("Character pictures and 3D model", 6), "scene": ("Scene picture and 3D model", 8),
           "post": ("Uploading", 60), "pack": ("Packing", 20), "deck": ("Presentation", 30)}
@@ -715,7 +716,7 @@ def deck_view(name):
     files = sorted(f for f in os.listdir(page) if f.rsplit(".", 1)[-1].lower() in deck.MEDIA and PAGE_FILE.match(f) and f != "poster.jpg" and not f.startswith("say_"))
     made = sorted(f for f in os.listdir(os.path.join(d, "build", "deck")) if f.rsplit(".", 1)[-1] in ("pdf", "pptx", "mp4", "html")) if os.path.isdir(os.path.join(d, "build", "deck")) else []
     return {"name": name, "deck": data, "broken": broken, "mtime": os.path.getmtime(os.path.join(page, "deck.js")), "files": files, "narration": deck.narration(d), "exports": made, "page_port": PAGE_PORT,
-            "chat": msgs, "usage": usage(msgs), "brand": deck.brand(), "music_styles": list(music.STYLES), "piper_voices": tts.piper_voices(),
+            "chat": msgs, "usage": usage(msgs), "brand": deck.brand(), "music_styles": list(music.STYLES), "piper_voices": tts.piper_voices(), "presets": tts.presets(),
             "old_viewer": "storyforge deck engine" not in open(os.path.join(page, "engine.js"), encoding="utf-8").read(2000),
             "characters": [{"id": c["id"], "name": c["name"]} for c in charfiles.everything() if c.get("picture")], "scenes": [{"id": c["id"], "name": c["name"]} for c in scenefiles.everything()],
             "clips": [c["name"] for c in story_cards() if c["name"] != name and (c["video"] or os.path.isfile(os.path.join(STORIES, c["name"], "page", "film.mp4")))]}
@@ -1243,7 +1244,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"ok": True, "trash": delete_story(m.group(1))})
             if path == "/api/trash/restore":
                 return self.send({"ok": True, "name": restore_story(data.get("id"))})
-            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|cinematic|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete|deck-style|deck-save|deck-upload|deck-run|deck-template)", path)
+            m = re.fullmatch(r"/api/story/([^/]+)/(config|scene|run|cinematic|pyfilm|ask|newchat|sample|undo|sound|sound-delete|version|version-restore|version-delete|deck-style|deck-save|deck-upload|deck-run|deck-template)", path)
             if not m:
                 return self.send({"error": "not found"}, 404)
             name, what = m.group(1), m.group(2); d = sdir(name)
@@ -1297,6 +1298,12 @@ class Handler(BaseHTTPRequestHandler):
                 snapshot(name, "voice-over, look and sound")
                 cinematic.save_settings(d, data)
                 return self.send({"ok": start_job("cinematic", name, [sf("cine", name, "audio")])})
+            if what == "pyfilm":                       # another narrator for a film drawn in Python: the voice is spoken again and the film drawn to its new timing
+                if not pyfilm.is_pyfilm(d): return self.send({"error": "this story is not a film drawn in Python"}, 400)
+                if JOB["running"]: return self.send({"error": "the studio is busy; wait for it to finish, then save again"}, 409)
+                try: snapshot(name, "the narrator's voice"); pyfilm.save_voice(d, data.get("voice"))
+                except (ValueError, OSError) as e: return self.send({"error": str(e)}, 400)
+                return self.send({"ok": start_job("pyfilm", name, [sf("pyfilm", name, "voice"), sf("pyfilm", name, "render")])})
             if what == "run":
                 if storyfiles.is_cinematic(d):
                     steps = {"render": [sf("cine", name, "audio"), sf("cine", name, "render")], "preview": [sf("cine", name, "audio")]}.get(data.get("cmd"))

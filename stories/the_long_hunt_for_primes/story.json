@@ -1,0 +1,188 @@
+{
+  "title": "The Long Hunt for Primes",
+  "genre": "timeline",
+  "fps": 24,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "engine": "BLENDER_EEVEE",
+  "tail": 2.6,
+  "cast": {},
+  "voices": {
+    "narrator": {
+      "engine": "piper",
+      "voice": "en_GB-alan-medium",
+      "stretch": 1.06,
+      "pitch": 1.02
+    }
+  },
+  "volume": {
+    "narrator": 1.5
+  },
+  "music": {
+    "engine": "synth",
+    "style": "calm",
+    "volume": 0.15
+  },
+  "sfx": [
+    {
+      "sound": "sparkle",
+      "at": "start+0.1",
+      "volume": 0.25
+    },
+    {
+      "sound": "whoosh",
+      "at": "n3-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "whoosh",
+      "at": "n4-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "whoosh",
+      "at": "n7-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "whoosh",
+      "at": "n9-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "whoosh",
+      "at": "n10-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "whoosh",
+      "at": "n11-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "whoosh",
+      "at": "n12-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "whoosh",
+      "at": "n14-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "whoosh",
+      "at": "n15-0.9",
+      "volume": 0.35
+    },
+    {
+      "sound": "chime",
+      "at": "n6+0.3",
+      "volume": 0.3
+    },
+    {
+      "sound": "chime",
+      "at": "n14.end-0.4",
+      "volume": 0.4
+    }
+  ],
+  "lines": [
+    {
+      "id": "n1",
+      "voice": "narrator",
+      "gap": 0.8,
+      "text": "Here is a question that kept mathematicians busy for more than two thousand years. How can you tell, quickly, whether a number is prime?"
+    },
+    {
+      "id": "n2",
+      "voice": "narrator",
+      "gap": 0.5,
+      "text": "Primes are the atoms of arithmetic. Every number is built from primes, in exactly one way. Isn't that wonderful?"
+    },
+    {
+      "id": "n3",
+      "voice": "narrator",
+      "gap": 1.8,
+      "text": "Let us go back to ancient Greece. Euclid proved something lovely: the primes never run out. There are infinitely many."
+    },
+    {
+      "id": "n4",
+      "voice": "narrator",
+      "gap": 1.2,
+      "text": "Around two hundred and thirty BC, Eratosthenes found a beautifully simple way to catch them."
+    },
+    {
+      "id": "n5",
+      "voice": "narrator",
+      "gap": 0.4,
+      "text": "Write down the numbers. Cross out every multiple of two. Then of three. Then five. Then seven."
+    },
+    {
+      "id": "n6",
+      "voice": "narrator",
+      "gap": 0.5,
+      "text": "Whatever is left standing is prime. Below one hundred, exactly twenty five survive."
+    },
+    {
+      "id": "n7",
+      "voice": "narrator",
+      "gap": 1.4,
+      "text": "Then, for about eighteen hundred years, almost nothing happened. Until Fermat. Take any prime n, and any number a. Raise a to the power n, divide by n, and the remainder is a again. It feels like magic."
+    },
+    {
+      "id": "n8",
+      "voice": "narrator",
+      "gap": 0.5,
+      "text": "Could that be a test for primes? Almost. Around nineteen hundred, Carmichael found impostors. Five hundred and sixty one passes, and it is not prime."
+    },
+    {
+      "id": "n9",
+      "voice": "narrator",
+      "gap": 1.3,
+      "text": "Perhaps a formula could make primes. Euler tried m squared, plus m, plus forty one. The first forty values are all prime! The forty first is not."
+    },
+    {
+      "id": "n10",
+      "voice": "narrator",
+      "gap": 1.3,
+      "text": "Primes look scattered at random. And yet, around eighteen hundred, Gauss and Legendre guessed a pattern. Below n, there are about n divided by log n primes."
+    },
+    {
+      "id": "n11",
+      "voice": "narrator",
+      "gap": 1.3,
+      "text": "Riemann tied that guess to a mysterious function, and to a hypothesis nobody has proved to this day. The guess itself was finally proved in eighteen ninety six."
+    },
+    {
+      "id": "n12",
+      "voice": "narrator",
+      "gap": 1.3,
+      "text": "Now, the last question. In the nineteen seventies, fast tests arrived. One leaned on Riemann's unproved hypothesis. Others tossed coins, and had a tiny chance of a mistake."
+    },
+    {
+      "id": "n13",
+      "voice": "narrator",
+      "gap": 0.5,
+      "text": "And suddenly it mattered. In nineteen seventy six, public key cryptography was born, and its codes need very large primes."
+    },
+    {
+      "id": "n14",
+      "voice": "narrator",
+      "gap": 1.4,
+      "text": "Finally, in two thousand and two, Agrawal, Kayal and Saxena found the test everyone wanted. It is fast. It needs no unproved assumption. And it is never wrong."
+    },
+    {
+      "id": "n15",
+      "voice": "narrator",
+      "gap": 1.2,
+      "text": "But the primes still keep their secrets. Is every even number a sum of two primes? Are there infinitely many twin primes? Nobody knows."
+    },
+    {
+      "id": "n16",
+      "voice": "narrator",
+      "gap": 0.6,
+      "text": "Two thousand years, four simple questions, and so much still to find. That is why I love this subject."
+    }
+  ]
+}

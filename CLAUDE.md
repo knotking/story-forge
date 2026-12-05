@@ -245,6 +245,18 @@ showreel cut from finished stories' footage with big moving type; its story keep
   installed; `python3 -m storyforge doctor` lists the ones available. `stretch` and `pitch` work on them too.
 - Nobody can hear the result from the command line: say so, and tell the person to press Listen or play the preview.
 
+## Posts
+
+Every story can carry what to paste beside it when it is shared: `"posts"` in its `story.json`,
+`{"youtube": {"title" (at most 100 characters), "description", "hashtags": [..]}, "linkedin": {"text", "hashtags": [..]}}` (hashtags without the `#`).
+The studio shows them under the film ("Posts"), with Copy buttons and "Write them for me", which asks the story's chat for them.
+
+- Write them from the story itself (its script, narration and `research.md`): no fact, number or quote that is not there, and none looked up afresh
+  unless asked. A story about recent news says the date its facts are from.
+- YouTube: a title that says what the film is, a description that opens with two plain sentences, then chapter times when the film has clear parts
+  (from its line or cue times), 5 to 10 hashtags. LinkedIn: a first line that stands alone, short paragraphs, 5 to 10 hashtags.
+- Change only `"posts"`; keep what the person wrote unless they ask for a fresh version.
+
 ## Rules
 
 - Blender 5 API: read enum values before setting them; material colours go on shader node inputs.

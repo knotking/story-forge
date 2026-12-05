@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How to Spot a Prime</title>
+<style>html,body{margin:0;height:100%;background:#07060a;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+video{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
+#bar{position:fixed;right:12px;top:10px;opacity:.0;transition:opacity .3s}body:hover #bar{opacity:.9}
+#bar a{color:#fff;background:#000a;border:1px solid #fff5;border-radius:8px;padding:5px 11px;text-decoration:none}</style></head>
+<body><video id="v" src="film.mp4?v=1796489593" poster="poster.jpg?v=1796489593" controls playsinline preload="metadata"></video>
+<div id="bar"><a href="film.mp4" download="how_to_spot_a_prime.mp4">⬇ Download video</a></div>
+<script>const v=document.getElementById('v');v.addEventListener('click',e=>{if(e.offsetY<v.clientHeight-60){e.preventDefault();v.paused?v.play():v.pause();}});
+addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();v.paused?v.play():v.pause();}});</script></body></html>

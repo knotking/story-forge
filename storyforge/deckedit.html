@@ -255,7 +255,7 @@ function away(e) { const p = $('pop'); if (p && !p.contains(e.target)) closePop(
 function closePop() { const p = $('pop'); if (p) p.remove(); removeEventListener('pointerdown', away, true); }
 function dialog(title, html, buttons) {
   const back_ = document.createElement('div'); back_.className = 'dlgback'; back_.innerHTML = `<div class="dlg" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3><div class="body">${html}</div><div class="row"></div></div>`;
-  const close = () => back_.remove(); [...(buttons || []), {label: 'Close', go: close}].forEach(b => { const x = document.createElement('button'); x.className = 'btn' + (b.primary ? ' primary' : ''); x.textContent = b.label; x.onclick = () => { if (b.go(back_) !== false) close(); }; back_.querySelector('.row').appendChild(x); });
+  const close = () => back_.remove(); [...(buttons || []), {label: 'Close', go: close}].forEach(b => { const x = document.createElement('button'); x.className = 'btn' + (b.primary ? ' primary' : ''); x.textContent = b.label; x.onclick = () => { if (b.go(back_) !== false) close(); }; back_.querySelector('.dlg > .row').appendChild(x); });
   back_.addEventListener('pointerdown', e => { if (e.target === back_) close(); }); document.body.appendChild(back_); const f = back_.querySelector('input, select, textarea'); if (f) f.focus(); return back_;
 }
 async function upload(accept, kinds) {       // choose a file from this computer and keep it beside the deck
@@ -299,13 +299,23 @@ $('bArt').onclick = e => pop(e.currentTarget, [...E.art.map(a => ({html: E.artSv
 $('bShape').onclick = e => pop(e.currentTarget, E.shapes.map(s => ({label: s[0].toUpperCase() + s.slice(1), go: () => addEl({kind: 'shape', shape: s, x: 40, y: 40, w: s === 'line' || s === 'arrow' ? 24 : 16, h: s === 'line' || s === 'arrow' ? 6 : s === 'circle' || s === 'star' ? 28 : 18, fill: 'accent', ...(s === 'bubble' ? {text: 'Say it'} : {})})})));
 $('bSound').onclick = e => pop(e.currentTarget, ['The narrator',
   {label: '🎙 Read every slide\'s notes aloud', small: Object.keys(S.narration).length ? 'made; do it again after changing notes' : 'not made yet', go: () => run('narrate')},
-  {label: 'Choose the voice…', go: voiceDialog}, '-', 'Music under the whole deck',
+  {label: '🗣 Change the voice…', small: (D.voice && D.voice.voice) || 'en_GB-alan-medium', go: voiceDialog}, '-', 'Music under the whole deck',
   ...S.music_styles.map(m => ({label: m.replace('_', ' '), on: (D.music && (D.music.file || D.music)) === `music_${m}.mp3`, go: () => run('music', m)})),
   {label: '📁 Your own music file…', go: async () => { const f = await chooseFile('Music', SNDS, 'audio/*'); if (f) change(() => { D.music = {file: f, volume: 0.22}; }); }},
   {label: 'No music', on: !D.music, go: () => change(() => { delete D.music; })}, '-', {label: 'A sound when this slide comes on…', small: slide().sound ? String(slide().sound.file || slide().sound) : '', go: async () => { const f = await chooseFile('A sound for this slide', SNDS, 'audio/*'); if (f) change(() => { slide().sound = f; }); }}]);
 function voiceDialog() { const v = D.voice || {engine: 'piper', voice: 'en_GB-alan-medium', stretch: 1.05, pitch: 1};
-  dialog('The narrator\'s voice', `<label class="f"><span>Voice</span><select id="vV">${(S.piper_voices.length ? S.piper_voices : [v.voice]).map(x => `<option ${x === v.voice ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label><label class="f row"><span>Pace (above 1 is slower)</span><input type="number" id="vS" step="0.05" min="0.6" max="1.8" value="${v.stretch || 1}"></label><p class="hint">The narrator reads each slide's speaker notes. After changing the voice or the notes, press “Read every slide's notes aloud” again. Nothing here can be listened to until then.</p>`,
-    [{label: 'Use this voice', primary: true, go: d => change(() => { D.voice = {engine: 'piper', voice: d.querySelector('#vV').value, stretch: +d.querySelector('#vS').value || 1, pitch: 1}; })}]); }
+  const pre = Object.entries(S.presets || {}).filter(([, p]) => p.engine === 'piper' || p.engine === 'flite'), known = new Set(pre.map(([, p]) => p.voice)), extra = (S.piper_voices || []).filter(x => !known.has(x));
+  const match = pre.find(([, p]) => p.engine === v.engine && p.voice === v.voice && Math.abs((p.pitch || 1) - (v.pitch || 1)) < 0.01);
+  const d = dialog('The narrator\'s voice', `<label class="f"><span>Voice</span><select id="vV"><option value="">${esc(v.voice)} (as it is)</option>${pre.map(([k]) => `<option value="p:${esc(k)}" ${match && match[0] === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}${extra.map(x => `<option value="v:${esc(x)}">${esc(x)}</option>`).join('')}</select></label>
+    <label class="f row"><span>Pace (above 1 is slower)</span><input type="number" id="vS" step="0.05" min="0.6" max="1.8" value="${v.stretch || 1}"></label><label class="f row"><span>Pitch (above 1 is higher)</span><input type="number" id="vP" step="0.05" min="0.5" max="1.8" value="${v.pitch || 1}"></label>
+    <p><button class="btn" id="vL" type="button">🔊 Listen to this voice</button> <span class="hint" id="vN"></span></p><p class="hint">The narrator reads each slide's speaker notes. A new voice is heard only after the slides are read aloud again.</p>`,
+    [{label: 'Use it and read the slides aloud now', primary: true, go: x => { take(x); run('narrate'); }}, {label: 'Use it, read later', go: x => take(x)}]);
+  const pick = x => { const o = x.querySelector('#vV').value; return o.startsWith('p:') ? S.presets[o.slice(2)] : o.startsWith('v:') ? {engine: 'piper', voice: o.slice(2)} : null; };
+  const now = x => { const p = pick(x) || v; return {engine: p.engine || 'piper', voice: p.voice, stretch: +x.querySelector('#vS').value || 1, pitch: +x.querySelector('#vP').value || 1}; };
+  const take = x => { const n = now(x); change(() => { D.voice = n; }); };
+  d.querySelector('#vV').onchange = () => { const p = pick(d); if (p) { d.querySelector('#vS').value = p.stretch || 1; d.querySelector('#vP').value = p.pitch || 1; } };
+  d.querySelector('#vL').onclick = async () => { const text = (slide().say || slide().notes || D.title || '').replace(/[*`]/g, '').slice(0, 280), r = await api(`/api/story/${NAME}/sample`, {voice: now(d), text: text || undefined});
+    if (r.url) new Audio(r.url).play(); else d.querySelector('#vN').textContent = r.error || 'The voice could not be played.'; }; }
 $('bBrand').onclick = () => { const b = D.brand || {}, kit = S.brand || {};
   dialog('Brand: your colours, lettering and logo', `<p class="hint">These go over whichever style the deck wears. Leave a box empty to keep the style's own.</p>
     <label class="f row"><span>Main colour</span><input type="text" id="bA" placeholder="#1857b6" value="${esc(b.accent || '')}" style="width:130px"></label>

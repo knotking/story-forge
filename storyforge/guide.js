@@ -16,6 +16,7 @@
     ],
     story: [
       {title: 'Inside a story', text: 'This is the story board. The picture is in the middle, the story\'s parts are on the left, and the chat is on the right. A quick look at each.'},
+      {sel: '#posts', title: 'Posts', text: 'What to paste beside the video on YouTube and LinkedIn: a title, a description and hashtags. Write your own, or press "Write them for me" and the assistant writes them from this story. Copy puts each block on the clipboard.'},
       {sel: '#stage', title: 'The preview', text: 'The story as it is now. A film shows its draft video; a story book or a drawn story plays right here. Watch it after every change.'},
       {sel: '#prompt', title: 'Change it by talking', text: 'Type what you want in your own words: "make the kitten orange", "add a line where she laughs", "slower music". Press Enter to send. The studio makes the change and tells you what it did.'},
       {sel: '#bMic', title: 'Dictate', text: 'Say it instead of typing.'},

@@ -1,0 +1,76 @@
+{
+  "title": "The Long Hunt for Primes",
+  "duration": 103.0,
+  "fps": 24,
+  "cues": {
+    "sand": 0.0,
+    "sand-say1": 1.2,
+    "sand-say2": 9.0,
+    "sieve": 16.0,
+    "sieve-say1": 16.8,
+    "fermat": 30.6,
+    "fermat-say1": 31.4,
+    "gauss": 46.4,
+    "gauss-say1": 47.2,
+    "riemann": 59.4,
+    "riemann-say1": 60.6,
+    "lock": 67.4,
+    "lock-say1": 68.2,
+    "proof": 77.6,
+    "proof-say1": 78.4,
+    "stars": 89.6,
+    "stars-say1": 90.8
+  },
+  "narration": [
+    {
+      "at": "sand-say1",
+      "text": "Here is a question more than two thousand years old. How can you tell, quickly, whether a number is prime?"
+    },
+    {
+      "at": "sand-say2",
+      "text": "In ancient Greece, Euclid proved something lovely. The primes never run out."
+    },
+    {
+      "at": "sieve-say1",
+      "text": "Eratosthenes found a simple way to catch them. Write down the numbers. Cross out every multiple of two, of three, of five, of seven. Whatever is left standing is prime."
+    },
+    {
+      "at": "fermat-say1",
+      "text": "Then, for about eighteen hundred years, almost nothing. Until Fermat. Raise a number to a prime power, divide by that prime, and the remainder gives your number back. It feels like magic."
+    },
+    {
+      "at": "gauss-say1",
+      "text": "Primes look scattered at random. And yet, around eighteen hundred, Gauss and Legendre guessed how many there are. Below n, about n divided by log n."
+    },
+    {
+      "at": "riemann-say1",
+      "text": "Riemann tied that guess to a hypothesis nobody has proved to this day."
+    },
+    {
+      "at": "lock-say1",
+      "text": "In nineteen seventy six, the primes suddenly mattered. Secret codes were built on very large primes."
+    },
+    {
+      "at": "proof-say1",
+      "text": "Finally, in two thousand and two, Agrawal, Kayal and Saxena found the test everyone wanted. Fast, and never wrong."
+    },
+    {
+      "at": "stars-say1",
+      "text": "But the primes still keep their secrets. Two thousand years, and so much still to find."
+    }
+  ],
+  "fadeOut": 2.0,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.0,
+    "pitch": 1.0
+  },
+  "subtitles": true,
+  "style": "painted",
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  }
+}

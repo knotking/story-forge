@@ -1,0 +1,89 @@
+{
+  "title": "The Lock on the Internet",
+  "duration": 146.0,
+  "fps": 24,
+  "cues": {
+    "letter": 0.0,
+    "letter-say": 0.9,
+    "pubkey": 9.47,
+    "pubkey-say": 10.37,
+    "web": 29.78,
+    "web-say": 30.68,
+    "shor": 38.6,
+    "shor-say": 39.5,
+    "harvest": 52.11,
+    "harvest-say": 53.01,
+    "nist": 59.79,
+    "nist-say": 60.69,
+    "rumor": 73.58,
+    "rumor-say": 74.48,
+    "papers": 85.13,
+    "papers-say": 86.03,
+    "nsa": 105.48,
+    "nsa-say": 106.38,
+    "now": 126.67,
+    "now-say": 127.57,
+    "pubkey-snap": 17.61,
+    "nist-snap": 70.66,
+    "nsa-leaf1": 106.08,
+    "nsa-leaf2": 108.28,
+    "nsa-leaf3": 120.05,
+    "nsa-snap": 124.42
+  },
+  "narration": [
+    {
+      "at": "letter-say",
+      "text": "For thousands of years, a secret needed a key. And the key had to travel, by hand, to someone you trusted."
+    },
+    {
+      "at": "pubkey-say",
+      "text": "In nineteen seventy six, Diffie and Hellman imagined something strange. A lock that anyone can close, but only you can open. A year later, Rivest, Shamir and Adleman built one, from two large primes. Multiplying them is easy. Undoing it is not."
+    },
+    {
+      "at": "web-say",
+      "text": "That lock now guards almost everything. Your messages. Your bank. The updates to your phone."
+    },
+    {
+      "at": "shor-say",
+      "text": "Then, in nineteen ninety four, Peter Shor showed that a quantum computer could undo the multiplication quickly. The machine did not exist. But the clock had started."
+    },
+    {
+      "at": "harvest-say",
+      "text": "And secrets can be copied today, and opened later, when the machine arrives."
+    },
+    {
+      "at": "nist-say",
+      "text": "So cryptographers built new locks from a different puzzle: finding the nearest point in a lattice of hundreds of dimensions. In twenty twenty four, they became the new standards."
+    },
+    {
+      "at": "rumor-say",
+      "text": "Then, in November twenty twenty six, a rumor raced around the internet. An AI, people said, had cracked the old lock."
+    },
+    {
+      "at": "papers-say",
+      "text": "It had not. What Anthropic published was stranger. One of its AI models had found a new quantum attack. Not on the old locks, but on the mathematics behind the new ones. The authors call it galactic. It only wins for keys far larger than any in use."
+    },
+    {
+      "at": "nsa-say",
+      "text": "Still, two days later, the NSA told the people who run America's most sensitive networks to speed up the move to the new locks, immediately. It did not say exactly what worried it. The next day, Cloudflare moved its own deadline, from twenty twenty nine to twenty twenty seven."
+    },
+    {
+      "at": "now-say",
+      "text": "So, is the internet broken? No. Nobody has shown a broken key. But an AI found an attack that people had missed. And the locksmiths have stopped walking. They are running."
+    }
+  ],
+  "fadeOut": 2.0,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.0,
+    "pitch": 1.0
+  },
+  "subtitles": true,
+  "style": "painted",
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  }
+}

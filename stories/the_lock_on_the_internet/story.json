@@ -1,0 +1,37 @@
+{
+  "title": "The Lock on the Internet",
+  "kind": "cinematic",
+  "posts": {
+    "youtube": {
+      "title": "Did AI Just Break the Internet's Encryption? The Real Story",
+      "description": "In November 2026 a rumor raced around the internet: an AI had cracked RSA, the lock that guards your messages, your bank and your software updates.\n\nIt had not. But what was actually published is stranger, and two days later the NSA told the operators of America's most sensitive networks to speed up their move to new encryption, immediately.\n\nThis short animated film tells the whole story from the beginning:\n\n0:00 A secret needs a key\n0:09 1976 and 1977: a lock anyone can close (Diffie, Hellman, then RSA)\n0:30 The lock on the internet\n0:39 1994: Shor's algorithm and a machine that did not exist\n0:52 Harvest now, decrypt later\n1:00 New locks from lattices (the 2024 standards)\n1:14 November 2026: the rumor\n1:25 30 November: what was actually published\n1:45 2 and 3 December: the NSA and Cloudflare respond\n2:07 So, is the internet broken?\n\nWhat we know as of 5 December 2026:\n- Nobody has shown a broken RSA-2048 key.\n- Anthropic published four theoretical papers on 30 November. The lead one describes a quantum attack, found by one of its AI models, on the lattice mathematics behind the new post-quantum standards (ML-KEM and ML-DSA), not on RSA. Its authors call it \"galactic\": it only beats known attacks for keys far larger than any in use.\n- On 2 December the NSA advised owners and operators of National Security Systems to \"immediately accelerate\" the transition to post-quantum cryptography. A joint statement from the NSA, CISA and ONCD said recent AI advances do not present an immediate and widespread threat.\n- On 3 December Cloudflare moved its target for being fully post-quantum from 2029 to 2027.\n\nThis film is based on press coverage from the first days of December 2026. It is an explainer, not security advice. The characters are illustrations, not likenesses.",
+      "hashtags": [
+        "Encryption",
+        "Cybersecurity",
+        "PostQuantum",
+        "QuantumComputing",
+        "RSA",
+        "AI",
+        "Cryptography",
+        "NSA",
+        "InfoSec",
+        "Explained"
+      ]
+    },
+    "linkedin": {
+      "text": "\"An AI has cracked RSA.\"\n\nThat rumor spread for two weeks in November. It was not true. Nobody has shown a broken RSA-2048 key.\n\nWhat actually happened is more interesting:\n\n→ 30 November: Anthropic published four theoretical papers. One describes a new quantum attack, found by an AI model, on the mathematics behind the new post-quantum standards (ML-KEM and ML-DSA). Not on RSA. The authors call it \"galactic\": it only wins for keys far larger than any in use.\n\n→ 2 December: the NSA told operators of National Security Systems to \"immediately accelerate\" their move to post-quantum cryptography. A joint NSA, CISA and ONCD statement said there is no immediate and widespread threat.\n\n→ 3 December: Cloudflare moved its own post-quantum deadline from 2029 to 2027.\n\nSo the internet did not break. The destination has not changed either. What changed is the pace: the people who look after the locks have stopped walking and started running.\n\nI made a two and a half minute animated film that tells the story from the start: the courier with a locked chest, Diffie and Hellman in 1976, Shor in 1994, \"harvest now, decrypt later\", and this week.\n\nIf you own a system that still depends on RSA or elliptic curves, the useful question this week is not \"are we broken?\" but \"do we know where our cryptography is, and how fast could we change it?\"\n\n(Based on press coverage as of 5 December 2026. An explainer, not security advice.)",
+      "hashtags": [
+        "Cybersecurity",
+        "Encryption",
+        "PostQuantumCryptography",
+        "QuantumComputing",
+        "AI",
+        "Cryptography",
+        "InfoSec",
+        "RiskManagement",
+        "CISO",
+        "TechExplained"
+      ]
+    }
+  }
+}

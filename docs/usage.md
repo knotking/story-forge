@@ -242,6 +242,12 @@ Pages are served from their own address (the studio's port plus one), separate f
 - **● Render video** makes the full-quality MP4 with sound.
 - **Share** makes versions shaped for YouTube (wide), Shorts and Reels (vertical) and Instagram posts (square), each with a caption.
 
+## Posts for YouTube and LinkedIn
+
+Under every open story there is **Posts: title, description and hashtags for YouTube and LinkedIn**. Type your own, or press **Write them for me**
+and the assistant writes them from the story (its script and its research notes; it does not look anything up unless you ask). Change what you
+like, press **Save**, and use the **Copy** buttons to paste each block on the site. They are kept with the story, in `"posts"` in its `story.json`.
+
 ## Voices
 
 | Engine | What it is | Needs |

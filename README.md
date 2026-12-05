@@ -7,10 +7,11 @@ animated story you can watch, change by asking, and share. It runs on your own c
 
 **Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md) · [Characters](docs/characters.md) · [Scenes](docs/scenes.md)
 
-**The welcome, as a video:** [`showcase/welcome.mp4`](showcase/welcome.mp4) (43 s, silent: it is a screen recording of the animated
-opening the studio shows the first time it starts; in the studio it has music).
+<p align="center"><a href="stories/story_forge_trailer/page/film.mp4"><img src="docs/img/trailer.webp" alt="The story-forge trailer: clips from finished films, story books and drawn stories" width="100%"></a></p>
 
-[![The welcome](showcase/welcome.jpg)](showcase/welcome.mp4)
+The trailer above plays here without sound; click it for the [full video with sound](stories/story_forge_trailer/page/film.mp4) (44 s).
+It was cut by story-forge itself from its own finished stories. More to watch: the studio's animated opening,
+[`showcase/welcome.mp4`](showcase/welcome.mp4) (43 s, silent), and a Claymation film, [`showcase/the_last_biscuit.mp4`](showcase/the_last_biscuit.mp4).
 
 ## What it makes
 
