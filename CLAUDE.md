@@ -150,7 +150,8 @@ finished example (any film, such as `stories/pip_and_the_cookie_shop`, is the mo
 A third kind of story, beside films and story books: a short hand-drawn 2D animation drawn in code on a canvas, with no Blender.
 Follow `.claude/skills/cinematic-story/SKILL.md`. `stories/einstein_inventions` is the model; `stories/how_ww2_was_won` (sea, weather, uniforms and
 hats in `06_people.js`, props in `08_war.js`) and `stories/bhagavad_gita` (Hindi narration and captions, a chariot and horses in `08_gita.js`, a sound
-script that reads line lengths from the voice manifest) are further examples to copy from.
+script that reads line lengths from the voice manifest) are further examples to copy from; `stories/ramayana` (Hindi, thirty scenes, thirty-six
+character designs in `06_people.js` and `08_ramayana.js`, vanaras, a ten-headed king, kanda title cards) is the largest.
 
 - `python3 -m storyforge new <name> --cinematic` copies `storyforge/template_cinematic/` into `stories/<name>/cinematic/`.
 - Edit `cinematic/src/beats.json` (title, length, cues, narration), the drawing code in `cinematic/src/*.js` and `cinematic/audio/audio.py`.

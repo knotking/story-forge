@@ -212,6 +212,7 @@ stories/how_a_robot_learns_to_walk/    whiteboard example (1 min 40 s)
 stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)
 stories/how_ww2_was_won/           cinematic example: ten shots, weather, sea and crowds (1 min 55 s)
 stories/bhagavad_gita/             cinematic example in Hindi: twelve characters, on-screen names and titles (3 min 23 s)
+stories/ramayana/                  cinematic example in Hindi: the seven kandas, every main character named (6 min 38 s)
 ```
 
 ## Status
