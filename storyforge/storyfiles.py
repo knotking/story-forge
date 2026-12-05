@@ -2,6 +2,8 @@
 
   film         story.json (words, cast, voices, music) + scene.py (pictures) + sounds/ (the story's own sounds)
                "style": "clay" in its story.json makes it Claymation, the stop-motion clay look (bl/clay.py); absent or "standard" is the usual look
+               "genre": "timeline" in its story.json makes it a Tech timeline, a 3D technology history explainer (bl/timeline.py), with
+               research.md (cited facts) and narration.txt (the spoken words) beside the script
   story book   story.json (title, "kind": "book") + page/ (the interactive web page, starting at index.html)
   a skill's    story.json (title, "kind": "<skill name>") + page/ (whatever that skill makes, as a web page; see skillfiles.py)
   cinematic    story.json (title, "kind": "cinematic") + cinematic/ (beats, drawing code and sound code) + page/ (the film built from it)
@@ -10,7 +12,8 @@
 import json, os, re, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PARTS = ("story.json", "scene.py", "page", "sounds", "cinematic", "film")        # everything that is the story itself; build/ and versions/ are not
+DOCS = ("research.md", "narration.txt")           # a story's written sources (a tech timeline has them): kept with it, and never removed by going back
+PARTS = ("story.json", "scene.py", "page", "sounds", "cinematic", "film") + DOCS        # everything that is the story itself; build/ and versions/ are not
 PAGE_FILE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(html|js|css|json|png|jpg|jpeg|webp|gif|svg|woff2|mp3|wav|ogg|glb|txt|mp4)$")
 SOUND_FILE = re.compile(r"^[A-Za-z0-9_]{1,64}\.wav$")
 CINE_FILE = re.compile(r"^cinematic/(src/[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.(js|json)|audio/[A-Za-z0-9_]{1,64}\.py)$")
@@ -39,7 +42,7 @@ def replace_parts(src, dst, only_present=False):
     """Make the story in `dst` what `src` holds. `only_present` leaves alone the parts `src` never kept (old undo copies)."""
     for f in PARTS:
         s = os.path.join(src, f); t = os.path.join(dst, f)
-        if only_present and not os.path.exists(s): continue
+        if (only_present or f in DOCS) and not os.path.exists(s): continue
         if os.path.isdir(t): shutil.rmtree(t)
         elif os.path.isfile(t): os.remove(t)
         if os.path.isdir(s): shutil.copytree(s, t, ignore=SKIP)
@@ -47,10 +50,10 @@ def replace_parts(src, dst, only_present=False):
 
 
 def new_story(d, kind="film", title="", starter=True):
-    """Make a new story folder. A film starts from the film template (kind "clay": the same, with the clay look on); a story book from the template page (or empty, `starter=False`);
+    """Make a new story folder. A film starts from the film template (kind "clay": the same, with the clay look on; kind "timeline": a Tech timeline from its own template); a story book from the template page (or empty, `starter=False`);
     a cinematic story from the template project, with its page already built so it plays at once."""
     if os.path.exists(d): raise ValueError("a story with that name exists")
-    if kind not in ("film", "clay", "book", "cinematic"):          # a kind that a skill adds (skillfiles.py): a page, started from the skill's template if it has one
+    if kind not in ("film", "clay", "timeline", "book", "cinematic"):          # a kind that a skill adds (skillfiles.py): a page, started from the skill's template if it has one
         from . import skillfiles
         title = title or os.path.basename(d).replace("_", " ").title()
         if not skillfiles.kind_of(kind): raise ValueError(f"no skill makes a kind of story called {kind}")
@@ -73,7 +76,7 @@ def new_story(d, kind="film", title="", starter=True):
         if starter: shutil.copytree(os.path.join(HERE, "template_book"), os.path.join(d, "page"))
         json.dump({"title": title or os.path.basename(d).replace("_", " ").title(), "kind": "book"}, open(os.path.join(d, "story.json"), "w"), indent=2)
     else:
-        shutil.copytree(os.path.join(HERE, "template"), d, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(os.path.join(HERE, "template_timeline" if kind == "timeline" else "template"), d, ignore=shutil.ignore_patterns("__pycache__"))
         if title or kind == "clay":                         # Claymation is a film with the clay look switched on (storyforge/bl/clay.py)
             p = os.path.join(d, "story.json"); c = json.load(open(p)); c.update({"title": title} if title else {}, **({"style": "clay"} if kind == "clay" else {}))
             json.dump(c, open(p, "w"), indent=2)
@@ -97,5 +100,5 @@ def pack_ok(rel):
     """Is this a file a pack may hold? Only the story's own files, one folder deep, with known kinds of name."""
     parts = rel.split("/")
     if CINE_FILE.match(rel) or FILM_FILE.match(rel): return True
-    if parts in (["story.json"], ["scene.py"]): return True
+    if parts in (["story.json"], ["scene.py"]) or rel in DOCS: return True
     return len(parts) == 2 and ((parts[0] == "page" and bool(PAGE_FILE.match(parts[1]))) or (parts[0] == "sounds" and bool(SOUND_FILE.match(parts[1]))))

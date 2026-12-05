@@ -73,9 +73,12 @@ def apply_shape(scene, shape):
 
 
 def relay_subtitles(p, scene):
-    """Lay the burned-in subtitles out again after the picture shape has changed."""
+    """Lay the burned-in subtitles (and a tech timeline's labels) out again after the picture shape has changed."""
     from storyforge.bl import kit
     cfg = json.load(open(p["cfg"]))
+    if scene.get("sf_timeline_labels"):                              # a tech timeline's labels sit in screen space too
+        from storyforge.bl import timeline
+        kit.use(scene, cfg.get("fps", 24)); timeline.lay_labels(scene)
     if cfg.get("subtitles") and os.path.exists(p["manifest"]):
         kit.use(scene, cfg.get("fps", 24)); kit.add_subtitles(kit.Story(scene, cfg, json.load(open(p["manifest"])), p["dir"]))
 
@@ -323,7 +326,8 @@ def render_previs(story_dir):
     palette = [(0.95, 0.45, 0.25, 1), (0.25, 0.60, 0.95, 1), (0.35, 0.80, 0.45, 1), (0.90, 0.75, 0.20, 1), (0.75, 0.40, 0.90, 1), (0.95, 0.40, 0.60, 1)]
     for o in scene.collection.all_objects:
         o.color = (0.62, 0.62, 0.64, 1)
-        if o.name.startswith("Sub_"): o.animation_data_clear(); o.hide_render = True
+        if o.name.startswith("Sub_") or (scene.get("sf_timeline_labels") and (o.name.startswith("TL_") or "_Column_" in o.name)):      # see-through things would turn solid
+            o.animation_data_clear(); o.hide_render = True
     actors = [o for o in scene.collection.all_objects if "sf_actor" in o]
     for i, root in enumerate(actors):
         for o in [root] + list(root.children_recursive): o.color = palette[i % len(palette)]

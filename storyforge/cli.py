@@ -4,7 +4,8 @@
     python3 -m storyforge doctor                 check Blender and voice engines
     python3 -m storyforge new <name>             scaffold stories/<name>/ as a film (add --book for a story book: an interactive page,
                                                  --cinematic for a hand-drawn 2D animation, or --clay for a Claymation film: a film in the
-                                                 stop-motion clay look, "style": "clay" in its story.json)
+                                                 stop-motion clay look, "style": "clay" in its story.json; --timeline for a Tech
+                                                 timeline: a 3D technology history explainer, "genre": "timeline")
     python3 -m storyforge cine <story> build     a cinematic story: join its drawing code into page/index.html (also: audio,
                                                  stills 1,4.5,9, design, render [--draft] [--from 3 --to 8])
     python3 -m storyforge pyfilm <story> voice   a story drawn in Python (a skill's kind): speak its narration (also: cast, stills 4,12.5,
@@ -135,11 +136,12 @@ def cmd_setup(a):
 def cmd_new(a):
     from . import storyfiles
     d = os.path.join(REPO, "stories", a.name)
-    try: storyfiles.new_story(d, a.kind or ("cinematic" if a.cinematic else "book" if a.book else "clay" if a.clay else "film"))
+    try: storyfiles.new_story(d, a.kind or ("cinematic" if a.cinematic else "book" if a.book else "clay" if a.clay else "timeline" if a.timeline else "film"))
     except ValueError as e: sys.exit(f"not created: {e}")
     if a.kind: return print("created", d, f"- its page is page/index.html; follow .claude/skills/{a.kind}/SKILL.md to make it")
     if a.cinematic: return print("created", d, "- a cinematic story: edit cinematic/src/ (beats.json and the drawing code) and cinematic/audio/audio.py")
     if a.clay: return print("created", d, "- a Claymation film (\"style\": \"clay\" in story.json): edit story.json (the words) and scene.py (the pictures); see .claude/skills/clay-story/SKILL.md")
+    if a.timeline: return print("created", d, "- a Tech timeline (\"genre\": \"timeline\" in story.json): research it in research.md, then edit story.json (the words) and scene.py (the exhibits); see .claude/skills/tech-timeline-explainer-video/SKILL.md")
     print("created", d, "- a story book: edit page/index.html (start with STORY at the top of its script)" if a.book else "- edit story.json (the words) and scene.py (the pictures)")
 
 
@@ -542,6 +544,7 @@ def main():
     p = sub.add_parser("new"); p.add_argument("name"); p.add_argument("--book", action="store_true", help="a story book (an interactive page) instead of a film")
     p.add_argument("--cinematic", action="store_true", help="a cinematic story (hand-drawn 2D animation) instead of a film")
     p.add_argument("--clay", action="store_true", help="a Claymation film: a film in the stop-motion clay look")
+    p.add_argument("--timeline", action="store_true", help="a Tech timeline: a 3D technology history explainer")
     p.add_argument("--kind", help="a kind of story that a skill adds: the skill's name (see: skill list)"); p.set_defaults(fn=cmd_new)
     p = sub.add_parser("skill"); p.add_argument("what", choices=["list", "add", "remove"]); p.add_argument("target", nargs="?"); p.add_argument("--makes", help="the kind of story this skill adds, e.g. \"Comic strip\"")
     p.add_argument("--name", help="save it under this name"); p.add_argument("--replace", action="store_true"); p.set_defaults(fn=cmd_skill)

@@ -1,0 +1,16 @@
+This card is about the size of a fingernail. Cards like it now hold two terabytes.
+In nineteen fifty six, holding far less took a machine weighing over a ton.
+Go back to nineteen twenty eight. IBM's new punched card had eighty columns, one for each digit or letter.
+In nineteen fifty two came IBM's first tape drive. One reel stored about two million digits: twenty five thousand full cards.
+In nineteen fifty six, IBM shipped the first commercial hard disk drive.
+Fifty disks, each two feet across, held five million characters.
+With its air compressor, it weighed over a ton.
+In nineteen seventy one came IBM's floppy drive. Its flexible, eight inch disk held eighty kilobytes, about three thousand cards.
+In nineteen eighty two, the compact disc went on sale. Used for data, a seventy four minute disc matches over a hundred and eighty of those first drives.
+In nineteen eighty four, Toshiba's Fujio Masuoka invented flash memory: chips that can be erased in a flash.
+By two thousand and five came the micro S D card, eleven millimetres by fifteen, and one thick.
+Now compare. Two terabytes equals more than half a million of those first drives.
+Side by side, they would stretch over nine hundred kilometres.
+Open one up. Kioxia's two terabyte prototype held a controller chip, and sixteen stacked memory dies, each holding one terabit.
+From eighty characters on paper, to two terabytes on a fingertip.
+So next time you hold one, picture that road of machines.

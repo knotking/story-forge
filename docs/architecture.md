@@ -113,3 +113,9 @@ See [usage.md](usage.md) for how to use the studio.
 
 `storyforge/bl/clay.py` runs at the end of `build_story` when `story.json` has `"style": "clay"`. It rewrites materials, adds a Stepped modifier to
 every animation curve, softens lights and sets depth of field; all of it is saved in the .blend, so every render path shows it.
+
+## Tech timelines
+
+`storyforge/bl/timeline.py` is called by the story's own `scene.py`. It bakes one camera path from the stops, with a marker per stop so previs gets
+one clip each. Labels are meshes parented to the camera, placed frame by frame from where their part appears, and stored on the scene so that
+`run.relay_subtitles` can lay them out again for other shapes.

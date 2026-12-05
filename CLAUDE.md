@@ -48,6 +48,18 @@ Start a story with `python3 -m storyforge new <name>` (or `new <name> --clay` fo
 - Look objects up with `get("Name")`, not `bpy.data.objects[...]`, so rebuilding in a live session works.
 - Z is up, units are metres, a person is about 1.7 tall.
 
+## Tech timelines
+
+A technology history or teardown explainer: a film with `"genre": "timeline"` in `story.json`, staged as a hardware museum on an infinite floor. Follow
+`.claude/skills/tech-timeline-explainer-video/SKILL.md`; `stories/from_a_ton_to_a_fingernail` is the model.
+
+- `python3 -m storyforge new <name> --timeline`. The loop is the film loop (`voices`, `build`, `stills`, `render`).
+- The pieces are in `storyforge/bl/timeline.py` (read its docstring): `Timeline(story)`, `exhibit`, `reveal`/`dissolve`, `explode`, `stop` (the one
+  camera), `label`, `stat`, `word`, and `build()` last.
+- `research.md` (every spoken or shown figure with its source, the arithmetic, and what is uncertain or disputed) and `narration.txt` (the spoken
+  words only) are part of the story.
+- Use `timeline.slab` rather than `kit.rbox` for rounded boxes: `rbox` leaves notched corners in Blender 5.
+
 ## Characters and acting
 
 - A story's characters live under `"cast"` in `story.json`: `{"luna": {"kind": "girl", "name": "Luna", "scale": 1.0,

@@ -1,0 +1,26 @@
+{
+  "title": "My Tech Timeline",
+  "genre": "timeline",
+  "fps": 24,
+  "resolution": [1920, 1080],
+  "engine": "BLENDER_EEVEE",
+  "cast": {},
+  "voices": {
+    "narrator": {"engine": "flite", "voice": "rms", "stretch": 1.05}
+  },
+  "volume": {"narrator": 1.5},
+  "music": {"engine": "synth", "style": "calm", "volume": 0.18},
+  "sfx": [
+    {"sound": "whoosh", "at": "first-0.9", "volume": 0.35},
+    {"sound": "whoosh", "at": "second-0.9", "volume": 0.35},
+    {"sound": "whoosh", "at": "today-0.9", "volume": 0.35},
+    {"sound": "pop", "at": "inside+0.2", "volume": 0.4}
+  ],
+  "lines": [
+    {"id": "open", "voice": "narrator", "gap": 0.8, "text": "This is a sample gadget. It is thin, light, and easy to forget about."},
+    {"id": "first", "voice": "narrator", "gap": 1.1, "text": "The first one was nothing like it. It was a big, heavy box."},
+    {"id": "second", "voice": "narrator", "gap": 1.1, "text": "Then it shrank. The same job fitted into something you could carry."},
+    {"id": "today", "voice": "narrator", "gap": 1.1, "text": "And today it is a slab. Many of them fit where one box stood."},
+    {"id": "inside", "voice": "narrator", "gap": 0.8, "text": "Open it up: a cover, a chip, and a board."}
+  ]
+}

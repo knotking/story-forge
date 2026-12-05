@@ -142,6 +142,7 @@ Films (also as Claymation), story books and cinematic stories are built in, and 
 | **Film** | A narrated 3D animated film you watch, rendered by Blender | `film-story` | `stories/<name>/story.json` and `scene.py` |
 | **Story book** | An interactive 3D web page you steer, tap and take part in | `story-book`, with the starter page `storyforge/template_book/index.html` | `stories/<name>/page/`, starting at `index.html` |
 | **Claymation** | A film shown as stop-motion clay: lumpy matte clay, movement held for two frames, soft table-top light | `clay-story` (it is a film with `"style": "clay"`) | The same files as a film |
+| **Tech timeline** | A 3D technology history explainer: objects along a glowing timeline, one camera, labels, exploded views, cited research | `tech-timeline-explainer-video` | A film's files, with `research.md` and `narration.txt` |
 | **Pixel story** | A narrated retro pixel-art video with chiptune music, drawn in Python | `pixel-story-video` | `stories/<name>/film/` (the drawing code) and `page/` (the video built from it) |
 | **Life story** | A narrated dark cartoon documentary with chapter cards, maps and evidence boards, drawn in Python | `detailed-animation2` | As a pixel story |
 | **Shadow puppet** | A narrated shadow play: jointed black silhouettes on a glowing paper screen, drawn in Python | `shadow-puppet` | As a pixel story |
@@ -176,6 +177,13 @@ A skill can add a kind of its own: a comic strip, a slide show, a quiz, a poster
 - **Change it:** ask in the chat. The words are in `film/script.json`; the pictures are Python in `film/video.py`.
 - **What it needs:** uv. No Blender and no browser. The first run lets uv fetch Pillow, numpy and ffmpeg into its cache.
 - **Finished examples:** `stories/the_wooden_horse` and `stories/the_two_minute_rule` (pixel), `stories/anansi_and_the_pot_of_wisdom` (shadow puppet), `stories/how_a_robot_learns_to_walk` (whiteboard) `stories/nvidia_scam_or_real` (life story) and `stories/story_forge_trailer` (a trailer for story-forge itself).
+
+**Tech timeline**
+
+- **Make one:** press ＋ Add story and choose Tech timeline, or run `python3 -m storyforge new <name> --timeline`.
+- **In chat** the assistant stops for your approval at each stage; asking for an example or a draft goes straight through and states its choices.
+- **Sources:** `research.md` holds every figure with its link, and `narration.txt` the words to read if you record them yourself. The studio's chat may not be allowed to search the web, in which case it marks facts as unverified. Check the research before publishing.
+- **Limits:** clean real-time 3D, not photoreal; no smoke, fluid, cloth or crowds.
 
 **Cinematic stories**
 

@@ -19,8 +19,8 @@ VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Look
 
 
 def kind_line(name, book):
-    """Which kind of story this is, where it lives, and which skill holds its recipe. `book` is "cinematic" for the third kind and "clay"
-    for a film in the Claymation look (which is still a film: it has a preview to rebuild)."""
+    """Which kind of story this is, where it lives, and which skill holds its recipe. `book` is "cinematic" for the third kind, "clay"
+    for a film in the Claymation look and "timeline" for a Tech timeline (both still films: they have a preview to rebuild)."""
     if isinstance(book, dict) and os.path.isfile(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stories", name, "film", "video.py")):
         return (f"The open story is a {book['label'].lower()}, a kind of story that the {book['skill']} skill adds: a narrated video whose every frame is drawn in "
                 f"Python. Its narration is stories/{name}/film/script.json and its drawing and sound code is beside it in stories/{name}/film/. The studio plays "
@@ -40,6 +40,12 @@ def kind_line(name, book):
                 f"is storyforge/bl/clay.py and is put on by the build, never by scene.py). story.json holds the words, cast, voices, music and sound effects; "
                 f"scene.py holds the pictures. Read .claude/skills/clay-story/SKILL.md and follow it (it builds on .claude/skills/film-story/SKILL.md). "
                 f"The studio re-renders the preview after you finish, so do not render the video.")
+    if book == "timeline":
+        return (f"The open story is a Tech timeline in stories/{name}: a 3D technology history explainer, a film staged as a hardware museum on an infinite floor "
+                f"(\"genre\": \"timeline\" in story.json). story.json holds the words, voices, music and sound effects; scene.py stands the exhibits, moves the one "
+                f"camera and places the labels with storyforge/bl/timeline.py; research.md holds the cited facts and narration.txt only the spoken words. Read "
+                f".claude/skills/tech-timeline-explainer-video/SKILL.md and follow it, including its stops for the person's approval. Every number spoken or shown "
+                f"must be in research.md with its source; if you cannot reach the web from here, say so and never invent a figure or a source. The studio re-renders the preview after you finish, so do not render the video.")
     if book:
         return (f"The open story is a story book: the interactive web page in stories/{name}/page/, starting at index.html. That page is the whole story and plays in "
                 f"the studio exactly as it is; there is no film, script or scene.py for it. Read .claude/skills/story-book/SKILL.md and follow it.")

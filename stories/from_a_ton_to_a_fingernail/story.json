@@ -1,0 +1,198 @@
+{
+ "title": "From a Ton to a Fingernail",
+ "genre": "timeline",
+ "fps": 24,
+ "resolution": [
+  1920,
+  1080
+ ],
+ "engine": "BLENDER_EEVEE",
+ "tail": 2.6,
+ "cast": {},
+ "voices": {
+  "narrator": {
+   "engine": "piper",
+   "voice": "en_GB-alan-medium",
+   "stretch": 0.92,
+   "pitch": 1.0
+  }
+ },
+ "volume": {
+  "narrator": 1.5
+ },
+ "music": {
+  "engine": "synth",
+  "style": "calm",
+  "volume": 0.16
+ },
+ "sfx": [
+  {
+   "sound": "sparkle",
+   "at": "start+0.1",
+   "volume": 0.25
+  },
+  {
+   "sound": "whoosh",
+   "at": "n3-1.7",
+   "volume": 0.55
+  },
+  {
+   "sound": "chime",
+   "at": "n3-0.3",
+   "volume": 0.3
+  },
+  {
+   "sound": "whoosh",
+   "at": "n4-0.9",
+   "volume": 0.35
+  },
+  {
+   "sound": "whoosh",
+   "at": "n5-0.9",
+   "volume": 0.35
+  },
+  {
+   "sound": "whoosh",
+   "at": "n8-0.9",
+   "volume": 0.35
+  },
+  {
+   "sound": "whoosh",
+   "at": "n9-0.9",
+   "volume": 0.35
+  },
+  {
+   "sound": "whoosh",
+   "at": "n10-0.9",
+   "volume": 0.35
+  },
+  {
+   "sound": "whoosh",
+   "at": "n11-0.9",
+   "volume": 0.35
+  },
+  {
+   "sound": "chime",
+   "at": "n12+0.4",
+   "volume": 0.4
+  },
+  {
+   "sound": "pop",
+   "at": "n14+0.3",
+   "volume": 0.35
+  },
+  {
+   "sound": "whoosh",
+   "at": "n15-1.1",
+   "volume": 0.4
+  },
+  {
+   "sound": "chime",
+   "at": "n16.end+0.2",
+   "volume": 0.3
+  },
+  {
+   "sound": "pop",
+   "at": "n7+0.3",
+   "volume": 0.35
+  }
+ ],
+ "lines": [
+  {
+   "id": "n1",
+   "voice": "narrator",
+   "gap": 0.8,
+   "text": "This card is about the size of a fingernail. Cards like it now hold two terabytes."
+  },
+  {
+   "id": "n2",
+   "voice": "narrator",
+   "gap": 0.4,
+   "text": "In nineteen fifty six, holding far less took a machine weighing over a ton."
+  },
+  {
+   "id": "n3",
+   "voice": "narrator",
+   "gap": 1.6,
+   "text": "Go back to nineteen twenty eight. IBM's new punched card had eighty columns, one for each digit or letter."
+  },
+  {
+   "id": "n4",
+   "voice": "narrator",
+   "gap": 1.0,
+   "text": "In nineteen fifty two came IBM's first tape drive. One reel stored about two million digits: twenty five thousand full cards."
+  },
+  {
+   "id": "n5",
+   "voice": "narrator",
+   "gap": 1.0,
+   "text": "In nineteen fifty six, IBM shipped the first commercial hard disk drive."
+  },
+  {
+   "id": "n6",
+   "voice": "narrator",
+   "gap": 0.3,
+   "text": "Fifty disks, each two feet across, held five million characters."
+  },
+  {
+   "id": "n7",
+   "voice": "narrator",
+   "gap": 0.3,
+   "text": "With its air compressor, it weighed over a ton."
+  },
+  {
+   "id": "n8",
+   "voice": "narrator",
+   "gap": 1.0,
+   "text": "In nineteen seventy one came IBM's floppy drive. Its flexible, eight inch disk held eighty kilobytes, about three thousand cards."
+  },
+  {
+   "id": "n9",
+   "voice": "narrator",
+   "gap": 1.0,
+   "text": "In nineteen eighty two, the compact disc went on sale. Used for data, a seventy four minute disc matches over a hundred and eighty of those first drives."
+  },
+  {
+   "id": "n10",
+   "voice": "narrator",
+   "gap": 1.0,
+   "text": "In nineteen eighty four, Toshiba's Fujio Masuoka invented flash memory: chips that can be erased in a flash."
+  },
+  {
+   "id": "n11",
+   "voice": "narrator",
+   "gap": 0.9,
+   "text": "By two thousand and five came the micro S D card, eleven millimetres by fifteen, and one thick."
+  },
+  {
+   "id": "n12",
+   "voice": "narrator",
+   "gap": 0.7,
+   "text": "Now compare. Two terabytes equals more than half a million of those first drives."
+  },
+  {
+   "id": "n13",
+   "voice": "narrator",
+   "gap": 0.4,
+   "text": "Side by side, they would stretch over nine hundred kilometres."
+  },
+  {
+   "id": "n14",
+   "voice": "narrator",
+   "gap": 1.0,
+   "text": "Open one up. Kioxia's two terabyte prototype held a controller chip, and sixteen stacked memory dies, each holding one terabit."
+  },
+  {
+   "id": "n15",
+   "voice": "narrator",
+   "gap": 1.2,
+   "text": "From eighty characters on paper, to two terabytes on a fingertip."
+  },
+  {
+   "id": "n16",
+   "voice": "narrator",
+   "gap": 0.9,
+   "text": "So next time you hold one, picture that road of machines."
+  }
+ ]
+}
