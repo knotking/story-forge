@@ -1,0 +1,248 @@
+{
+  "title": "The First Christmas",
+  "duration": 191.85,
+  "fps": 24,
+  "fadeIn": 1.2,
+  "fadeOut": 2.5,
+  "style": "painted",
+  "subtitles": true,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-amy-medium",
+    "stretch": 1.0,
+    "pitch": 1.0
+  },
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  },
+  "gap": 1.6,
+  "posterAt": "gifts-0.6",
+  "scenes": [
+    {
+      "id": "monk",
+      "pre": 2.4,
+      "post": 1.8
+    },
+    {
+      "id": "nazareth",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "gabriel",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "joseph",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "herald",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "road",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "inn",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "stable",
+      "pre": 3.0,
+      "post": 2.8
+    },
+    {
+      "id": "shepherds",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "angel",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "host",
+      "pre": 2.2,
+      "post": 2.6
+    },
+    {
+      "id": "visit",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "magi",
+      "pre": 2.4,
+      "post": 2.0
+    },
+    {
+      "id": "star",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "gifts",
+      "pre": 1.8,
+      "post": 1.8
+    },
+    {
+      "id": "gathering",
+      "pre": 3.0,
+      "post": 2.4
+    },
+    {
+      "id": "window",
+      "pre": 2.6,
+      "post": 2.0
+    },
+    {
+      "id": "closing",
+      "pre": 1.8,
+      "post": 2.6
+    },
+    {
+      "id": "endcard",
+      "pre": 1.8,
+      "post": 5.6
+    }
+  ],
+  "cues": {
+    "monk": 0.0,
+    "monk-s1": 2.4,
+    "nazareth": 8.62,
+    "nazareth-s1": 10.42,
+    "gabriel": 17.32,
+    "gabriel-s1": 19.12,
+    "gabriel-s2": 26.37,
+    "joseph": 31.49,
+    "joseph-s1": 33.29,
+    "herald": 39.97,
+    "herald-s1": 41.77,
+    "road": 49.53,
+    "road-s1": 51.33,
+    "inn": 57.67,
+    "inn-s1": 59.47,
+    "stable": 66.48,
+    "stable-s1": 69.48,
+    "shepherds": 79.21,
+    "shepherds-s1": 81.01,
+    "angel": 87.7,
+    "angel-s1": 89.5,
+    "angel-s2": 96.41,
+    "host": 103.85,
+    "host-s1": 106.05,
+    "visit": 115.53,
+    "visit-s1": 117.33,
+    "magi": 125.89,
+    "magi-s1": 128.29,
+    "star": 135.59,
+    "star-s1": 137.39,
+    "gifts": 143.77,
+    "gifts-s1": 145.57,
+    "gathering": 152.55,
+    "gathering-s1": 155.55,
+    "window": 162.15,
+    "window-s1": 164.75,
+    "closing": 175.11,
+    "closing-s1": 176.91,
+    "endcard": 182.7,
+    "endcard-s1": 184.5
+  },
+  "narration": [
+    {
+      "at": "monk-s1",
+      "text": "Come closer. Let me tell you an old, old story."
+    },
+    {
+      "at": "nazareth-s1",
+      "text": "Long ago, in the town of Nazareth, there lived a young woman named Mary."
+    },
+    {
+      "at": "gabriel-s1",
+      "text": "One day the angel Gabriel came to her, and said: Do not be afraid, Mary."
+    },
+    {
+      "at": "gabriel-s2",
+      "text": "You will have a son, and you will name him Jesus."
+    },
+    {
+      "at": "joseph-s1",
+      "text": "Mary was promised to Joseph, a carpenter, and a good and gentle man."
+    },
+    {
+      "at": "herald-s1",
+      "text": "Then the emperor sent out an order: everyone must go to their family's town, to be counted."
+    },
+    {
+      "at": "road-s1",
+      "text": "So Joseph and Mary set out on the long road to Bethlehem."
+    },
+    {
+      "at": "inn-s1",
+      "text": "But Bethlehem was crowded with travellers, and there was no room for them at the inn."
+    },
+    {
+      "at": "stable-s1",
+      "text": "That night her baby was born, and she wrapped him warmly, and laid him in a manger, where the animals fed."
+    },
+    {
+      "at": "shepherds-s1",
+      "text": "In the fields nearby, shepherds were watching over their sheep in the dark."
+    },
+    {
+      "at": "angel-s1",
+      "text": "An angel appeared to them, shining with light, and said: Do not be afraid."
+    },
+    {
+      "at": "angel-s2",
+      "text": "I bring you good news of great joy: tonight, in Bethlehem, a saviour is born."
+    },
+    {
+      "at": "host-s1",
+      "text": "Then the whole sky filled with angels, singing: Glory to God in the highest, and on earth, peace."
+    },
+    {
+      "at": "visit-s1",
+      "text": "The shepherds hurried to Bethlehem, and found the child lying in the manger, just as the angel had said."
+    },
+    {
+      "at": "magi-s1",
+      "text": "Far away in the east, wise men saw a new star rising, and they followed it."
+    },
+    {
+      "at": "star-s1",
+      "text": "It went ahead of them, and stopped above the place where the child was."
+    },
+    {
+      "at": "gifts-s1",
+      "text": "They knelt down, and gave him their gifts: gold, frankincense and myrrh."
+    },
+    {
+      "at": "gathering-s1",
+      "text": "And Mary kept all these things, and treasured them in her heart."
+    },
+    {
+      "at": "window-s1",
+      "text": "And still, every year, when the nights are longest, people light candles, sing, give gifts and gather together, to remember that night."
+    },
+    {
+      "at": "closing-s1",
+      "text": "And that is the story of the first Christmas."
+    },
+    {
+      "at": "endcard-s1",
+      "text": "Peace on earth."
+    }
+  ],
+  "poster": 143.17
+}

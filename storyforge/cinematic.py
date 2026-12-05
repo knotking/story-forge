@@ -89,7 +89,9 @@ def save_settings(d, data):
     p = os.path.join(proj(d), "src", "beats.json"); b = beats(d)
     v = data.get("voice")
     if isinstance(v, dict) and v.get("engine") in ("piper", "flite", "elevenlabs") and re.fullmatch(r"[\w .()'-]{1,80}", str(v.get("voice") or "")):
+        was = b.get("voice") or {}
         b["voice"] = {"engine": v["engine"], "voice": v["voice"], "stretch": min(2.0, max(0.5, float(v.get("stretch") or 1))), "pitch": min(2.0, max(0.5, float(v.get("pitch") or 1)))}
+        if v["engine"] == "piper": b["voice"].update({k: was[k] for k in ("noise", "noise_w") if k in was})
     if "subtitles" in data: b["subtitles"] = bool(data["subtitles"])
     if data.get("style") in LOOKS: b["style"] = data["style"]
     if isinstance(data.get("mix"), dict): b["mix"] = {k: min(2.0, max(0.0, float(data["mix"].get(k, 1)))) for k in ("voice", "music", "effects")}

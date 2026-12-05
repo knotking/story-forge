@@ -7,6 +7,8 @@ layer, `tree(L.at(x, y, s), "acacia")`. Sizes are screen pixels at s = 1: a grow
     person(p, pose, look, talk)      a jointed person; returns where its joints are, so a prop can be put in a hand
     walk(dist), POSES, mix(a, b, k)  poses: a walk cycle from the distance walked, named poses, and a blend between two
     beast, bird, tortoise, fish      animals (beast kinds: antelope, goat, dog)
+    donkey, ox, sheep, camel         more animals, each its own function (camel returns where a rider sits)
+    angel, star                      a winged figure and a many-pointed star, both meant to be cut in pale paper over a glow
     tree, hut, pot, lantern, logs, rock, cloud, reeds, grass, ground, hills, mountains
 """
 import math, random
@@ -218,6 +220,141 @@ def fish(p, wig=0.0):
     a = math.sin(wig) * 12; p.oval(0, 0, 46, 19); p.poly([(-36, 0), (-70, 22 + a), (-58, a * .4), (-70, -22 + a)]); p.poly([(-6, 16), (-22, 34), (10, 17)]); p.poly([(-2, -17), (-16, -29), (8, -17)])
     p.disc(28, 5, 3.4, 0)
     for k in range(3): p.oval(8 - k * 15, 0, 5, 11, 0, 0, -70, 70); p.oval(5 - k * 15, 0, 5, 11, 0, 255, -70, 70)
+
+
+def _legs(p, L, U, bd, dist=0.0, still=False, thick=1.0, hoof=1.0):
+    """Four legs under a body of length L (each leg two parts of length U) that walk as dist grows. Returns the hips' height."""
+    ph = 0 if still else dist * math.pi / (U * 1.3); feet = []
+    for i, (x, off, hind) in enumerate(((L * .34, 0, 0), (L * .30, math.pi, 0), (-L * .36, math.pi * .5, 1), (-L * .40, math.pi * 1.5, 1))):
+        a = (4, -5, 3, -6)[i] if still else 20 * math.sin(ph + off); k = 0 if still else 34 * max(0, math.cos(ph + off))
+        d1, d2 = (ang(a - 20, U), ang(a + 12 + k * .4, U)) if hind else (ang(a + 5, U), ang(a - 4 - k, U))
+        feet.append((x, d1, add(d1, d2)))
+    hy = -min(f[2][1] for f in feet) + 4 * hoof
+    for x, d1, d2 in feet:
+        a, k, e = (x, hy), (x + d1[0], hy + d1[1]), (x + d2[0], hy + d2[1]); w = bd * thick
+        p.limb(a, k, w * .34, w * .17); p.limb(k, e, w * .16, w * .1)
+        p.poly([(e[0] - 4 * hoof, e[1] - 4 * hoof), (e[0] - 3 * hoof, e[1] + 2), (e[0] + 3 * hoof, e[1] + 2), (e[0] + 6 * hoof, e[1] - 4 * hoof)])
+    return hy
+
+
+def donkey(p, dist=0.0, still=False, graze=0.0, cloth=False):
+    """A donkey at the origin, facing right: long ears, a bristly mane, a tufted tail. dist: pixels walked; graze 0..1 lowers the
+    head; cloth lays a patterned blanket on its back. Returns its `back` (where a rider sits) and its `head`."""
+    L, U, bd = 150, 42, 29; hy = _legs(p, L, U, bd, dist, still); by = hy + bd * .28
+    p.oval(0, by, L * .5, bd); p.disc(L * .34, by + 2, bd * 1.0); p.disc(-L * .36, by + 3, bd * .98); p.oval(0, by - bd * .5, L * .34, bd * .6)
+    th = math.radians(lerp(46, -42, graze)); nb = (L * .42, by + bd * .4); hd = (nb[0] + math.cos(th) * 60, nb[1] + math.sin(th) * 60)
+    p.limb(nb, hd, bd * .66, 13); mz = (hd[0] + math.cos(th - 1.2) * 42, hd[1] + math.sin(th - 1.2) * 42)
+    p.limb(hd, mz, 14.5, 9.5); p.disc(hd[0] + 3, hd[1] + 1, 2.4, 0)
+    hp = p.at(hd[0], hd[1], 1, math.degrees(th) - 46)
+    hp.poly([(-9, 6), (-22, 50), (-12, 56), (-2, 12)]); hp.poly([(0, 9), (-6, 54), (5, 58), (9, 10)])                    # the ears
+    for k in range(7):                                                                                                  # the mane
+        q = k / 6; c = (lerp(nb[0], hd[0], q) - 14 * math.sin(th), lerp(nb[1], hd[1], q) + 14 * math.cos(th)); p.poly([(c[0] - 7, c[1] - 6), (c[0] - 6, c[1] + 9), (c[0] + 5, c[1] + 2)])
+    sw = 0 if still else 7 * math.sin(dist * .06)
+    p.curve([(-L * .5, by + 12), (-L * .6, by - 4), (-L * .6 + sw, by - 34)], 5, 2.4); p.oval(-L * .6 + sw, by - 44, 5, 13, sw)
+    if cloth:
+        p.poly([(-34, by + bd - 3), (30, by + bd - 3), (36, by - 10), (-40, by - 10)]); p.line([(-33, by - 3), (30, by - 3)], 1.6, 0)
+        for k in range(6): p.diamond(-27 + k * 10.6, by + 8, 3, 5)
+    return dict(back=(-2, by + bd - 2), head=hd)
+
+
+def ox(p, dist=0.0, still=True, graze=0.0):
+    """An ox at the origin, facing right: heavy shoulders, a low head, curved horns, a dewlap."""
+    L, U, bd = 190, 38, 42; hy = _legs(p, L, U, bd, dist, still, thick=.8, hoof=1.3); by = hy + bd * .2
+    p.oval(0, by, L * .5, bd); p.disc(L * .32, by + 4, bd * 1.08); p.disc(-L * .36, by + 2, bd * .98); p.oval(L * .26, by + bd * .8, 34, 20, -8)      # the hump
+    th = math.radians(lerp(8, -40, graze)); nb = (L * .44, by + bd * .3); hd = (nb[0] + math.cos(th) * 54, nb[1] + math.sin(th) * 54)
+    p.limb(nb, hd, bd * .78, 21); p.poly([(nb[0] - 6, by - bd * .7), (nb[0] + 30, by - bd * .62), (hd[0] - 4, hd[1] - 22)])                           # dewlap
+    mz = (hd[0] + math.cos(th - 1.0) * 40, hd[1] + math.sin(th - 1.0) * 40); p.limb(hd, mz, 21, 15); p.disc(hd[0] + 6, hd[1] + 3, 2.8, 0)
+    hp = p.at(hd[0], hd[1], 1, math.degrees(th) - 8)
+    hp.curve([(-2, 14), (8, 34), (26, 44), (40, 38)], 10, 2); hp.curve([(-12, 12), (-10, 36), (2, 50), (16, 52)], 9, 2); hp.poly([(-10, 6), (-34, 2), (-12, -4)])   # horns, an ear
+    p.curve([(-L * .5, by + 16), (-L * .57, by - 6), (-L * .56, by - 50)], 6, 3); p.oval(-L * .56, by - 60, 6, 14)
+    return dict(head=hd, back=(0, by + bd))
+
+
+def sheep(p, dist=0.0, still=False, graze=0.0, seed=1, lamb=False):
+    """A woolly sheep at the origin, facing right. graze 0..1 puts its head down to the grass; lamb=True is a small one."""
+    L, U, bd = (70, 17, 19) if lamb else (96, 20, 29); r = random.Random(seed * 41 + 3); hy = _legs(p, L, U, bd, dist, still, thick=.62, hoof=.8); by = hy + bd * .5
+    p.oval(0, by, L * .5, bd * .9)
+    n = 15
+    for k in range(n):                                                                                                  # the fleece: a ring of curls
+        a = 2 * math.pi * k / n; rr = bd * (.34 + r.random() * .12); p.disc(math.cos(a) * L * .46, by + math.sin(a) * bd * .74, rr)
+    for k in range(5): a = r.random() * 6.28; cx, cy = (r.random() - .5) * L * .5, by + (r.random() - .5) * bd * .7; p.oval(cx, cy, bd * .16, bd * .1, math.degrees(a), 0, 0, 200); p.oval(cx, cy - 1.5, bd * .16, bd * .1, math.degrees(a), 255, 0, 200)
+    th = math.radians(lerp(30, -58, graze)); nb = (L * .44, by + bd * .2); hd = (nb[0] + math.cos(th) * bd * .8, nb[1] + math.sin(th) * bd * .8)
+    p.limb(nb, hd, bd * .5, bd * .34); mz = (hd[0] + math.cos(th - 1.0) * bd * .62, hd[1] + math.sin(th - 1.0) * bd * .62); p.limb(hd, mz, bd * .34, bd * .22)
+    p.disc(hd[0] - math.cos(th) * bd * .2, hd[1] + bd * .22, bd * .3); p.disc(hd[0] + bd * .1, hd[1] + bd * .06, bd * .06, 0)
+    hp = p.at(hd[0], hd[1], bd / 29.0, math.degrees(th) - 30); hp.poly([(-7, 3), (-22, -3), (-9, -6)])                    # an ear
+    p.oval(-L * .56, by + bd * .1, bd * .2, bd * .32, 20)
+
+
+def camel(p, dist=0.0, still=False, saddle=True):
+    """A one-humped camel at the origin, facing right, about 330 tall at the head. saddle: a patterned cloth with tassels over
+    the hump. Returns `seat` (the top of the hump or saddle, where a rider sits) and `head`."""
+    L, U, bd = 176, 78, 36; hy = _legs(p, L, U, bd, dist, still, thick=.62, hoof=1.5); by = hy + bd * .3
+    p.oval(0, by, L * .52, bd); p.disc(L * .36, by + 2, bd * .96); p.disc(-L * .38, by + 2, bd * .92)
+    p.poly([(-L * .36, by + bd * .7), (-22, by + bd * 1.75), (4, by + bd * 1.95), (28, by + bd * 1.72), (L * .34, by + bd * .7)]); p.disc(2, by + bd * 1.5, bd * .62)   # the hump
+    nod = 0 if still else 5 * math.sin(dist * math.pi / (U * 1.3) * 2)
+    neck = [(L * .44, by + 6), (L * .62, by - 6), (L * .76, by + 24), (L * .78 + nod, by + 78), (L * .8 + nod, by + 120)]; p.curve(neck, bd * 1.05, 17)
+    hx, hy2 = neck[-1]; p.oval(hx + 14, hy2 + 6, 26, 13, -14); p.limb((hx + 22, hy2 + 2), (hx + 42, hy2 - 8), 10, 8.5); p.poly([(hx + 34, hy2 - 14), (hx + 46, hy2 - 20), (hx + 48, hy2 - 10)])
+    p.poly([(hx - 4, hy2 + 14), (hx - 14, hy2 + 28), (hx + 4, hy2 + 17)]); p.disc(hx + 16, hy2 + 9, 2.4, 0)
+    sw = 0 if still else 6 * math.sin(dist * .05); p.curve([(-L * .54, by + 12), (-L * .62, by - 6), (-L * .62 + sw, by - 44)], 5, 2); p.oval(-L * .62 + sw, by - 52, 4, 10)
+    top = by + bd * 1.95
+    if saddle:
+        p.poly([(-44, by + bd * 1.2), (-20, top + 8), (22, top + 8), (46, by + bd * 1.2), (52, by - 4), (-50, by - 4)]); p.line([(-45, by + 6), (47, by + 6)], 1.8, 0)
+        for k in range(7): p.diamond(-39 + k * 13, by + 22, 3.6, 6.4)
+        for k in range(8): x = -47 + k * 13.6; p.limb((x, by - 4), (x, by - 18), 1.3, 2.6)
+        for k in range(5): p.disc(-28 + k * 14, by + bd * 1.25, 2.2, 0)
+        top += 8
+    return dict(seat=(0, top), head=(hx + 14, hy2 + 6))
+
+
+def star(p, r=60, points=8, inner=.36, long=1.0, tail=0.0):
+    """A star centred on the origin: `points` rays, every other one shorter (by `long`, 1 = all the same); tail > 0 stretches
+    the ray that points straight down to tail * r. Cut it in pale paper over a glow: st.pen(x, y, color=(255, 246, 214))."""
+    pts = []
+    for k in range(points * 2):
+        a = math.pi / 2 + math.pi * k / points; rr = r * inner if k % 2 else r * (1 if (k // 2) % 2 == 0 else 1 / max(long, 1e-6))
+        if tail and k == points: rr = r * tail
+        pts.append((math.cos(a) * rr, math.sin(a) * rr))
+    p.poly(pts)
+
+
+def angel(p, flap=0.0, pose="bless", h=380, halo=True, sway=0.0):
+    """An angel hovering at the origin (the hem of its robe), facing right, about h tall with wings rising above that. Meant to
+    be cut in pale paper over a glow, so that it shines against the dark puppets:
+        st.glow(x, y - 200, 300, (255, 236, 180), .7)
+        with st.pen(x, y, color=(255, 246, 220)) as p: angel(p, st.T * 3)
+    flap: any number, the wings beat slowly as it grows. pose: bless (one hand raised), herald (both arms open wide), pray
+    (hands together), horn (blowing a long trumpet). sway (-1..1) blows the hem of the robe back. Returns hand and head."""
+    u = h / 100.0; a = math.sin(flap); root = (-5 * u, 73 * u)
+    for k, (base, v, sc) in enumerate(((104, 150, .92), (128, 255, 1.0))):                                              # the far wing, then the near one
+        wp = p.at(root[0] - (3 * u if k == 0 else 0), root[1], u * sc, base + 9 * a - (0 if k else 4))
+        spine = [(0, 0), (14, 5), (30, 7), (46, 5), (60, 0)]; wp.curve(spine, 8, 3, v)
+        for i in range(11):                                                                                             # the long feathers, fanning toward the tip
+            q = i / 10; x = 6 + 54 * q; ln = lerp(26, 60, q ** .8); rot = lerp(96, 28, q ** 1.3); rr = math.radians(rot)
+            wp.oval(x + math.cos(rr) * ln * .5, 4 * math.sin(math.pi * q) + math.sin(rr) * ln * .5, ln * .56, 4.6, rot, v)
+        for i in range(8): q = i / 7; x = 4 + 44 * q; wp.oval(x + 2, 9 + 5 * math.sin(math.pi * q), 9, 5.5, 60 - 20 * q, v)      # the short ones over them
+        if k:
+            for i in range(6): q = i / 5; wp.oval(8 + 40 * q, 13 + 5 * math.sin(math.pi * q), 2.6, 1.1, 64 - 20 * q, 0)
+    bk = sway * 8 * u                                                                                                   # the robe: a long bell, its hem trailing
+    hem = [(13 * u - bk * .2, 2 * u), (7 * u - bk * .4, -2 * u), (0 - bk * .6, 2 * u), (-7 * u - bk * .8, -3 * u), (-14 * u - bk, 1 * u), (-20 * u - bk * 1.2, -4 * u)]
+    p.poly([(-5.5 * u, 77 * u), (4.5 * u, 77 * u), (7 * u, 56 * u), (9 * u, 30 * u)] + hem + [(-13 * u - bk * .6, 26 * u), (-8 * u, 54 * u)])
+    for k in range(5): p.diamond(lerp(9 * u - bk * .3, -15 * u - bk, k / 4), 8.5 * u, 1.1 * u, 1.8 * u)
+    p.line([(-7.6 * u, 52 * u), (7 * u, 54 * u)], .9 * u, 0)                                                            # a girdle
+    hc = (1.5 * u, 87.5 * u); p.limb((0, 76 * u), (1 * u, 82 * u), 2.8 * u, 2.4 * u)
+    if halo: p.ring(hc[0], hc[1] + .5 * u, 12.5 * u, 1.3 * u)
+    p.disc(hc[0], hc[1], 7.2 * u); p.poly([(hc[0] + 5 * u, hc[1] + 3 * u), (hc[0] + 9 * u, hc[1] - .5 * u), (hc[0] + 6.4 * u, hc[1] - 1.6 * u), (hc[0] + 6.6 * u, hc[1] - 5 * u), (hc[0] + 2 * u, hc[1] - 6.6 * u)])
+    p.oval(hc[0] - 3.4 * u, hc[1] - 1 * u, 6.4 * u, 9 * u, 14); p.oval(hc[0] - 6.5 * u, hc[1] - 9 * u, 4 * u, 7 * u, 24)       # hair falling behind
+    sh = (1 * u, 73 * u)
+    def arm(e, hnd, sleeve=True):
+        p.limb(sh, e, 2.8 * u, 2.2 * u); p.limb(e, hnd, 2.2 * u, 1.5 * u); p.disc(hnd[0], hnd[1], 2 * u)
+        if sleeve: m = ((e[0] + hnd[0]) / 2, (e[1] + hnd[1]) / 2); p.poly([e, (lerp(e[0], hnd[0], .8), lerp(e[1], hnd[1], .8)), (m[0] - 1 * u, m[1] - 13 * u), (e[0] - 4 * u, e[1] - 5 * u)])
+    lift = 1.2 * u * a
+    if pose == "herald": hF, hB = (23 * u, 92 * u + lift), (19 * u, 60 * u - lift); arm((11 * u, 60 * u), hB); arm((13 * u, 80 * u), hF)
+    elif pose == "pray": hF = hB = (15 * u, 76 * u); arm((10 * u, 64 * u), (15.5 * u, 75 * u), False); arm((11 * u, 63 * u), hF)
+    elif pose == "horn":
+        hF, hB = (22 * u, 86.5 * u), (14 * u, 85 * u); arm((9 * u, 76 * u), hB, False); arm((13 * u, 74 * u), hF)
+        p.limb((8 * u, 85.6 * u), (44 * u, 96 * u), .9 * u, 1.3 * u); p.poly([(42 * u, 93.8 * u), (53 * u, 93.6 * u), (50 * u, 103.4 * u), (41.6 * u, 97.4 * u)])
+    else: hF, hB = (25 * u, 88 * u + lift), (14 * u, 58 * u); arm((9 * u, 62 * u), hB); arm((14 * u, 74 * u), hF)
+    return dict(handF=hF, handB=hB, head=hc, top=(hc[0], hc[1] + 13 * u))
 
 
 # ---------- trees and plants ----------
