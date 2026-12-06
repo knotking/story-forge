@@ -36,3 +36,10 @@ Run this before every delivery: on stills taken just before and after each cut a
 
 - Sound lands on its action: steps match feet, the thud matches the landing, the gust matches the grass.
 - The music supports the emotional turn and doesn't fight the effects.
+
+## Lessons
+
+- A different narrator voice changes every line's length (Ryan reads about 30% faster than the default storyteller). When the voice is
+  changed, move the cues in `beats.json` so the gaps between lines stay short, and give acting that follows the words a minimum time
+  of its own (`Math.max(said(i, f), previous + 1.1)`), as `PT` does in `stories/ai_a_childs_play`, so a fast voice cannot crowd it.
+  Use the same rule in `audio.py` so the effects still land on the actions.

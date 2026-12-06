@@ -1,0 +1,33 @@
+{
+  "title": "Artificial Intelligence: A Child's Play",
+  "kind": "cinematic",
+  "posts": {
+    "youtube": {
+      "title": "Don't build intelligence. Build curiosity. (AI: A Child's Play, in 90 seconds)",
+      "description": "What if the smartest thing in the room is not the machine? This short animated film explains Ravi Kashyap's paper \"Artificial Intelligence: A Child's Play\", which argues that intelligence may be an unintended consequence of curiosity left free to roam.\n\nThe paper defines intelligence as connecting pieces of what you already know to reach a decision, calls \"I don't know\" a great answer, replies to Searle's Chinese room with a chihuahua under a giant mushroom solving puzzles in Korean, and ends with a road map that is a loop: language, collecting, many learners, belief, comparing, compressing, and sleep.\n\n0:00 The machine and the child\n0:10 Only playing, and learning\n0:27 What intelligence is\n0:36 \"I don't know\" is a great answer\n0:45 The chihuahua and the Chinese room\n0:57 The loop that never ends\n1:08 Sleep like a koala\n1:15 Build curiosity\n\nPaper: Kashyap, R. (2021). Artificial Intelligence: A Child's Play. Technological Forecasting & Social Change, 166, 120555.\nThe child, the robot and the staging are ours; the ideas are the paper's.",
+      "hashtags": [
+        "AI",
+        "ArtificialIntelligence",
+        "Curiosity",
+        "MachineLearning",
+        "TuringTest",
+        "ChineseRoom",
+        "Learning",
+        "Animation",
+        "ScienceExplained"
+      ]
+    },
+    "linkedin": {
+      "text": "What if we have been trying to build the wrong thing?\n\nRavi Kashyap's paper \"Artificial Intelligence: A Child's Play\" argues that intelligence may be an unintended consequence of curiosity left free to roam. A small child is only playing, and she is learning.\n\nThree ideas from it that stayed with me:\n\n1. Intelligence is connecting pieces of what you already know to reach a decision. Curiosity collects the pieces.\n\n2. \"I don't know\" is a great answer. It invites someone to teach you. Add confidence and it becomes \"let me try\".\n\n3. The recipe is a loop that never ends: learn a language, collect, send out many learners, believe you can, compare new with old, keep only what matters. Then sleep.\n\nIt also answers Searle's Chinese room with a chihuahua under a giant mushroom solving puzzles in Korean. If the right answers keep coming, does it matter how?\n\nI turned the paper into a 90 second animated film. The child and the robot are ours; the ideas are the paper's (Technological Forecasting & Social Change, 2021).",
+      "hashtags": [
+        "AI",
+        "ArtificialIntelligence",
+        "Curiosity",
+        "Learning",
+        "MachineLearning",
+        "Research",
+        "Education"
+      ]
+    }
+  }
+}

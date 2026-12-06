@@ -1,0 +1,82 @@
+{
+  "title": "Artificial Intelligence: A Child's Play",
+  "duration": 88.0,
+  "fps": 24,
+  "cues": {
+    "lab": 0.0,
+    "lab-say1": 1.0,
+    "lab-say2": 4.4,
+    "play": 10.2,
+    "play-say1": 11.0,
+    "play-say2": 19.4,
+    "stars": 27.0,
+    "stars-say1": 27.8,
+    "school": 36.0,
+    "school-say1": 36.8,
+    "dog": 45.6,
+    "dog-say1": 46.4,
+    "loop": 57.4,
+    "loop-say1": 58.2,
+    "sleep": 68.4,
+    "sleep-say1": 69.2,
+    "dawn": 75.2,
+    "dawn-say1": 76.2
+  },
+  "narration": [
+    {
+      "at": "lab-say1",
+      "text": "What if the smartest thing in this room is not the machine?"
+    },
+    {
+      "at": "lab-say2",
+      "text": "For decades we have tried to build intelligence. One paper says we were aiming at the wrong thing."
+    },
+    {
+      "at": "play-say1",
+      "text": "Watch a small child. Nobody programs her. She pokes, she drops, she tastes, she asks why. She is only playing. And she is learning."
+    },
+    {
+      "at": "play-say2",
+      "text": "The paper's idea: intelligence may be an accident. An unintended consequence of curiosity left free to roam."
+    },
+    {
+      "at": "stars-say1",
+      "text": "It defines intelligence as connecting pieces of what you already know, to reach a decision. Curiosity is what collects the pieces."
+    },
+    {
+      "at": "school-say1",
+      "text": "So its first rule sounds strange. I don't know, is a great answer. It invites someone to teach you. Add confidence, and it becomes: let me try."
+    },
+    {
+      "at": "dog-say1",
+      "text": "And the famous Chinese room argument? The paper answers with a chihuahua, under a giant mushroom, solving puzzles in Korean. If the right answers keep coming, does it matter how?"
+    },
+    {
+      "at": "loop-say1",
+      "text": "Its recipe is a loop that never ends. Learn a language. Collect new pieces. Send out many learners. Believe you can. Compare new with old. Keep only what matters."
+    },
+    {
+      "at": "sleep-say1",
+      "text": "Then sleep. Deeply. A koala does it for fourteen and a half hours a day."
+    },
+    {
+      "at": "dawn-say1",
+      "text": "So do not build intelligence. Build curiosity. Then let it play."
+    }
+  ],
+  "fadeOut": 2.0,
+  "subtitles": true,
+  "style": "painted",
+  "poster": 16.0,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.0,
+    "pitch": 1.0
+  },
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  }
+}
