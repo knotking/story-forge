@@ -13,27 +13,35 @@ MADE = B.snap(line(1))                       # "It makes this."
 PROMISE = B.snap(line(2))                    # "Describe it in a chat."
 FILM = B.snap(line(3))                       # "Get a narrated film."
 SEND = FILM - HALF                           # the Send button is pressed half a beat before the cut
-# 3 eight styles: a wall of eight tiles, then one bar of footage for each
-STYLES = B.snap(line(4))                     # "Eight styles. One chat."
-TILES = [STYLES + i * HALF for i in range(8)]
+# 3 the styles: a wall of tiles, one for each, then one bar of footage for each
+N = 11                                       # how many styles are shown (every kind of story but the trailer itself)
+STYLES = B.snap(line(4))                     # "Eleven styles. One chat."
+TILES = [STYLES + i * HALF for i in range(N)]
 ONE = max(B.snap(word("one", line_no=4), 2), TILES[-1] + HALF)
 M0 = B.next(max(line_end(4), ONE + B.beat))  # the montage runs on music alone, from the end of that line ...
 M1 = B.snap(line(5))                         # ... to the start of the next
-M = B.split(M0, M1, 8)                       # where each of the eight styles starts (and the last one ends)
+M = B.split(M0, M1, N)                       # where each of the styles starts (and the last one ends)
 # 4 what else
-CHARS = M1                                   # "Make a character once. Cast it in any story."
+LIB = M1                                     # "Build your library."
+SHELVES = [LIB + (i + 1) * HALF for i in range(5)]
+CHARS = B.snap(line(6))                      # "Make a character once. Cast it in any story."
 PORTRAITS = [CHARS + i * HALF for i in range(6)]
 CAST = B.snap(word("cast"), 2)
-SCENES = B.snap(line(6))                     # "Build scenes. Choose voices."
+SCENES = B.snap(line(7))                     # "Build scenes. Choose voices."
 VOICES = B.snap(word("choose"), 2)
-CODE = B.snap(line(7))                       # "Drawn in code. Rendered in Blender."
+LANG = B.snap(line(8))                       # "In your language."
+AGENTS = B.snap(line(9))                     # "Pick your coding agent."
+NAMES = [AGENTS + (i + 1) * HALF for i in range(4)]
+OPEN = B.snap(line(10))                      # "Run open models locally."
+LOCAL = B.snap(word("locally"), 2)
+CODE = B.snap(line(11))                      # "Drawn in code. Rendered in Blender."
 BLENDER = B.snap(word("rendered"), 2)
-STUDIO = B.snap(line(8))                     # "In a studio on your own computer."
-OWN = B.snap(word("own"), 2)
+STUDIO = B.snap(line(12))                     # "In a studio on your own computer."
+OWN = B.snap(word("own", line_no=12), 2)
 # 5 the end card
-END = B.snap(line(9))                        # "Story forge."
+END = B.snap(line(13))                       # "Story forge."
 TAGLINE = END + B.beat * 2
-TELL = max(B.snap(line(10)), TAGLINE + B.beat)   # "Tell it your story."
+TELL = max(B.snap(line(14)), TAGLINE + B.beat)   # "Tell it your story."
 
-BIG = [MADE, FILM, STYLES, M0, CHARS, END]                    # the cuts that get a riser and a hit
-CARDS = [PROMISE, SCENES, VOICES, CODE, STUDIO]               # the quieter cuts
+BIG = [MADE, FILM, STYLES, M0, LIB, END]                    # the cuts that get a riser and a hit
+CARDS = [PROMISE, CHARS, SCENES, VOICES, LANG, AGENTS, OPEN, CODE, STUDIO]               # the quieter cuts

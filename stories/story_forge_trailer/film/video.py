@@ -64,20 +64,28 @@ def c_film(t, T, D):
     return img
 
 
-# ---------------------------------------------------------------- 3 eight styles
+# ---------------------------------------------------------------- 3 the styles
 BOOKS = [("stories/inner_swim/page/poster.jpg", 1.5, .45, .3), ("stories/sensei_champs/page/poster.jpg", 1.42, .5, .3),      # picture, zoom, centre:
          ("stories/walk_zoo_baby_zooyan/page/poster.jpg", 1.15, .4, .5)]                                                          # framed to leave their captions out
-STYLE = [  # the name, a small line over it, what is shown (two clips, the cut between them on the beat; one clip; or the story-book stills), where the label sits
-    ("3D FILM", "STYLE 1 OF 8  ·  RENDERED IN BLENDER", ("pip_meet", "chess"), "bl"),
-    ("CLAYMATION", "STYLE 2 OF 8  ·  STOP-MOTION CLAY", ("clay_duo", "clay_trio"), "tl"),
-    ("STORY BOOK", "STYLE 3 OF 8  ·  INTERACTIVE 3D YOU STEER", BOOKS, "bl"),
-    ("CINEMATIC", "STYLE 4 OF 8  ·  HAND-DRAWN 2D", ("cine_balloon", "cine_sky"), "tl"),
-    ("PIXEL STORY", "STYLE 5 OF 8  ·  RETRO PIXEL ART", ("pix_horse", "pix_monster"), "tl"),
-    ("LIFE STORY", "STYLE 6 OF 8  ·  DARK CEL DOCUMENTARY", ("life_city", "life_room"), "tl"),
-    ("SHADOW PUPPET", "STYLE 7 OF 8  ·  PAPER SCREEN, LAMP LIGHT", ("shadow_moon", "shadow_throw"), "bl"),
-    ("WHITEBOARD", "STYLE 8 OF 8  ·  A MARKER THAT DRAWS ITSELF", ("wb_walk",), "bl"),
+DECKS = [("film/assets/deck_poster.png", 1.0, .5, .5), ("film/assets/deck_sketch.png", 1.0, .5, .5),                          # three slides of stories/tell_it_your_story,
+         ("film/assets/deck_keynote.png", 1.0, .5, .5)]                                                                          # each drawn in a different style of deck
+STYLE = [  # the name, a small line over it, what is shown (two clips, the cut between them on the beat; one clip; or a list of stills), where the label sits
+    ("3D FILM", "RENDERED IN BLENDER", ("pip_meet", "chess"), "bl"),
+    ("CLAYMATION", "STOP-MOTION CLAY", ("clay_duo", "clay_trio"), "tl"),
+    ("TECH TIMELINE", "A HARDWARE MUSEUM IN 3D", ("tl_drive", "tl_stack"), "bl"),
+    ("STORY BOOK", "INTERACTIVE 3D YOU STEER", BOOKS, "bl"),
+    ("CINEMATIC", "HAND-DRAWN 2D", ("cine_balloon", "cine_sky"), "tl"),
+    ("PIXEL STORY", "RETRO PIXEL ART", ("pix_horse", "pix_monster"), "tl"),
+    ("LIFE STORY", "DARK CEL DOCUMENTARY", ("life_city", "life_room"), "tl"),
+    ("SHADOW PUPPET", "PAPER SCREEN, LAMP LIGHT", ("shadow_moon", "shadow_throw"), "bl"),
+    ("WHITEBOARD", "A MARKER THAT DRAWS ITSELF", ("wb_walk",), "bl"),
+    ("MAP STORY", "REAL BORDERS, A FLYING CAMERA", ("map_fly", "map_number"), "bl"),
+    ("PRESENTATION", "SLIDES IN NINE LOOKS", DECKS, "bl"),
 ]
-TILE = ["pip_face", "clay_trio", BOOKS[0], "cine_sky", "pix_horse", "life_city", "shadow_moon", "wb_graph"]
+assert len(STYLE) == N
+STYLE = [(a, f"STYLE {i + 1} OF {N}  ·  {b}", c, d) for i, (a, b, c, d) in enumerate(STYLE)]
+TILE = ["pip_face", "clay_trio", "tl_drive", BOOKS[0], "cine_sky", "pix_horse", "life_city", "shadow_moon", "wb_graph", "map_fly", DECKS[0]]
+TOP = 6                                      # tiles in the top row; the rest sit centred in the bottom row
 
 
 def book(b, p): return kenburns(picture(b[0]), p, z0=b[1], z1=b[1] * 1.06, c0=b[2:], c1=b[2:])
@@ -86,13 +94,13 @@ def book(b, p): return kenburns(picture(b[0]), p, z0=b[1], z1=b[1] * 1.06, c0=b[
 def c_styles(t, T, D):
     img = backdrop(INK, NIGHT).copy()
     tiles = [book(x, t / D) if isinstance(x, tuple) else clip(x, t, loop=True) for x in TILE]
-    ps = [on(T, c, 5) for c in TILES]
-    grid(img, tiles[:4], 4, 1, ps[:4], box=(60, 50, W - 60, 390)); grid(img, tiles[4:], 4, 1, ps[4:], box=(60, 690, W - 60, 1030))
+    ps = [on(T, c, 5) for c in TILES]; cw = (W - 120 - 18 * (TOP - 1)) / TOP; low = N - TOP; x0 = (W - low * cw - 18 * (low - 1)) / 2
+    grid(img, tiles[:TOP], TOP, 1, ps[:TOP], box=(60, 50, W - 60, 300)); grid(img, tiles[TOP:], low, 1, ps[TOP:], box=(x0, 780, W - x0, 1030))
     k = sum(1 for c in TILES if T >= c)                                         # how many tiles are up: the counter
     if k:
-        counter(img, k, 300, 540, 250, p=(T - TILES[k - 1]) * 7, fill=GOLD)
-        put(img, text("STYLES.", 170), 410, 540, "lm")
-    slab(img, "ONE CHAT.", 1160, 544, on(T, ONE, 5), size=112)
+        counter(img, k, 330, 540, 250, p=(T - TILES[k - 1]) * 7, fill=GOLD)
+        put(img, text("STYLES.", 170), 500, 540, "lm")
+    slab(img, "ONE CHAT.", 1250, 544, on(T, ONE, 5), size=100)
     return img
 
 
@@ -100,7 +108,12 @@ def style_card(i):
     title, sub, shots, corner = STYLE[i]; start = M[i]; mid = B.snap((M[i] + M[i + 1]) / 2)
 
     def fn(t, T, D):
-        if isinstance(shots, list):                                              # stills: three slanted panels, each pushing in
+        if shots is DECKS:                                                       # slides: shown whole, side by side, each popping in
+            img = backdrop(INK, NIGHT).copy()
+            for j, x in enumerate(shots):
+                p = on(T, start + j * HALF / 2, 5)
+                if p > 0: put(img, framed(picture(x[0]), 584, 328, 14), 376 + j * 584, 430 + 8 * math.sin(T * 2 + j), scale=max(.02, back(p)) * (.94 + .04 * clamp(t / D)), alpha=clamp(p * 4))
+        elif isinstance(shots, list):                                            # stills: three slanted panels, each pushing in
             img = backdrop(INK, NIGHT).copy()
             split(img, [book(x, t / D) for x in shots], [on(T, start + j * HALF / 2, 5) for j in range(3)])
         elif len(shots) == 1 or T < mid: img = footage(shots[0], t, T)
@@ -111,6 +124,18 @@ def style_card(i):
 
 
 # ---------------------------------------------------------------- 4 what else
+SHELF = [("CHARACTERS", 420, 470), ("SCENES", 1040, 470), ("VOICES", 1560, 470), ("MUSIC", 700, 650), ("SKILLS", 1210, 650)]      # the Library's five tabs
+
+
+def c_lib(t, T, D):
+    img = backdrop(NIGHT, INK).copy()
+    slam(img, "BUILD YOUR LIBRARY.", W / 2, 210, on(T, LIB + .05, 5), size=160)
+    for j, ((name, x, y), c) in enumerate(zip(SHELF, SHELVES)):
+        slab(img, name, x, y, on(T, c, 5), size=88, anchor="m", **({"bg": TEAL, "fg": INK} if j % 2 else {}))
+    slide(img, "Make it once. Use it in every story.", W / 2, 920, on(T, SHELVES[-1] + HALF, 3), size=58, dx=0, dy=30, weight="bold", fill=PAPER)
+    return img
+
+
 def c_chars(t, T, D):
     img = backdrop(INK, NIGHT).copy()
     slam(img, "MAKE A CHARACTER ONCE.", W / 2, 150, on(T, CHARS, 5), size=120)
@@ -137,6 +162,37 @@ def c_voices(t, T, D):
         d.rounded_rectangle([x, 610 - hh, x + 16, 610 + hh], 8, fill=CORAL if j % 7 else GOLD)
     slam(img, "CHOOSE VOICES.", W / 2, 220, on(T, VOICES + .05, 5), size=180)
     slide(img, "Narrated by Piper voices that run on your computer.", W / 2, 930, on(T, VOICES + B.beat, 3), size=54, dx=0, dy=30, weight="bold", fill=PAPER)
+    return img
+
+
+def c_lang(t, T, D):
+    img = footage("hindi_court", t, T, length=D)                                 # the Ramayana, written and narrated in Hindi
+    band(img, 640, 1080, .85)
+    slam(img, "IN YOUR LANGUAGE.", W / 2, 850, on(T, LANG + .05, 5), size=170)
+    slide(img, "Natural voices for 27 languages.", W / 2, 985, on(T, LANG + B.beat, 3), size=54, dx=0, dy=24, weight="bold", fill=GOLD)
+    return img
+
+
+AGENT = [("CLAUDE CODE", 620, 480), ("CODEX", 1280, 480), ("GEMINI", 600, 660), ("ANTIGRAVITY", 1250, 660)]      # the four in Settings, AI agents
+
+
+def c_agents(t, T, D):
+    img = backdrop(INK, NIGHT).copy()
+    slam(img, "PICK YOUR CODING AGENT.", W / 2, 210, on(T, AGENTS + .05, 5), size=132)
+    for j, ((name, x, y), c) in enumerate(zip(AGENT, NAMES)):
+        slab(img, name, x, y, on(T, c, 5), size=92, anchor="m", **({"bg": TEAL, "fg": INK} if j in (1, 2) else {}))
+    slide(img, "One for stories, another for characters, if you like.", W / 2, 920, on(T, NAMES[-1] + HALF, 3), size=54, dx=0, dy=30, weight="bold", fill=PAPER)
+    return img
+
+
+def c_open(t, T, D):
+    img = backdrop(NIGHT, INK).copy(); d = ImageDraw.Draw(img); p = ease_out(on(T, OPEN, 2.5))
+    for j in range(40):                                                          # a row of memory cells lighting up, left to right
+        x = 240 + j * 36; lit = j < int(40 * p * .8)
+        d.rounded_rectangle([x, 560, x + 26, 640], 6, fill=(GOLD if j % 9 == 0 else CORAL) if lit else PANEL, outline=EDGE)
+    slam(img, "RUN OPEN MODELS.", W / 2, 260, on(T, OPEN + .05, 5), size=180)
+    slab(img, "ON YOUR OWN GRAPHICS CARD.", W / 2, 780, on(T, LOCAL, 3.5), size=84, anchor="m", bg=TEAL, fg=INK)
+    slide(img, "Free to use. Nothing they read leaves this machine.", W / 2, 950, on(T, LOCAL + B.beat, 3), size=52, dx=0, dy=24, weight="bold", fill=PAPER)
     return img
 
 
@@ -176,9 +232,9 @@ def c_end(t, T, D):
     return img
 
 
-TRANS = ["zoom", "whip", "flash", "whip_back", "flash", "zoom", "whip", "flash"]
+TRANS = ["zoom", "whip", "flash", "whip_back", "flash", "zoom", "whip", "flash", "whip_back", "zoom", "flash"]
 run_trailer([card(HOOK, c_hook), card(MADE, c_made, "flash", .15), card(PROMISE, c_chat, "whip"), card(FILM, c_film, "whip"),
              card(STYLES, c_styles, "zoom", .25)] +
-            [card(M[i], style_card(i), TRANS[i], .16) for i in range(8)] +
-            [card(CHARS, c_chars, "wipe", .25), card(SCENES, c_scenes, "whip"), card(VOICES, c_voices, "flash"), card(CODE, c_code, "whip_back"),
+            [card(M[i], style_card(i), TRANS[i], .16) for i in range(N)] +
+            [card(LIB, c_lib, "wipe", .25), card(CHARS, c_chars, "whip"), card(SCENES, c_scenes, "whip"), card(VOICES, c_voices, "flash"), card(LANG, c_lang, "whip"), card(AGENTS, c_agents, "flash"), card(OPEN, c_open, "whip"), card(CODE, c_code, "whip_back"),
              card(STUDIO, c_studio, "zoom", .25), card(END, c_end, "flash", .35)])

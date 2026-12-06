@@ -5,7 +5,7 @@
 Every source is a finished story in this repository. Starts sit inside one shot of the source (never across one of its cuts), and the
 crops cut away the sources' own burned-in captions and corner labels. The frames go to build/clips/, which is never committed.
 
-There is no finished life story to cut from, so the two life-story clips are that skill's own starter film, drawn here by its real
+The one finished life story here is about a real company, which a trailer should not show, so the two life-story clips are that skill's own starter film, drawn here by its real
 engine into build/life_starter/ (about 20 seconds, once)."""
 import json, os, shutil, subprocess, sys
 
@@ -15,6 +15,8 @@ CHESS = "stories/chess_board_characters_come/build/chess_board_characters_come.m
 HORSE = "stories/the_wooden_horse/page/film.mp4"; TWO = "stories/the_two_minute_rule/page/film.mp4"
 ANANSI = "stories/anansi_and_the_pot_of_wisdom/page/film.mp4"; ROBOT = "stories/how_a_robot_learns_to_walk/page/film.mp4"
 FLIGHT = "stories/story_of_flight/build/story_of_flight.mp4"
+TON = "stories/from_a_ton_to_a_fingernail/build/from_a_ton_to_a_fingernail.mp4"; KINGDOM = "stories/the_kingdom_in_the_sky/page/film.mp4"
+RAMAYANA = "stories/ramayana/build/ramayana.mp4"
 LIFE = os.path.join(STORY, "build", "life_starter", "build", "film", "video.mp4"); LIFE_FROM = 8.0       # the part of the starter that is drawn
 
 NO_CAPTION = (.08, .03, .92, .87)            # the shadow play's captions sit in the bottom eighth
@@ -28,6 +30,14 @@ CLIPS = {
     # Claymation
     "clay_duo":     (BISCUIT, 27.85, 1.7),                             # the dog and the robot, close
     "clay_trio":    (BISCUIT, 35.0, 2.4),                              # all three in the kitchen
+    # Tech timeline (one continuous camera, so any stretch is inside one shot)
+    "tl_drive":     (TON, 38.6, 2.4),                                  # the 1956 disk drive with its labels
+    "tl_stack":     (TON, 97.0, 2.4),                                  # the memory card pulled apart
+    # Map story (a vertical film: these are 16:9 bands of it, above its captions)
+    "map_fly":      (KINGDOM, 9.0, 2.4, (0, .30, 1, .616)),            # South Africa lights up, Lesotho inside it
+    "map_number":   (KINGDOM, 25.9, 2.0, (0, .17, 1, .486)),           # the area pops in over the map
+    # A story in another language (Hindi)
+    "hindi_court":  (RAMAYANA, 33.6, 2.6, (.10, 0, .98, .88)),         # the royal family of Ayodhya under its Hindi title
     # Pixel story
     "pix_horse":    (HORSE, 28.4, 2.3, (.07, 0, .93, .86)),            # building the horse
     "pix_monster":  (TWO, 22.3, 2.3, (.14, 0, 1, .86)),                # the mountain is a monster

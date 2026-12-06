@@ -9,7 +9,7 @@ animated story you can watch, change by asking, and share. It runs on your own c
 
 <p align="center"><a href="showcase/story_forge_trailer.mp4"><img src="docs/img/trailer.webp" alt="The story-forge trailer: clips from finished films, story books and drawn stories" width="100%"></a></p>
 
-The trailer above plays here without sound; click it for the [full video with sound](showcase/story_forge_trailer.mp4) (44 s).
+The trailer above plays here without sound; click it for the [full video with sound](showcase/story_forge_trailer.mp4) (60 s).
 It was cut by story-forge itself from its own finished stories. More to watch: the studio's animated opening,
 [`showcase/welcome.mp4`](showcase/welcome.mp4) (43 s, silent), and a Claymation film, [`showcase/the_last_biscuit.mp4`](showcase/the_last_biscuit.mp4).
 
@@ -238,7 +238,7 @@ stories/the_kingdom_in_the_sky/        map story example: why Lesotho has the hi
 stories/from_a_ton_to_a_fingernail/  Tech timeline example: the history of data storage (1 min 57 s; `new <name> --timeline`)
 stories/tell_it_your_story/        presentation example: 14 narrated slides introducing story-forge, nine switchable styles
 library/templates/                 eight presentation templates
-showcase/story_forge_trailer.mp4   the story-forge trailer, for sharing (44 s, with sound)
+showcase/story_forge_trailer.mp4   the story-forge trailer, for sharing (60 s, with sound)
 showcase/welcome.mp4               the studio's animated welcome, as a silent screen recording (43 s)
 docs/img/                          the SVG graphics on this page
 stories/einstein_inventions/       cinematic example: the model for the kind (1 min 43 s)
