@@ -280,15 +280,18 @@ speaks it. A language with no voice here is greyed out until you get one (or set
 ## AI agents
 
 The chat's work is done by a coding agent. Settings, AI agents shows Claude Code, Codex, Gemini and Antigravity: which are installed, which are switched on,
-which is used first, and the model each uses (empty leaves the choice to the tool). The same from the command line:
+which is used first, and the model each uses (empty leaves the choice to the tool). Under "Who does what" each kind of work (stories, characters, scenes, voices) can be given its own agent; the list above each chat starts on that choice. The same from the command line:
 
 ```
 uv run storyforge agent list
 uv run storyforge agent install codex      # needs npm; goes into your home folder
 uv run storyforge agent enable codex
 uv run storyforge agent install antigravity   # Google's own installer (needs curl and bash); it also adds a PATH line to your shell profile
+uv run storyforge agent models             # the models each tool says it offers (Gemini cannot list its own)
 uv run storyforge agent model claude opus  # or: agent model claude   (back to the tool's own choice)
 uv run storyforge agent default claude
+uv run storyforge agent use character claude   # Claude Code designs characters; kinds of work: story, character, scene, voice
+uv run storyforge agent use character          # back to the one used first
 ```
 
 Sign in to each tool once in a terminal (`claude`, `codex login`, `gemini`, `agy`). The studio never signs in for you.

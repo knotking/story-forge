@@ -125,7 +125,7 @@ const timeOptions = (set, pick) => setOf(set).times.map(t => `<option value="${t
 /* ---- the library on the left */
 async function loadAll(keep) { const r = await api('/api/scenes'); if (r.error) { $('nNote').textContent = r.error; return; } META = r; drawList();
   if (!$('nSet').options.length) { $('nSet').innerHTML = setOptions('park'); $('nTime').innerHTML = timeOptions('park'); $('nTime').disabled = false; }
-  const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
+  const saved = sessionStorage.getItem('sf-agent-' + location.pathname), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
   $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available ? '' : 'disabled'} ${a.id === pick ? 'selected' : ''}>${esc(a.label)} · ${esc(a.vendor)}${a.available ? '' : ' (not installed)'}</option>`).join(''); $('agent').hidden = r.agents.length < 2;
   if (!r.agents.some(a => a.available)) { $('bAsk').disabled = true; $('chatNote').textContent = 'No AI agent is installed on this computer, so chat is unavailable. Everything else here works.'; $('nDesign').checked = false; $('nDesign').disabled = true; }
   if (cur && !r.scenes.some(s => s.id === cur)) { cur = ''; S = null; }
@@ -279,7 +279,7 @@ $('bAsk').onclick = async () => { const text = $('prompt').value.trim(), say = t
   $('prompt').value = ''; say(''); await open(S.id, true); poll(); };
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('bAsk').click(); } });
 $('bClear').onclick = async () => { if (!S) return; const r = await api(`/api/scene/${S.id}/newchat`, {}); if (r.error) { $('chatNote').textContent = r.error; return; } S.chat = []; drawChat(); };
-$('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
+$('agent').onchange = e => sessionStorage.setItem('sf-agent-' + location.pathname, e.target.value);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
 $('bMic').onclick = () => { if (!SR) { $('micNote').textContent = 'Dictation is not available in this browser.'; return; } if (rec) { rec.stop(); return; }
   rec = new SR(); rec.continuous = true; rec.interimResults = false; const base = $('prompt').value; let said = '';

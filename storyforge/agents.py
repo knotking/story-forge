@@ -12,7 +12,7 @@ Set STORYFORGE_AGENTS=claude,codex,gemini to offer the others in the studio.
 An agent turns a request into a command, and turns the tool's event stream into progress lines, a final
 reply and metrics (tokens, cost, turns). Add another agent by subclassing Agent and registering it in AGENTS.
 """
-import json, os, re, shutil, subprocess
+import json, os, re, shutil, subprocess, time
 
 VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Looking for", "Grep": "Searching for", "Bash": "Running",
          "read_file": "Reading", "write_file": "Writing", "replace": "Editing", "edit": "Editing", "run_shell_command": "Running",
@@ -105,6 +105,7 @@ def scene_brief(sid, sets):
 
 
 VERSIONS = {}
+OFFERED = {}            # each tool's own list of models, asked at most every ten minutes: {(path, id): (when, [..])}
 
 
 def new_state():
@@ -124,6 +125,7 @@ class Agent:
     script = ""           # or its maker's own install script (a web address), run with --dir so the tool lands in the studio's folder
     model_flag = "--model"; models = ()     # how the tool is told which model to use; names worth offering (any other name can be typed)
     start = ""            # the command the person runs once, in a terminal, to sign in
+    lists_models = False  # whether the tool can be asked which models it has (ask_models)
 
     def path(self):
         """Where the tool is: on the PATH, or installed by the studio into the person's home folder."""
@@ -148,6 +150,20 @@ class Agent:
             except (OSError, subprocess.SubprocessError): VERSIONS[key] = ""
         return VERSIONS[key]
 
+    def ask_models(self):
+        """The tool's own list of models, as [(name to pass, name to show, a line about it)]. Tools that cannot list theirs offer `models`."""
+        return [(m, "", "") for m in self.models]
+
+    def offered(self):
+        """The models worth offering: what the tool lists itself (it must be installed and, for some, signed in), else `models`. Never made up here."""
+        if not self.available(): return [{"id": m, "name": "", "about": ""} for m in self.models]
+        key = (self.path(), self.id); got = OFFERED.get(key)
+        if not got or time.time() - got[0] > (600 if got[1] else 60):
+            try: found = self.ask_models()
+            except (OSError, ValueError, subprocess.SubprocessError): found = []
+            got = OFFERED[key] = (time.time(), [{"id": i, "name": n, "about": d} for i, n, d in found if MODEL_NAME.match(i)])
+        return got[1]
+
     def command(self, prompt, repo, session=None, first=True):
         raise NotImplementedError
 
@@ -160,7 +176,7 @@ class Agent:
     def details(self):
         """Everything Settings shows about this agent."""
         p = self.path(); return {**self.info(), "enabled": self.id in AGENTS, "default": default_agent() == self.id, "path": p or "", "ours": bool(p and p.startswith(TOOLS)), "version": self.version(),
-                                 "package": self.package, "can_install": not self.needs(), "needs": self.needs(), "models": list(self.models), "start": self.start, "locked": bool(os.environ.get("STORYFORGE_AGENTS"))}
+                                 "package": self.package, "can_install": not self.needs(), "needs": self.needs(), "models": [m["id"] for m in self.offered()], "offered": self.offered(), "lists_models": self.lists_models, "start": self.start, "locked": bool(os.environ.get("STORYFORGE_AGENTS"))}
 
     def needs(self):
         """What downloading this tool needs that this computer lacks ("" when nothing is missing)."""
@@ -206,6 +222,11 @@ class Codex(Agent):
     id = "codex"; label = "Codex"; vendor = "OpenAI"; exe = "codex"; package = "@openai/codex"; model_flag = "-m"; start = "codex login"
     signin = "Codex is installed but not signed in on this computer. Open a terminal, run `codex login`, sign in with your OpenAI account, then try again."
     signin_marks = ("401 Unauthorized", "Missing bearer", "Not logged in")
+    lists_models = True
+
+    def ask_models(self):          # `codex debug models`: the catalogue as JSON; the ones marked "list" are the ones its own picker shows
+        out = subprocess.run([self.path(), "debug", "models"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL).stdout
+        return [(str(m.get("slug") or ""), str(m.get("display_name") or ""), str(m.get("description") or "")[:120]) for m in json.loads(out).get("models", []) if m.get("visibility") == "list"]
 
     def command(self, prompt, repo, session=None, first=True):
         return [self.path(), "exec", "--json", "--sandbox", "workspace-write", "--skip-git-repo-check", "-C", repo] + self.with_model() + [prompt]
@@ -271,7 +292,11 @@ class Antigravity(Agent):
     script = "https://antigravity.google/cli/install.sh"
     signin = "Antigravity is installed but not signed in on this computer. Open a terminal, run `agy`, sign in with your Google account, then try again."
     signin_marks = ("Authentication required", "authentication failed or timed out", "authentication required", "Please sign in", "GEMINI_API_KEY is not set")
-    # no model names are offered: `agy models` lists the ones the signed-in account can use
+    lists_models = True
+
+    def ask_models(self):          # `agy models`: one "name<tab>Shown name" line for each model the signed-in account can use
+        out = subprocess.run([self.path(), "models"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL).stdout
+        return [(a.strip(), b.strip(), "") for a, _, b in (l.partition("\t") for l in out.splitlines()) if b.strip()]
 
     def command(self, prompt, repo, session=None, first=True):
         # accept-edits approves file edits in the workspace; the one command allowed is storyforge's own. Anything else that
@@ -317,11 +342,15 @@ SETTINGS = os.path.expanduser("~/.config/storyforge/agents.json")
 TOOLS = os.path.expanduser("~/.local/share/storyforge/agents")        # where `agent install` puts a tool
 ALL_AGENTS = {a.id: a for a in (ClaudeCode(), Codex(), Gemini(), Antigravity())}
 # Which agents the studio offers, which is used unless another is chosen, and each one's model: ~/.config/storyforge/agents.json
-#   {"enabled": ["claude", "codex"], "default": "claude", "models": {"claude": "opus", "codex": "..."}}
+#   {"enabled": ["claude", "codex"], "default": "claude", "models": {"claude": "opus", "codex": "..."}, "roles": {"character": "codex"}}
 # Changed with `python3 -m storyforge agent ...` or in the studio under Settings, AI agents. Without the file STANDARD is on, and until
 # the person picks another, FIRST is the one used first (when it is installed).
 # STORYFORGE_AGENTS=claude,codex,gemini (the older way) still wins over "enabled" when it is set.
 STANDARD = ["antigravity", "claude"]; FIRST = "antigravity"      # this project's choice: `storyforge setup` downloads FIRST
+# The kinds of work the studio hands to an agent. Each can be given its own agent ("roles" in the settings file); one without
+# a choice, or whose choice is switched off or not installed, goes to the agent used first.
+ROLES = {"story": ("Stories", "writing and changing a story, in the chat beside it"), "character": ("Characters", "designing a character on the Characters page"),
+         "scene": ("Scenes", "building a scene on the Scenes page"), "voice": ("Voices", "choosing and shaping voices on the Voices page")}
 AGENTS = {}                       # the enabled ones; filled by refresh() and changed in place, so every reader sees the change
 MODEL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/\-\[\]]{0,79}$")
 
@@ -344,6 +373,36 @@ def default_agent():
     want = settings().get("default") or FIRST
     if want in AGENTS and AGENTS[want].available(): return want
     return next((a.id for a in AGENTS.values() if a.available()), next(iter(AGENTS)))
+
+
+def role_choice(role):
+    """The agent the person chose for this kind of work, or "" when it follows the one used first."""
+    r = settings().get("roles"); c = r.get(role) if isinstance(r, dict) else ""
+    return c if c in ALL_AGENTS else ""
+
+
+def agent_for(role):
+    """The id of the agent that does this kind of work now."""
+    c = role_choice(role)
+    return c if c in AGENTS and AGENTS[c].available() else default_agent()
+
+
+def set_role(role, aid=""):
+    """Give a kind of work to an agent (switching it on if it was off), or with no agent hand it back to the one used first."""
+    if role not in ROLES: raise ValueError("the kinds of work are: " + ", ".join(ROLES))
+    if aid and aid not in ALL_AGENTS: raise ValueError("the agents are: " + ", ".join(ALL_AGENTS))
+    if aid and aid not in AGENTS:
+        if os.environ.get("STORYFORGE_AGENTS"): raise ValueError("which agents are on is fixed by STORYFORGE_AGENTS on this computer")
+        configure(aid, enabled=True)
+    s = settings(); r = dict(s.get("roles") or {}) if isinstance(s.get("roles"), dict) else {}; r.pop(role, None)
+    if aid: r[role] = aid
+    s["roles"] = r; os.makedirs(os.path.dirname(SETTINGS), exist_ok=True); json.dump(s, open(SETTINGS, "w"), indent=2)
+    return roles()
+
+
+def roles():
+    """Everything Settings shows about who does what."""
+    return [{"id": k, "label": v[0], "about": v[1], "choice": role_choice(k), "agent": agent_for(k)} for k, v in ROLES.items()]
 
 
 def configure(aid=None, enabled=None, model=None, default=None):
@@ -391,11 +450,14 @@ def everything():
 
 
 def main(a):
-    """python3 -m storyforge agent list | install <id> | remove <id> | enable <id> | disable <id> | model <id> [name, or nothing for the tool's own] | default <id>"""
+    """python3 -m storyforge agent list | install <id> | remove <id> | enable <id> | disable <id> | model <id> [name, or nothing for the tool's own] | default <id>
+    | use <story|character|scene|voice> [id, or nothing to follow the one used first] | models [id]"""
     if a.what == "list":
         for d in everything():
             print(f"{d['id']:<12} {d['label']:<12} {d['vendor']:<10} " + (f"{d['version'] or 'installed'}" if d["available"] else "not installed") +
                   f" · {'on' if d['enabled'] else 'off'}" + (" · used first" if d["default"] and d["enabled"] else "") + f" · model: {d['model'] or 'its own choice'}")
+        for r in roles(): print(f"{r['label']:<12} done by {ALL_AGENTS[r['agent']].label}" + ("" if r["choice"] == r["agent"] else " (the one used first)" if not r["choice"] else f" (set to {r['choice']}, which is off or not installed)"))
+        print("give a kind of work to an agent with `storyforge agent use <story|character|scene|voice> <id>`")
         print("install one with `storyforge agent install <id>`, switch it on with `agent enable <id>`, then sign in once in a terminal (claude, codex login, gemini, agy)")
     elif a.what == "install":
         cmd = install_command(a.target); x = ALL_AGENTS[a.target]; print(f"downloading {x.label} ({x.package or x.script}) into {TOOLS} ..."); code = subprocess.run(cmd).returncode
@@ -408,6 +470,13 @@ def main(a):
         configure(a.target, enabled=a.what == "enable"); print(f"{a.target} is {'on' if a.what == 'enable' else 'off'}")
     elif a.what == "model":
         d = configure(a.target, model=a.model or ""); print(f"{d['label']} uses " + (d["model"] or "its own choice of model"))
+    elif a.what == "models":
+        for x in ([ALL_AGENTS[a.target]] if a.target in ALL_AGENTS else ALL_AGENTS.values()):
+            got = x.offered(); print(f"{x.label}" + (f" (uses {x.model()})" if x.model() else " (its own choice of model)") + ":" + ("" if got else
+                  " not installed" if not x.available() else f" none listed; sign in first (`{x.start}`)" if x.lists_models else " it cannot list its models; give it a name it accepts"))
+            for m in got: print(f"  {m['id']:<28} {m['name']}" + (f"  {m['about']}" if m["about"] else ""))
+    elif a.what == "use":
+        got = next(r for r in set_role(a.target, a.model or "") if r["id"] == a.target); print(f"{got['label']}: {ALL_AGENTS[got['agent']].label}" + ("" if got["choice"] else " (the one used first)"))
     elif a.what == "default":
         configure(a.target, default=True); print(f"{a.target} is used first")
 

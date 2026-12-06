@@ -135,7 +135,7 @@ function drawThumbs(el, list) { el.innerHTML = list.map((p, i) => `<figure title
 
 /* ---- the library on the left */
 async function loadAll(keep) { const r = await api('/api/characters'); if (r.error) { $('wNote').textContent = r.error; return; } META = r; drawList();
-  const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
+  const saved = sessionStorage.getItem('sf-agent-' + location.pathname), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
   $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available ? '' : 'disabled'} ${a.id === pick ? 'selected' : ''}>${esc(a.label)} · ${esc(a.vendor)}${a.available ? '' : ' (not installed)'}</option>`).join(''); $('agent').hidden = r.agents.length < 2;
   if (!r.agents.some(a => a.available)) { $('bAsk').disabled = true; $('chatNote').textContent = 'No AI agent is installed on this computer, so chat is unavailable. Everything else here works.'; $('nDesign').checked = false; $('nDesign').disabled = true; }
   if (cur && !r.characters.some(c => c.id === cur)) { cur = ''; C = null; }
@@ -324,7 +324,7 @@ const chatFiles = async files => { await gather(files, CHATPICS, t => $('chatNot
 $('bAttach').onclick = () => $('cFiles').click(); $('cFiles').onchange = e => { chatFiles([...e.target.files]); e.target.value = ''; };
 $('prompt').addEventListener('paste', e => { const f = [...(e.clipboardData || {}).files || []]; if (f.length) { e.preventDefault(); chatFiles(f); } });
 ['dragover', 'dragleave', 'drop'].forEach(n => $('composer').addEventListener(n, e => { e.preventDefault(); $('composer').classList.toggle('drop', n === 'dragover'); if (n === 'drop') chatFiles([...e.dataTransfer.files]); }));
-$('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
+$('agent').onchange = e => sessionStorage.setItem('sf-agent-' + location.pathname, e.target.value);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let rec = null;
 $('bMic').onclick = () => { if (!SR) { $('micNote').textContent = 'Dictation is not available in this browser.'; return; } if (rec) { rec.stop(); return; }
   rec = new SR(); rec.continuous = true; rec.interimResults = false; const base = $('prompt').value; let said = '';

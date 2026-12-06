@@ -208,7 +208,10 @@
       <div class="label" style="margin-top:12px">Highlight colour</div><div class="swatchrow" id="accents"></div></div></div>
     <div class="setpane" id="setAgents" role="tabpanel" aria-labelledby="stAgents" hidden><h3>AI agents</h3>
     <p class="hint" style="max-width:820px">The coding agents that do the work when you ask in the chat. Switch on the ones you want; they then appear in the list above the chat. Each uses your own account with its maker, so sign in once in a terminal. The same can be done from the command line: <code>uv run storyforge agent list</code>.</p>
-    <div id="agList"></div><p class="hint" id="agNote" role="status"></p></div>
+    <div id="agList"></div><p class="hint" id="agNote" role="status"></p>
+    <h4 style="margin:18px 0 4px">Who does what</h4>
+    <p class="hint" style="max-width:820px">Each kind of work can have its own agent. One left on “the one used first” follows the agent marked “used first” above. The list above each chat starts on this choice, and you can still pick another there for a single request.</p>
+    <div id="agRoles" class="mgcard" style="max-width:820px"></div><p class="hint" id="agRoleNote" role="status"></p></div>
     <div class="setpane" id="setHelp" role="tabpanel" aria-labelledby="stHelp" hidden><h3>Guide and welcome</h3>
     <div class="mgcard"><p class="hint" style="margin:0 0 10px">The guide lights up each part of the screen and says what it is for. The welcome is the short animation shown the first time the studio opens.</p>
       <div class="row"><button id="bSetGuide">? Take the guide</button><button id="bSetWelcome">▶ Play the welcome</button></div></div></div>
@@ -430,7 +433,7 @@ function applyLook() { const h = document.documentElement; h.dataset.theme = loc
 async function loadStories() {
   const r = await api('/api/stories'); META = r;
   drawHome();
-  const saved = localStorage.getItem('sf-agent'), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
+  const saved = sessionStorage.getItem('sf-agent-' + location.pathname), pick = r.agents.some(a => a.id === saved && a.available) ? saved : r.default_agent;
   $('agent').innerHTML = r.agents.map(a => `<option value="${a.id}" ${a.available?'':'disabled'} ${a.id===pick?'selected':''}>${esc(a.label)} · ${esc(a.vendor)}${a.available?'':' (not installed)'}</option>`).join('');
   $('agent').hidden = r.agents.length < 2;
   { const keep = $('nsLang').value || localStorage.getItem('sf-lang') || 'en'; $('nsLang').innerHTML = (r.languages || []).map(l => `<option value="${l.code}" ${l.ready || r.eleven_ready ? '' : 'disabled'}>${esc(l.name)}${l.native !== l.name ? ' · ' + esc(l.native) : ''}${l.ready ? '' : r.eleven_ready ? ' (ElevenLabs voice)' : ' (get a voice first)'}</option>`).join(''); $('nsLang').value = keep; if (!$('nsLang').value) $('nsLang').value = 'en'; $('nsLang').onchange = () => localStorage.setItem('sf-lang', $('nsLang').value); }
@@ -486,14 +489,23 @@ document.querySelectorAll('.setnav a').forEach(a => a.onclick = e => { e.prevent
 /* ---- Settings, AI agents: which coding agents the chat offers, each one's model, and downloading one */
 let AGT = null, agWasBusy = false;
 async function loadAgents() { const r = await api('/api/agents'); if (!r.agents) return; AGT = r; drawAgentCards(); if (r.busy) { agWasBusy = true; setTimeout(loadAgents, 2000); } else if (agWasBusy) { agWasBusy = false; loadStories(); } }
-function drawAgentCards() { const A = AGT.agents, note = t => $('agNote').textContent = t; note(AGT.busy ? 'Downloading… this takes a minute or two.' : AGT.last || '');
+function drawAgentRoles() { const first = AGT.agents.find(a => a.default), name = id => (AGT.agents.find(a => a.id === id) || {label: id}).label;
+  $('agRoles').innerHTML = (AGT.roles || []).map(r => `<div class="row" style="margin:6px 0"><label for="agr_${r.id}" style="flex:0 0 110px"><b>${esc(r.label)}</b></label>
+      <select id="agr_${r.id}" data-role="${r.id}" style="flex:0 0 260px"><option value="">The one used first${first ? ' (' + esc(first.label) + (first.model ? ' · ' + esc(first.model) : '') + ')' : ''}</option>${AGT.agents.map(a => `<option value="${a.id}" ${a.available ? '' : 'disabled'} ${r.choice === a.id ? 'selected' : ''}>${esc(a.label)}${a.model ? ' · ' + esc(a.model) : ''}${a.available ? (a.enabled ? '' : ' (switches it on)') : ' (not installed)'}</option>`).join('')}</select>
+      <span class="hint" style="flex:1">${esc(r.about)}${r.choice && r.choice !== r.agent ? '. ' + esc(name(r.choice)) + ' is off or not installed, so ' + esc(name(r.agent)) + ' does this for now' : ''}</span></div>`).join('');
+  $('agRoles').querySelectorAll('select').forEach(sel => sel.onchange = async () => { const r = await api('/api/agents/role', {role:sel.dataset.role, agent:sel.value});
+    if (r.error) { $('agRoleNote').textContent = r.error; return; } await loadAgents(); $('agRoleNote').textContent = 'Saved. The next request uses it.'; loadStories(); }); }
+function drawAgentCards() { drawAgentRoles(); const A = AGT.agents, note = t => $('agNote').textContent = t; note(AGT.busy ? 'Downloading… this takes a minute or two.' : AGT.last || '');
   $('agList').innerHTML = A.map(a => `<div class="mgcard" data-id="${a.id}" style="margin-bottom:10px"><div class="row"><b style="font-size:15px">${esc(a.label)}</b><span class="hint">${esc(a.vendor)}</span>
       <span class="chip" style="flex:none">${a.available ? esc(a.version || 'installed') : 'not installed'}</span>${a.enabled ? '<span class="chip" style="flex:none">on</span>' : ''}${a.default && a.enabled && a.available ? '<span class="chip" style="flex:none">used first</span>' : ''}<span style="flex:1"></span>
       ${a.available ? `<button data-a="${a.enabled ? 'disable' : 'enable'}" ${a.locked ? 'disabled' : ''}>${a.enabled ? 'Switch off' : 'Switch on'}</button>${a.enabled && !a.default ? '<button data-a="default">Use first</button>' : ''}${a.ours ? '<button data-a="remove">Remove</button>' : ''}`
         : `<button class="primary" data-a="install" ${a.can_install && !AGT.studio_busy ? '' : 'disabled'}>⬇ Download</button>`}</div>
     ${a.available ? `<div class="row" style="margin-top:8px"><label style="flex:1;max-width:420px">Model <span class="hint">(empty leaves the choice to ${esc(a.label)})</span><input data-m list="agm_${a.id}" value="${esc(a.model)}" placeholder="${a.models.length ? 'For example: ' + esc(a.models[0]) : 'A model name ' + esc(a.label) + ' accepts'}" maxlength="80"><datalist id="agm_${a.id}">${a.models.map(m => `<option value="${esc(m)}">`).join('')}</datalist></label><button data-a="model" style="align-self:flex-end">Save model</button></div>
+      <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px;align-items:center"><span class="hint">${a.offered.length ? 'Models it offers:' : a.lists_models ? 'It lists no models yet; sign in first, then open Settings again.' : esc(a.label) + ' cannot list its models; type a name it accepts.'}</span>
+        ${a.offered.length ? `<button data-pick="" aria-pressed="${!a.model}" title="Leave the choice to ${esc(a.label)}" style="padding:3px 10px;${a.model ? '' : 'outline:2px solid var(--accent, currentColor)'}">Its own choice</button>` : ''}${a.offered.map(m => `<button data-pick="${esc(m.id)}" aria-pressed="${a.model === m.id}" title="${esc([m.id, m.about].filter(Boolean).join(': '))}" style="padding:3px 10px;${a.model === m.id ? 'outline:2px solid var(--accent, currentColor)' : ''}">${esc(m.name || m.id)}</button>`).join('')}</div>
       <p class="hint" style="margin:6px 0 0">Sign in once: run <code>${esc(a.start)}</code> in a terminal. ${a.ours ? 'Downloaded by the studio into your home folder.' : 'Found at ' + esc(a.path) + '.'}</p>`
       : `<p class="hint" style="margin:6px 0 0">${a.can_install ? `Downloads ${a.package ? `<code>${esc(a.package)}</code>` : esc(a.label) + ' with ' + esc(a.vendor) + '’s own installer'} into your home folder (no admin rights). Or from a terminal: <code>uv run storyforge agent install ${a.id}</code>.` : `Downloading needs ${esc(a.needs)}, which is not on this computer. Install it, or install ${esc(a.label)} the way ${esc(a.vendor)} describes; it appears here once <code>${esc(a.exe || a.id)}</code> works in a terminal.`}</p>`}</div>`).join('');
+  $('agList').querySelectorAll('button[data-pick]').forEach(b => b.onclick = () => { const card = b.closest('[data-id]'); card.querySelector('[data-m]').value = b.dataset.pick; card.querySelector('button[data-a="model"]').click(); });
   $('agList').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => { const card = b.closest('[data-id]'), id = card.dataset.id, a = b.dataset.a;
     if ((a === 'install' || a === 'remove') && b.dataset.sure !== '1') { b.dataset.sure = '1'; const was = b.textContent; b.textContent = a === 'install' ? 'Press again to download' : 'Press again to remove'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = was; } }, 4000); return; }
     b.disabled = true; const r = await api('/api/agents/' + a, {id, model:card.querySelector('[data-m]') ? card.querySelector('[data-m]').value.trim() : ''});
@@ -591,7 +603,7 @@ $('addForm').onsubmit = async e => { e.preventDefault(); const idea = $('nsIdea'
   if (deck) { location.href = '/slides?story=' + encodeURIComponent(r.name); return; }
   $('addForm').reset(); addForm(false); await loadStories(); await enter(r.name); poll(); };
 if (sessionStorage.getItem('sf-view') !== 'story' || !cur) document.body.classList.add('home');
-$('agent').onchange = e => localStorage.setItem('sf-agent', e.target.value);
+$('agent').onchange = e => sessionStorage.setItem('sf-agent-' + location.pathname, e.target.value);
 async function open(n, keep) {
   cur = n; localStorage.setItem('sf-story', n); if (!keep) picked = null;
   const s = await api('/api/story/' + n); if (s.error) { cur = null; return; }

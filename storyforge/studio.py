@@ -662,7 +662,7 @@ def preview_steps(name, voices=True, cast=True):
 
 def ask(name, prompt, shown=None, agent_id=None, attachments=None):
     """Send a request to a coding agent for this story, then rebuild the preview. Returns False if busy."""
-    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
+    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.agent_for("story")]
     if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
     c = chat_load(name); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
     book = story_kind(name)
@@ -813,7 +813,7 @@ def char_build_step(cid):
 
 def char_ask(cid, prompt, shown=None, agent_id=None):
     """Send a request about a library character to a coding agent, then build its pictures again. Returns False if the studio is busy."""
-    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
+    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.agent_for("character")]
     if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
     e = charfiles.get(cid); c = charfiles.chat_load(cid); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
     brief = agents.character_brief(cid, ", ".join(castinfo.KINDS)); state = agents.new_state()
@@ -853,13 +853,13 @@ def voice_view():
     def card(e): return {**e, "sample_url": f"/voice-file/{e['id']}/sample.wav" if e["sample"] else "", "recordings": [{"file": r, "url": f"/voice-file/{e['id']}/{r}"} for r in e["recordings"]]}
     return {"voices": [card(e) for e in voicefiles.everything()], "languages": voicefiles.catalog(), "piper": bool(shutil.which("piper")), "piper_voices": tts.piper_voices(),
             "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()},
-            "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "chat": voice_chat()["messages"][-30:],
+            "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.agent_for("voice"), "chat": voice_chat()["messages"][-30:],
             "busy": bool(JOB["running"] and VOICE_JOB["on"]), "doing": VOICE_JOB["what"] if JOB["running"] and VOICE_JOB["on"] else "", "studio_busy": bool(JOB["running"]), "last": VOICE_JOB.get("last", "")}
 
 
 def voice_ask(prompt, agent_id=None):
     """Send a request about the voice library to a coding agent. Returns False if the studio is busy."""
-    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
+    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.agent_for("voice")]
     if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
     c = voice_chat(); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4()); state = agents.new_state(); brief = agents.voice_brief()
     if agent.keeps_conversation: text = f"{brief}\n\nRequest: {prompt}" if first else prompt
@@ -1027,7 +1027,7 @@ def scene_build_step(sid):
 
 def scene_ask(sid, prompt, shown=None, agent_id=None):
     """Send a request about a library scene to a coding agent, then build its picture again. Returns False if the studio is busy."""
-    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.default_agent()]
+    agent = agents.AGENTS.get(agent_id) or agents.AGENTS[agents.agent_for("scene")]
     if not agent.available(): raise FileNotFoundError(f"{agent.label} is not installed on this computer")
     c = scenefiles.chat_load(sid); sessions = c.get("sessions", {}); first = agent.id not in sessions; session = sessions.get(agent.id) or str(uuid.uuid4())
     brief = agents.scene_brief(sid, ", ".join(scenefiles.SETS)); state = agents.new_state()
@@ -1151,7 +1151,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(os.path.join(os.path.dirname(__file__), "studio.html"))
             if path == "/api/stories":
                 names = sorted(n for n in os.listdir(STORIES) if os.path.isfile(os.path.join(STORIES, n, "story.json")))
-                return self.send({"stories": names, "cards": story_cards(), "trash": trash_list(), "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "story_kinds": skillfiles.kinds(), "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
+                return self.send({"stories": names, "cards": story_cards(), "trash": trash_list(), "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.agent_for("story"), "presets": tts.presets(), "piper_voices": tts.piper_voices(), "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}, "kinds": castinfo.KINDS, "story_kinds": skillfiles.kinds(), "music_styles": list(music.STYLES), "youtube": youtube.ready(), "platforms": share.PLATFORMS, "shapes": share.SHAPES,
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "piper": bool(shutil.which("piper")), "languages": [{k: c[k] for k in ("code", "name", "native", "ready")} for c in voicefiles.catalog()], "eleven_ready": bool(tts.elevenlabs_key())})
             if path == "/api/skills":
                 return self.send({"skills": skillfiles.skills(), "kinds": skillfiles.kinds()})
@@ -1175,7 +1175,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({"scenes": scenefiles.everything(), "sets": scenefiles.SETS, "most": scenefiles.MOST,
                                   "characters": [{"id": c["id"], "name": c["name"], "picture": c["picture"], "kind": c.get("kind") or "", "can_stand": bool(c["forms"]["body"] or c["forms"]["mesh"] or c["forms"]["picture"])} for c in charfiles.everything()],
                                   "stories": [{"name": c["name"], "title": c["title"], "label": (c["made"] or "").lower() or ("cinematic" if c["cinematic"] else "story book" if c["page"] else "tech timeline" if c["genre"] else "claymation film" if c["style"] else "film")} for c in story_cards()],
-                                  "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent()})
+                                  "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.agent_for("scene")})
             m = re.fullmatch(r"/api/scene/([a-z0-9_]{1,48})", path)
             if m:
                 return self.send(scene_view(m.group(1)))
@@ -1184,7 +1184,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(scenefiles.folder(m.group(1), m.group(2)))
             if path == "/api/characters":
                 return self.send({"characters": charfiles.everything(), "kinds": castinfo.KINDS, "avatars": avatars(), "stories": [{"name": c["name"], "title": c["title"], "kind": "cinematic" if c["cinematic"] else "page" if c["page"] else "film"} for c in story_cards()],
-                                  "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.default_agent(), "presets": tts.presets(), "piper_voices": tts.piper_voices(),
+                                  "agents": [a.info() for a in agents.AGENTS.values()], "default_agent": agents.agent_for("character"), "presets": tts.presets(), "piper_voices": tts.piper_voices(),
                                   "flite_voices": [v for v in tts.FLITE_VOICES if v != "kal"], "eleven_voices": tts.elevenlabs_voices(), "eleven": {"key": bool(tts.elevenlabs_key()), "problem": tts.elevenlabs_problem()}})
             m = re.fullmatch(r"/api/character/([a-z0-9_]{1,48})", path)
             if m:
@@ -1200,7 +1200,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/voices":
                 return self.send(voice_view())
             if path == "/api/agents":
-                return self.send({"agents": agents.everything(), "npm": bool(shutil.which("npm")), "busy": bool(JOB["running"] and AGENT_JOB["on"]), "studio_busy": bool(JOB["running"]), "last": AGENT_JOB.get("last", "")})
+                return self.send({"agents": agents.everything(), "roles": agents.roles(), "npm": bool(shutil.which("npm")), "busy": bool(JOB["running"] and AGENT_JOB["on"]), "studio_busy": bool(JOB["running"]), "last": AGENT_JOB.get("last", "")})
             m = re.fullmatch(r"/voice-file/([a-z0-9_]{1,48})/((?:sample|try|rec_[a-z0-9_]{1,40})\.wav)", path)
             if m:
                 return self.file(os.path.join(voicefiles.LIB, ".try.wav") if m.group(1) == "_" else voicefiles.folder(m.group(1), m.group(2)))
@@ -1271,6 +1271,9 @@ class Handler(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/avatar/([A-Za-z0-9_-]{1,64})/delete", path)
             if m:
                 shutil.rmtree(os.path.join(AVATARS, m.group(1)), ignore_errors=True); return self.send({"ok": True})
+            if path == "/api/agents/role":                 # Settings, AI agents: which agent does which kind of work
+                try: return self.send({"ok": True, "roles": agents.set_role(str(data.get("role") or ""), str(data.get("agent") or "")), "agents": agents.everything()})
+                except ValueError as e: return self.send({"error": str(e)}, 400)
             m = re.fullmatch(r"/api/agents/(install|remove|enable|disable|model|default)", path)
             if m:                                          # Settings, AI agents: each is the person's own press
                 what, aid = m.group(1), str(data.get("id") or "")
