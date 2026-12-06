@@ -55,7 +55,7 @@ written by the assistant and have not been checked by a historian, a scholar or 
 With [uv](https://docs.astral.sh/uv/) installed, from a fresh clone:
 
 ```bash
-uv run storyforge setup      # checks Blender, installs natural voices, lists the AI agents it found
+uv run storyforge setup      # checks Blender, installs natural voices and the Antigravity agent (sign in once with `agy`)
 uv run storyforge studio     # opens the studio in your browser at http://127.0.0.1:8765
 ```
 
@@ -75,7 +75,7 @@ Without uv, every command also works as `python3 -m storyforge <command>`.
 
 | Command | What it does |
 |---|---|
-| `setup` | Check a new machine; install the Piper voice engine and voices (`--check` only reports) |
+| `setup` | Check a new machine; install the Piper voice engine and voices, and the Antigravity agent the chat uses first (`--check` only reports) |
 | `new <name>` | Start a story from the template in `stories/<name>/` |
 | `voices <story>` | Synthesize voice lines, music and sound effects; write subtitles (`.srt`) |
 | `cast <story>` | Render portraits of the story's characters |
@@ -208,7 +208,7 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
 - **Claude Code in this folder.** `CLAUDE.md` tells Claude how the toolkit works; ask for a story or a
   change in plain words, or run the `/film-story` skill (or `/story-book` for an interactive story book, or `/cinematic-story` for a
   hand-drawn 2D animation).
-- **The studio's chat.** Runs Claude Code on this machine against the open story; see above. The agent layer
+- **The studio's chat.** Runs a coding agent on this machine against the open story: Antigravity (Google's `agy`, downloaded by `setup`) first, or Claude Code; see above. The agent layer
   (`storyforge/agents.py`) also has Codex, Gemini and Antigravity (Google's `agy`) adapters. Switch them on and choose each agent's model under Settings,
   AI agents, or with `uv run storyforge agent list | install <id> | enable <id> | model <id> <name>`. Codex and Gemini have
   not been seen working end to end.

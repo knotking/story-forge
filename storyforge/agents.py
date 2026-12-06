@@ -2,10 +2,10 @@
 
 Each agent is a command-line tool the person has already signed in to (no API keys are handled here):
 
-  claude   Claude Code (Anthropic)   keeps one conversation per story        (the only one switched on by default)
+  claude   Claude Code (Anthropic)   keeps one conversation per story        (on by default)
   codex    Codex CLI (OpenAI)        runs in its workspace-write sandbox     (off; never seen working)
   gemini   Gemini CLI (Google)       auto-approves file edits only           (off; never seen working)
-  antigravity  Antigravity CLI, `agy` (Google)  accept-edits mode, and the one command allowed is `python3 -m storyforge`  (off)
+  antigravity  Antigravity CLI, `agy` (Google)  accept-edits mode, and the one command allowed is `python3 -m storyforge`  (on by default and used first; `storyforge setup` downloads it)
 
 Set STORYFORGE_AGENTS=claude,codex,gemini to offer the others in the studio.
 
@@ -16,7 +16,9 @@ import json, os, re, shutil, subprocess
 
 VERBS = {"Read": "Reading", "Edit": "Editing", "Write": "Writing", "Glob": "Looking for", "Grep": "Searching for", "Bash": "Running",
          "read_file": "Reading", "write_file": "Writing", "replace": "Editing", "edit": "Editing", "run_shell_command": "Running",
-         "glob": "Looking for", "search_file_content": "Searching for", "list_directory": "Listing"}
+         "glob": "Looking for", "search_file_content": "Searching for", "list_directory": "Listing",
+         "run_command": "Running", "view_file": "Reading", "write_to_file": "Writing", "replace_file_content": "Editing", "multi_replace_file_content": "Editing",
+         "sed_file": "Editing", "list_dir": "Listing", "find_by_name": "Looking for", "grep_search": "Searching for"}
 
 
 def kind_line(name, book):
@@ -274,11 +276,14 @@ class Antigravity(Agent):
     def command(self, prompt, repo, session=None, first=True):
         # accept-edits approves file edits in the workspace; the one command allowed is storyforge's own. Anything else that
         # would ask is refused in print mode (the run goes on). These settings are for this run only and are never saved.
+        # A refused command ends the whole run with no reply (seen with 1.5.25), so the request says so up front.
         own = {"permissions": {"allow": ["command(python3 -m storyforge)"]}, "trustedWorkspaces": [repo]}
+        prompt = ("Rule for this run: the only shell command you may run is `python3 -m storyforge ...` (one command at a time, no pipes, `&&` or redirects). "
+                  "Any other shell command is refused and ends the run with nothing done, so read, list, search and edit files with your file tools, never the shell.\n\n" + prompt)
         return [self.path(), "-p", prompt, "--output-format", "stream-json", "--mode", "accept-edits", "--settings", json.dumps(own)] + self.with_model()
 
     def reader(self, state):
-        seen = set(); said = {}
+        seen = set(); said = {}; last = {"cmd": ""}
         def on_line(line):
             try: ev = json.loads(line)
             except ValueError: return line if line.strip() else None
@@ -289,6 +294,7 @@ class Antigravity(Agent):
                 if kind == "tool" and i not in seen:
                     seen.add(i); info = s.get("tool_info") or {}; p = info.get("parameters") or {}
                     what = next((str(v) for k, v in p.items() if isinstance(v, str) and k.lower() in ("commandline", "command", "absolutepath", "targetfile", "path", "file_path", "query", "pattern", "url")), "")
+                    if "command" in str(s.get("tool_name")): last["cmd"] = what
                     self.step(state, s.get("tool_name") or info.get("name") or "tool", os.path.basename(what) if "/" in what and " " not in what else what)
                 elif kind == "agent_response":
                     d = s.get("text_delta") or ""
@@ -297,7 +303,10 @@ class Antigravity(Agent):
                     if s.get("state") == "DONE" and i not in seen and said.get(i, "").strip(): seen.add(i); state["steps"].append(said[i].strip()[:140])
             elif t == "result":
                 r = ev.get("result") or {}; u = r.get("usage") or {}; state["reply"] = r.get("response") or state["said"]
-                state["metrics"] = {"tokens_in": max(0, u.get("input_tokens", 0) - u.get("cache_read_tokens", 0)), "tokens_cached": u.get("cache_read_tokens", 0),
+                if r.get("denied_actions") and not state["reply"].strip():
+                    state["reply"] = (f"Antigravity stopped before finishing: it tried to run `{last['cmd'][:120]}`, and the studio lets it run only `python3 -m storyforge ...`. "
+                                      "Files it had already changed stay changed. Ask again, or use another agent for this request.")
+                state["metrics"] = {"tokens_in": u.get("input_tokens", 0), "tokens_cached": u.get("cache_read_tokens", 0),
                                     "tokens_out": u.get("output_tokens", 0) + u.get("thinking_tokens", 0), "turns": r.get("num_turns")}
                 if r.get("error") or r.get("status") not in (None, "SUCCESS"): state["steps"].append("Error: " + str(r.get("error") or r.get("status"))[:200])
             return None
@@ -309,8 +318,10 @@ TOOLS = os.path.expanduser("~/.local/share/storyforge/agents")        # where `a
 ALL_AGENTS = {a.id: a for a in (ClaudeCode(), Codex(), Gemini(), Antigravity())}
 # Which agents the studio offers, which is used unless another is chosen, and each one's model: ~/.config/storyforge/agents.json
 #   {"enabled": ["claude", "codex"], "default": "claude", "models": {"claude": "opus", "codex": "..."}}
-# Changed with `python3 -m storyforge agent ...` or in the studio under Settings, AI agents. Without the file only Claude Code is on.
+# Changed with `python3 -m storyforge agent ...` or in the studio under Settings, AI agents. Without the file STANDARD is on, and until
+# the person picks another, FIRST is the one used first (when it is installed).
 # STORYFORGE_AGENTS=claude,codex,gemini (the older way) still wins over "enabled" when it is set.
+STANDARD = ["antigravity", "claude"]; FIRST = "antigravity"      # this project's choice: `storyforge setup` downloads FIRST
 AGENTS = {}                       # the enabled ones; filled by refresh() and changed in place, so every reader sees the change
 MODEL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/\-\[\]]{0,79}$")
 
@@ -323,14 +334,14 @@ def settings():
 
 def refresh():
     s = settings(); env = os.environ.get("STORYFORGE_AGENTS")
-    on = [x.strip() for x in env.split(",")] if env else s.get("enabled") if isinstance(s.get("enabled"), list) else ["claude"]
+    on = [x.strip() for x in env.split(",")] if env else s.get("enabled") if isinstance(s.get("enabled"), list) else STANDARD
     on = [x for x in on if x in ALL_AGENTS] or ["claude"]
     AGENTS.clear(); AGENTS.update({k: ALL_AGENTS[k] for k in ALL_AGENTS if k in on})
     return AGENTS
 
 
 def default_agent():
-    want = settings().get("default")
+    want = settings().get("default") or FIRST
     if want in AGENTS and AGENTS[want].available(): return want
     return next((a.id for a in AGENTS.values() if a.available()), next(iter(AGENTS)))
 
@@ -338,7 +349,7 @@ def default_agent():
 def configure(aid=None, enabled=None, model=None, default=None):
     """Change the settings file: switch an agent on or off, set or clear its model, or make it the one used first."""
     if aid not in ALL_AGENTS: raise ValueError("the agents are: " + ", ".join(ALL_AGENTS))
-    s = settings(); on = [x for x in (s.get("enabled") if isinstance(s.get("enabled"), list) else ["claude"]) if x in ALL_AGENTS]
+    s = settings(); on = [x for x in (s.get("enabled") if isinstance(s.get("enabled"), list) else STANDARD) if x in ALL_AGENTS]
     if enabled is True and aid not in on: on.append(aid)
     if enabled is False:
         on = [x for x in on if x != aid]

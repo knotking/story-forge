@@ -7,11 +7,11 @@ story-forge turns a story idea into a narrated 3D film. You work in a browser st
 ## Start the studio
 
 ```
-uv run storyforge setup      # first time on a new computer: checks Blender, installs voices
+uv run storyforge setup      # first time on a new computer: checks Blender, installs voices and the Antigravity agent
 uv run storyforge studio     # opens http://127.0.0.1:8765
 ```
 
-You need Blender installed and Claude Code signed in (`claude` in a terminal). Chrome or Edge is best: dictation only works there.
+You need Blender installed and the chat's agent signed in: Antigravity, which `setup` downloads (`agy` in a terminal, with a Google account), or Claude Code (`claude`). Chrome or Edge is best: dictation only works there.
 
 ## The welcome
 

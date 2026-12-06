@@ -95,6 +95,8 @@ def cmd_doctor(_):
     ev = _t.elevenlabs_voices()
     print("voice engine elevenlabs:", f"ok, {len(ev)} voices (use {{\"engine\": \"elevenlabs\", \"voice\": \"<name>\"}}): {', '.join(v['name'] for v in ev)}" if ev else
           (f"key found, but {_t.elevenlabs_problem() or 'the account has no voices'}" if _t.elevenlabs_key() else "not set up (optional, cloud voices)"))
+    from . import agents as _a
+    print("chat agents:", ", ".join(f"{x.label} {x.version() or 'NOT INSTALLED (run `storyforge setup`)'}" + (" (used first)" if x.id == _a.default_agent() else "") for x in _a.AGENTS.values()))
 
 
 DEFAULT_VOICES = ["en_GB-alan-medium", "en_GB-jenny_dioco-medium", "en_US-amy-medium", "en_US-ryan-medium", "en_US-lessac-medium"]
@@ -130,8 +132,20 @@ def cmd_setup(a):
                 subprocess.run([py, "-m", "piper.download_voices", "--data-dir", tts.PIPER_DIR, v], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         pv = tts.piper_voices(); print(f"[{'ok' if pv else 'missing'}] Piper voices: {', '.join(pv) or 'none downloaded'}")
         ok = ok and bool(pv)
+    first = agents.ALL_AGENTS[agents.FIRST]                  # the agent this project uses first: downloaded here, signed in by the person
+    if not first.available() and not a.check:
+        try:
+            cmd = agents.install_command(first.id)
+            print(f"[installing] {first.label}, the AI agent the studio's chat uses first ({first.vendor}'s installer, into {agents.TOOLS}; it adds that folder to your shell's PATH)...")
+            subprocess.run(cmd, check=False)
+        except (OSError, ValueError) as e: print(f"[missing] {e}")
+    if first.available():
+        if first.id not in agents.AGENTS and not a.check and not os.environ.get("STORYFORGE_AGENTS"): agents.configure(first.id, enabled=True)
+        print(f"[ok] {first.label} {first.version()}. Sign in once: run `{first.start if shutil.which(first.exe) else first.path()}` in a terminal (the studio never signs in for you).")
+    else:
+        ok = False; print(f"[missing] {first.label}, the AI agent the studio's chat uses first. Run `storyforge setup` (without --check) to download it, or see https://antigravity.google/docs/getting-started/?tab=cli")
     found = [x for x in agents.AGENTS.values() if x.available()]
-    print(f"[{'ok' if found else 'missing'}] AI agents for the studio chat: " + (", ".join(x.label for x in found) or
+    print(f"[{'ok' if found else 'missing'}] AI agents for the studio chat: " + (", ".join(x.label + (" (used first)" if x.id == agents.default_agent() else "") for x in found) or
           "none. Install Claude Code (https://claude.com/claude-code), Codex CLI, Gemini CLI or Antigravity CLI and sign in."))
     print("\nReady. Start the studio with:  uv run storyforge studio" if ok and found else "\nSome parts are missing; see above.")
 

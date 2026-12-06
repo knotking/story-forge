@@ -9,14 +9,18 @@ When asked to set up, deploy or start this project on a machine:
 1. Check for uv (`uv --version`). If it is missing, tell the person how to install it (https://docs.astral.sh/uv/) and
    ask before running an installer.
 2. Run `uv run storyforge setup --check` to see what is missing, then `uv run storyforge setup`, which installs the
-   Piper voice engine and downloads five voices (about 300 MB) into the person's home folder. Say so before running it.
+   Piper voice engine, downloads five voices (about 300 MB) into the person's home folder, and downloads the
+   Antigravity command-line agent (`agy`, about 320 MB, with Google's installer, which also adds a PATH line to the
+   shell profile). Say so before running it.
 3. Blender is not installed by setup. If it is missing, ask the person how they want it installed (their package
    manager, snap, or a download from blender.org into their home folder) and do that with their agreement.
 4. Confirm with `uv run storyforge doctor`, then build something small to prove it works:
    `uv run storyforge stills pip_and_the_cookie_shop 60` and look at the PNG.
 5. Start the studio with `uv run storyforge studio` (run it in the background) and give them the address
    http://127.0.0.1:8765. It listens only on that machine.
-6. The studio's chat needs Claude Code signed in. Do not sign in for the person; tell them to run `claude` and sign in.
+6. The studio's chat uses Antigravity first, and it needs a Google account signed in. Do not sign in for the person, and
+   never take a sign-in code from them; tell them to run `agy` and sign in there. Claude Code (`claude`) is the other
+   agent that is on by default.
 
 Never commit `build/`, `.venv/`, the folders inside `library/characters/` or anything from the person's home folder.
 
@@ -261,10 +265,10 @@ where a person adds, changes and deletes voices, keeps their own recordings, get
 
 ## Agents
 
-`storyforge/agents.py`: Claude Code, Codex, Gemini and Antigravity (Google's `agy` command-line tool). Which are on, which is used first and each one's model are in
+`storyforge/agents.py`: Claude Code, Codex, Gemini and Antigravity (Google's `agy` command-line tool). Antigravity and Claude Code are on by default and Antigravity is used first (`STANDARD` and `FIRST`); `storyforge setup` downloads it. Which are on, which is used first and each one's model are in
 `~/.config/storyforge/agents.json`, changed under Settings, AI agents or with `python3 -m storyforge agent list | install <id> | remove <id> |
 enable <id> | disable <id> | model <id> [name] | default <id>`. `install` uses npm (Antigravity: Google's own install script, which also adds a PATH line to the shell profile) and puts the tool in `~/.local/share/storyforge/agents`.
-Never invent model names: offer only what the tool documents, and let the person type one. Codex and Gemini have not been seen working end to end; Antigravity 1.5.25 was installed and run as far as its sign-in error, and its event reader follows the published headless format but has not read a real reply.
+Never invent model names: offer only what the tool documents, and let the person type one. Codex and Gemini have not been seen working end to end; Antigravity 1.5.25 has been run signed in from the command line (reading files, running `python3 -m storyforge`, a reply and token counts), but not yet from the studio's chat or on a request that edits a story; a shell command it is not allowed ends its run, so its request tells it to use file tools.
 
 ## Posts
 
