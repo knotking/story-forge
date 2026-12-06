@@ -209,7 +209,7 @@ Times in the sound settings use the same ids: `"n3"`, `"n3+1.2"`, `"n3.end-0.5"`
   change in plain words, or run the `/film-story` skill (or `/story-book` for an interactive story book, or `/cinematic-story` for a
   hand-drawn 2D animation).
 - **The studio's chat.** Runs Claude Code on this machine against the open story; see above. The agent layer
-  (`storyforge/agents.py`) also has Codex and Gemini adapters. Switch them on and choose each agent's model under Settings,
+  (`storyforge/agents.py`) also has Codex, Gemini and Antigravity (Google's `agy`) adapters. Switch them on and choose each agent's model under Settings,
   AI agents, or with `uv run storyforge agent list | install <id> | enable <id> | model <id> <name>`. Codex and Gemini have
   not been seen working end to end.
 - **Live in Blender.** With the Blender MCP add-on connected, Claude can build a story straight into the
@@ -222,7 +222,7 @@ storyforge/
   cli.py, studio.py, studio.html   command line and browser studio
   charfiles.py, characters.html, character_view.html   the character library, its page and its 3D view
   scenefiles.py, scenes.html, scene_view.html          the scene library, its page and its 3D view
-  agents.py                        the agent layer: Claude Code (plus Codex and Gemini adapters, off), progress and metrics
+  agents.py                        the agent layer: Claude Code (plus Codex, Gemini and Antigravity adapters, off), progress and metrics
   tts.py, music.py, timing.py      voice, music/effects, timeline (no Blender needed)
   bl/kit.py                        Blender helpers: materials, shapes, keyframes, cameras, sound, output
   bl/cast.py, characters.py, heroes.py   character engines
@@ -251,7 +251,7 @@ stories/ramayana/                  cinematic example in Hindi: the seven kandas,
 
 Version 0.1. Tested on Linux with Blender 5.3: the example story builds, previews and renders with
 voices; the `synth` music, sound effects and subtitles are generated and mixed in; studio chat was tested with
-real requests through Claude Code, including writing a whole new story from one sentence. The Codex and Gemini
+real requests through Claude Code, including writing a whole new story from one sentence. The Codex, Gemini and Antigravity
 adapters are switched off by default; they were not signed in on the development machine, so their output has not been seen. Dictation and the imported-model engine are untested. People and the cat are jointed
 puppets with walk cycles, gestures, lip movement driven by the voice, blinking and expressions; it is not
 motion-capture quality. The kitchen, street, forest and space sets have been checked with test frames, not used in a

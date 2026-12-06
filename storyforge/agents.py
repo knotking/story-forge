@@ -5,6 +5,7 @@ Each agent is a command-line tool the person has already signed in to (no API ke
   claude   Claude Code (Anthropic)   keeps one conversation per story        (the only one switched on by default)
   codex    Codex CLI (OpenAI)        runs in its workspace-write sandbox     (off; never seen working)
   gemini   Gemini CLI (Google)       auto-approves file edits only           (off; never seen working)
+  antigravity  Antigravity CLI, `agy` (Google)  accept-edits mode, and the one command allowed is `python3 -m storyforge`  (off)
 
 Set STORYFORGE_AGENTS=claude,codex,gemini to offer the others in the studio.
 
@@ -118,13 +119,14 @@ class Agent:
         return self.signin if any(m in output for m in self.signin_marks) else None
 
     package = ""          # the npm package the tool comes in, for `storyforge agent install`
+    script = ""           # or its maker's own install script (a web address), run with --dir so the tool lands in the studio's folder
     model_flag = "--model"; models = ()     # how the tool is told which model to use; names worth offering (any other name can be typed)
     start = ""            # the command the person runs once, in a terminal, to sign in
 
     def path(self):
         """Where the tool is: on the PATH, or installed by the studio into the person's home folder."""
-        own = os.path.join(TOOLS, "node_modules", ".bin", self.exe)
-        return shutil.which(self.exe) or (own if os.path.isfile(own) else None)
+        own = [os.path.join(TOOLS, "node_modules", ".bin", self.exe), os.path.join(TOOLS, "bin", self.exe)]
+        return shutil.which(self.exe) or next((o for o in own if os.path.isfile(o)), None)
 
     def available(self):
         return bool(self.path())
@@ -156,7 +158,11 @@ class Agent:
     def details(self):
         """Everything Settings shows about this agent."""
         p = self.path(); return {**self.info(), "enabled": self.id in AGENTS, "default": default_agent() == self.id, "path": p or "", "ours": bool(p and p.startswith(TOOLS)), "version": self.version(),
-                                 "package": self.package, "models": list(self.models), "start": self.start, "locked": bool(os.environ.get("STORYFORGE_AGENTS"))}
+                                 "package": self.package, "can_install": not self.needs(), "needs": self.needs(), "models": list(self.models), "start": self.start, "locked": bool(os.environ.get("STORYFORGE_AGENTS"))}
+
+    def needs(self):
+        """What downloading this tool needs that this computer lacks ("" when nothing is missing)."""
+        return ", ".join(x for x in (("curl", "bash") if self.script else ("npm",)) if not shutil.which(x))
 
     @staticmethod
     def step(state, verb, what=""):
@@ -256,9 +262,51 @@ class Gemini(Agent):
         return on_line
 
 
+class Antigravity(Agent):
+    """Antigravity CLI (`agy`), headless: https://antigravity.google/docs/cli/headless/ . One JSON object per line, named by "event":
+    init, step_update (step_type user_input | agent_response | tool | checkpoint, state ACTIVE | DONE) and result."""
+    id = "antigravity"; label = "Antigravity"; vendor = "Google"; exe = "agy"; start = "agy"
+    script = "https://antigravity.google/cli/install.sh"
+    signin = "Antigravity is installed but not signed in on this computer. Open a terminal, run `agy`, sign in with your Google account, then try again."
+    signin_marks = ("Authentication required", "authentication failed or timed out", "authentication required", "Please sign in", "GEMINI_API_KEY is not set")
+    # no model names are offered: `agy models` lists the ones the signed-in account can use
+
+    def command(self, prompt, repo, session=None, first=True):
+        # accept-edits approves file edits in the workspace; the one command allowed is storyforge's own. Anything else that
+        # would ask is refused in print mode (the run goes on). These settings are for this run only and are never saved.
+        own = {"permissions": {"allow": ["command(python3 -m storyforge)"]}, "trustedWorkspaces": [repo]}
+        return [self.path(), "-p", prompt, "--output-format", "stream-json", "--mode", "accept-edits", "--settings", json.dumps(own)] + self.with_model()
+
+    def reader(self, state):
+        seen = set(); said = {}
+        def on_line(line):
+            try: ev = json.loads(line)
+            except ValueError: return line if line.strip() else None
+            if not isinstance(ev, dict): return line
+            t = ev.get("event", "")
+            if t == "step_update":
+                s = ev.get("step_update") or {}; i = s.get("step_index"); kind = s.get("step_type")
+                if kind == "tool" and i not in seen:
+                    seen.add(i); info = s.get("tool_info") or {}; p = info.get("parameters") or {}
+                    what = next((str(v) for k, v in p.items() if isinstance(v, str) and k.lower() in ("commandline", "command", "absolutepath", "targetfile", "path", "file_path", "query", "pattern", "url")), "")
+                    self.step(state, s.get("tool_name") or info.get("name") or "tool", os.path.basename(what) if "/" in what and " " not in what else what)
+                elif kind == "agent_response":
+                    d = s.get("text_delta") or ""
+                    if s.get("state") != "DONE" or i not in said: said[i] = said.get(i, "") + d      # a DONE after deltas adds nothing new
+                    if said.get(i, "").strip(): state["said"] = said[i].strip()
+                    if s.get("state") == "DONE" and i not in seen and said.get(i, "").strip(): seen.add(i); state["steps"].append(said[i].strip()[:140])
+            elif t == "result":
+                r = ev.get("result") or {}; u = r.get("usage") or {}; state["reply"] = r.get("response") or state["said"]
+                state["metrics"] = {"tokens_in": max(0, u.get("input_tokens", 0) - u.get("cache_read_tokens", 0)), "tokens_cached": u.get("cache_read_tokens", 0),
+                                    "tokens_out": u.get("output_tokens", 0) + u.get("thinking_tokens", 0), "turns": r.get("num_turns")}
+                if r.get("error") or r.get("status") not in (None, "SUCCESS"): state["steps"].append("Error: " + str(r.get("error") or r.get("status"))[:200])
+            return None
+        return on_line
+
+
 SETTINGS = os.path.expanduser("~/.config/storyforge/agents.json")
 TOOLS = os.path.expanduser("~/.local/share/storyforge/agents")        # where `agent install` puts a tool
-ALL_AGENTS = {a.id: a for a in (ClaudeCode(), Codex(), Gemini())}
+ALL_AGENTS = {a.id: a for a in (ClaudeCode(), Codex(), Gemini(), Antigravity())}
 # Which agents the studio offers, which is used unless another is chosen, and each one's model: ~/.config/storyforge/agents.json
 #   {"enabled": ["claude", "codex"], "default": "claude", "models": {"claude": "opus", "codex": "..."}}
 # Changed with `python3 -m storyforge agent ...` or in the studio under Settings, AI agents. Without the file only Claude Code is on.
@@ -310,6 +358,10 @@ def install_command(aid):
     """The command that downloads an agent's tool into the person's home folder (no admin rights). Run only when the person asks."""
     a = ALL_AGENTS.get(aid)
     if not a: raise ValueError("the agents are: " + ", ".join(ALL_AGENTS))
+    if a.script:                # the maker's own installer: it checks the download against its published sum, then `agy install` adds the folder to the shell's PATH
+        if a.needs(): raise FileNotFoundError(f"{a.label} is downloaded with {a.needs()}, which is not on this computer. Install {a.label} the way {a.vendor} describes; the studio finds it once `{a.exe}` works in a terminal")
+        os.makedirs(os.path.join(TOOLS, "bin"), exist_ok=True)
+        return ["bash", "-c", 'set -o pipefail; curl -fsSL "$0" | bash -s -- --dir "$1"', a.script, os.path.join(TOOLS, "bin")]
     npm = shutil.which("npm")
     if not npm: raise FileNotFoundError(f"{a.label} is downloaded with npm, which is not on this computer. Install Node.js (https://nodejs.org) first, or install {a.label} the way {a.vendor} describes; the studio finds it once `{a.exe}` works in a terminal")
     os.makedirs(TOOLS, exist_ok=True)
@@ -319,6 +371,7 @@ def install_command(aid):
 def uninstall_command(aid):
     a = ALL_AGENTS.get(aid); p = a.path() if a else None
     if not p or not p.startswith(TOOLS): raise ValueError("the studio only removes a tool it downloaded itself")
+    if a.script: return ["rm", "-f", p]
     return [shutil.which("npm") or "npm", "uninstall", "--prefix", TOOLS, a.package]
 
 
@@ -330,11 +383,11 @@ def main(a):
     """python3 -m storyforge agent list | install <id> | remove <id> | enable <id> | disable <id> | model <id> [name, or nothing for the tool's own] | default <id>"""
     if a.what == "list":
         for d in everything():
-            print(f"{d['id']:<8} {d['label']:<12} {d['vendor']:<10} " + (f"{d['version'] or 'installed'}" if d["available"] else "not installed") +
+            print(f"{d['id']:<12} {d['label']:<12} {d['vendor']:<10} " + (f"{d['version'] or 'installed'}" if d["available"] else "not installed") +
                   f" · {'on' if d['enabled'] else 'off'}" + (" · used first" if d["default"] and d["enabled"] else "") + f" · model: {d['model'] or 'its own choice'}")
-        print("install one with `storyforge agent install <id>`, switch it on with `agent enable <id>`, then sign in once in a terminal (claude, codex login, gemini)")
+        print("install one with `storyforge agent install <id>`, switch it on with `agent enable <id>`, then sign in once in a terminal (claude, codex login, gemini, agy)")
     elif a.what == "install":
-        cmd = install_command(a.target); x = ALL_AGENTS[a.target]; print(f"downloading {x.label} ({x.package}) into {TOOLS} ..."); code = subprocess.run(cmd).returncode
+        cmd = install_command(a.target); x = ALL_AGENTS[a.target]; print(f"downloading {x.label} ({x.package or x.script}) into {TOOLS} ..."); code = subprocess.run(cmd).returncode
         if code or not x.available(): raise SystemExit(f"{x.label} could not be installed")
         configure(a.target, enabled=True); print(f"{x.label} is installed and switched on. Sign in once: run `{x.path() if not shutil.which(x.exe) else x.start}` in a terminal. The studio shows it in the chat's agent list.")
     elif a.what == "remove":

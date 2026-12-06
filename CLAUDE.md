@@ -261,10 +261,10 @@ where a person adds, changes and deletes voices, keeps their own recordings, get
 
 ## Agents
 
-`storyforge/agents.py`: Claude Code, Codex and Gemini. Which are on, which is used first and each one's model are in
+`storyforge/agents.py`: Claude Code, Codex, Gemini and Antigravity (Google's `agy` command-line tool). Which are on, which is used first and each one's model are in
 `~/.config/storyforge/agents.json`, changed under Settings, AI agents or with `python3 -m storyforge agent list | install <id> | remove <id> |
-enable <id> | disable <id> | model <id> [name] | default <id>`. `install` uses npm and puts the tool in `~/.local/share/storyforge/agents`.
-Never invent model names: offer only what the tool documents, and let the person type one. Codex and Gemini have not been seen working end to end.
+enable <id> | disable <id> | model <id> [name] | default <id>`. `install` uses npm (Antigravity: Google's own install script, which also adds a PATH line to the shell profile) and puts the tool in `~/.local/share/storyforge/agents`.
+Never invent model names: offer only what the tool documents, and let the person type one. Codex and Gemini have not been seen working end to end; Antigravity 1.5.25 was installed and run as far as its sign-in error, and its event reader follows the published headless format but has not read a real reply.
 
 ## Posts
 

@@ -132,7 +132,7 @@ def cmd_setup(a):
         ok = ok and bool(pv)
     found = [x for x in agents.AGENTS.values() if x.available()]
     print(f"[{'ok' if found else 'missing'}] AI agents for the studio chat: " + (", ".join(x.label for x in found) or
-          "none. Install Claude Code (https://claude.com/claude-code), Codex CLI or Gemini CLI and sign in."))
+          "none. Install Claude Code (https://claude.com/claude-code), Codex CLI, Gemini CLI or Antigravity CLI and sign in."))
     print("\nReady. Start the studio with:  uv run storyforge studio" if ok and found else "\nSome parts are missing; see above.")
 
 
