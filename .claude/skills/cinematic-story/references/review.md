@@ -30,6 +30,7 @@ Run this before every delivery: on stills taken just before and after each cut a
 ## Story
 
 - There's a clear progression from the first shot to the last, and the emotional turn lands. It isn't an aimless loop.
+- The film opens with a catchy title on screen (a name and a one-line hook), readable in a still and clear of other words.
 - Everything on screen belongs to this premise. Nothing was invented beyond what was asked for without saying so.
 
 ## Sound
@@ -43,3 +44,5 @@ Run this before every delivery: on stills taken just before and after each cut a
   changed, move the cues in `beats.json` so the gaps between lines stay short, and give acting that follows the words a minimum time
   of its own (`Math.max(said(i, f), previous + 1.1)`), as `PT` does in `stories/ai_a_childs_play`, so a fast voice cannot crowd it.
   Use the same rule in `audio.py` so the effects still land on the actions.
+- Three films made from research papers showed only the paper's citation at the start and their own title in the last seconds; the
+  person noticed. The opening title is part of the first shot, not something the end card covers (8 December 2026).

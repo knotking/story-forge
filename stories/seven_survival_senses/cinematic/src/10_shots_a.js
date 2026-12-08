@@ -6,6 +6,9 @@ const NL = { why: LN('Why do we'), idea: LN('This paper starts'), lists: LN('It 
   ends: LN('It ends'), argues: LN('The paper argues'), check: LN('What we can check'), calls: LN('The paper calls this'), concl: LN('It concludes'), last: LN('Differences are easy') };
 const GRN = ['#2f5a3c', '#4a7a48', '#6f9e56', '#9cc470'], GRNd = ['#1f3f2e', '#2f5a3c', '#4a7a48', '#78a85a'], GRNw = ['#3f5f3a', '#5f8446', '#8aa85a', '#b9cf7a'];
 function overlay(g, t) {
+  // the opening title
+  const oe = Math.min(7.6, said(NL.idea, 0.1) - 0.2), o = Math.min(seg(t, 0.3, 1.1), 1 - seg(t, oe - 0.8, oe));
+  if (o > 0) { caption(g, 'Seven Survival Senses', { y: 230, size: 104, weight: 600, a: o }); caption(g, 'Why differences are easier to see than similarities', { y: 304, size: 42, italic: true, a: o * 0.95 }); }
   const c0 = said(NL.idea, 0.1), a = Math.min(seg(t, c0, c0 + 0.6), 1 - seg(t, CUE.seven - 1.0, CUE.seven - 0.4));
   if (a > 0) { caption(g, 'Ravi Kashyap, “Seven Survival Senses”', { x: 96, y: 118, align: 'left', size: 46, weight: 600, a }); caption(g, 'World Futures, 2021', { x: 99, y: 162, align: 'left', size: 30, italic: true, a: a * 0.92 }); }
   const e = seg(t, said(NL.last, 1) + 1.3, said(NL.last, 1) + 2.5);

@@ -120,6 +120,8 @@ gives the notes to pick from.
 - Reply with one line on what the story is and the scenes in it, and anything that did not work.
 
 ## Pitfalls
+- **Every video opens with a catchy title on screen**: a short name with a one-line hook, shown large in the first seconds (`title_card` in the lead-in silence), and the
+  same title in `story.json`. The hook says only what the film shows. Look at a still of it.
 - **Black on black disappears.** Two puppets that overlap, or a puppet in front of a hut on the same sheet, become one blob.
   Keep players apart, put what stands behind them on its own sheet with `tone=.7`, and let a pass in front of something be brief.
 - A hole shows whatever was painted before it, so paint a glow first and the pot, lantern or window after: it will look lit

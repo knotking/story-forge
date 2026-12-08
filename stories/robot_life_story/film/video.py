@@ -111,8 +111,9 @@ def s_here(img, t, T, D):
 def s_title(img, t, T, D):
     img.paste(backdrop("#0f1a22", "#040506", glow_at=(960, 460))); k = ease(t / .35)
     big(img, 960, 390, "THE LIFE OF A ROBOT", 128, CREAM, k)
-    plate(img, 960, 580, [SM("BUILD   ·   TRAIN   ·   SIM TO REAL   ·   DEPLOY", CYAN, 9, 36)], pop(t, .3), bg=None)
-    plate(img, 960, 700, [IT("facts as of 8 December 2026", 44, CREAM)], pop(t, .6), bg=None)
+    plate(img, 960, 540, [IT("from first stumble to first job", 56, CREAM)], pop(t, .2), bg=None)
+    plate(img, 960, 660, [SM("BUILD   ·   TRAIN   ·   SIM TO REAL   ·   DEPLOY", CYAN, 9, 36)], pop(t, .35), bg=None)
+    plate(img, 960, 770, [IT("facts as of 8 December 2026", 34, CREAM)], pop(t, .6), bg=None)
 
 
 # ------------------------------------------------------------------ I. Build

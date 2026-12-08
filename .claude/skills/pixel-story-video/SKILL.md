@@ -90,5 +90,7 @@ The engine is in this skill's `scripts/` (`engine.py`, `audio.py`) and is alread
 - Reply with one line on what the story is and the scenes in it, and anything that did not work.
 
 ## Options
+- **Every video opens with a catchy title on screen**: a short name with a one-line hook, shown large in the first seconds, and the
+  same title in `story.json`. The hook says only what the film shows. Look at a still of it.
 - A different length is a different script: the pictures follow the lines.
 - If the script ends mid-thought, fade out on the last beat and offer a part 2 with the same cast.

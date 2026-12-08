@@ -98,6 +98,7 @@ Write years and figures as words in `story.json` ("nineteen fifty six"); write d
 
 ## Checks before delivering
 
+- The film has a catchy title in `story.json`: a curiosity hook, not just the subject.
 - Look at a still from **every** line (`stills`, frame = second x 24 + 1; take frames near each line's end, when its labels are all up),
   and at the reveals and exploded views: labels readable and not cropped or crossing, the right part pointed at, nothing clipping, the camera
   inside nothing, numbers right.

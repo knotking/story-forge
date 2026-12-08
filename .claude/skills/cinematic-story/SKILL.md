@@ -85,6 +85,11 @@ Read [references/craft.md](references/craft.md) before writing scene code.
 
 1. **Beats.** Write `cinematic/src/beats.json`: `title`, `duration`, `fps`, and named `cues` for every moment that
    needs a sound or a cut. Picture and sound both read these times, so change timing here only.
+   **Every film opens with its title on screen**, and the title is catchy: a short name with a one-line hook under it
+   ("The Frog That Settles" / "How an endless sum lands on one number"), not just the subject or a paper's citation. Draw it
+   large in the first seconds of the first shot (a `caption` in the overlay, faded out before other words or figures need
+   that space), keep the same title in `beats.json` and `story.json`, and look at a still of it. A title at the end is an
+   extra, never the only one. The hook says only what the film shows.
 2. **Characters and props.** Design each one original: a clear silhouette, a small, limited palette, tapered ink
    outline, one shadow shape and an optional rim light. Draw each as a function of its pose so every shot and the
    design sheet use the same drawing.

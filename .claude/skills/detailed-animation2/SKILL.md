@@ -107,6 +107,8 @@ A life story lives in `stories/<name>/`. Its own code is in `film/`; the studio 
 - An outline on every shape; one shadow tone; every scene graded to its mood palette.
 - No static shots; push-ins eased.
 - Chapter cards between acts; a map and an evidence insert where the story has room for them.
+- A title card right after the cold open: the film's name large, with a catchy one-line hook under it ("The Life of a Robot" /
+  "from first stumble to first job"). The same title goes in `story.json`. The hook says only what the film shows.
 - Characters consistent across shots; chibi for childhood, realistic-toon for adulthood.
 - No copyrighted characters, logos or other creators' handles.
 

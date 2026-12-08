@@ -114,7 +114,7 @@ def s_title(img, t, T, D):
     img.paste(backdrop("#0d1a22", "#040506", glow_at=(960, 460))); k = ease(t / .35)
     big(img, 960, 410, "THE LIFE OF TCP", 150, CREAM, k)
     plate(img, 960, 600, [SM("TRANSMISSION CONTROL PROTOCOL", CYAN, 9, 36)], pop(t, .25), bg=None)
-    plate(img, 960, 710, [IT("the problem  ·  the invention  ·  the struggle  ·  the fix  ·  what is still open", 34)], pop(t, .45), bg=None)
+    plate(img, 960, 710, [IT("the fifty-year-old rules that hold the internet together", 44, CREAM)], pop(t, .45), bg=None)
 
 
 # ------------------------------------------------------------------ I. The Problem

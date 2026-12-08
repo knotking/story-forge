@@ -80,6 +80,8 @@ m.run()
 - Places are Natural Earth names; a wrong name stops with the nearest ones. A place too small to see (Vatican City) gets a
   `ring`; one with no border in the data (a desert, a route) an `area` or a `path`. Longitude first: `(lon, lat)`.
 - Numbers and titles sit in the top third; captions own the bottom fifth. `fit` already leaves that room.
+- **Every video opens with a catchy title on screen**: a short name with a one-line hook, shown large in the first seconds (`s.title` on the first shot), and the
+  same title in `story.json`. The hook says only what the film shows. Look at a still of it.
 - Never type a time in seconds: use `line(i)` and `word("w")` (`word("one", line_no=11)` when a word comes twice).
 
 ## Checking, and the film

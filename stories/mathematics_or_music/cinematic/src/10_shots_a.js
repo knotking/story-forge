@@ -1,5 +1,8 @@
 // ================= Mathematics or Music?: shots 1 to 5 (the hill, the definition, the wall of symbols, the cradle, the festival) =================
 function overlay(g, t) {
+  // the opening title
+  const o = Math.min(seg(t, 0.3, 1.1), 1 - seg(t, said(1, 0) - 0.7, said(1, 0) + 0.1));
+  if (o > 0) { caption(g, 'Mathematics or Music?', { y: 230, size: 108, weight: 600, a: o }); caption(g, 'Which one is the universal language?', { y: 304, size: 42, italic: true, a: o * 0.95 }); }
   const c0 = said(1, 0) + 0.3, a = Math.min(seg(t, c0, c0 + 0.7), 1 - seg(t, CUE.define - 1.0, CUE.define - 0.3));
   if (a > 0) { caption(g, 'Ravi Kashyap, “The Universal Language: Mathematics or Music?”', { x: 96, y: 118, align: 'left', size: 44, weight: 600, a }); caption(g, 'a paper dated 6 October 2021', { x: 99, y: 162, align: 'left', size: 28, italic: true, a: a * 0.92 }); }
   const e = seg(t, said(28, 1) + 1.0, said(28, 1) + 2.2);

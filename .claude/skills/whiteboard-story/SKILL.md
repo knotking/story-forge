@@ -125,6 +125,8 @@ b3 = Board(start=line(6) - .72, enter="slide")                 # or the camera s
 - Reply with one line on what the story explains and the boards in it, and anything that did not work.
 
 ## Options and pitfalls
+- **Every video opens with a catchy title on screen**: a short name with a one-line hook, shown large in the first seconds (the first board writes it), and the
+  same title in `story.json`. The hook says only what the film shows. Look at a still of it.
 - `run_film(BOARDS, cast=sheet, hand="marker")` shows the marker without the hand; `hand="none"` shows neither.
 - `Board(seed=n)` changes the wobble; give each board its own. `Board(width=6)` is a fatter marker, `speed` the pixels a second
   of a drawing with no `dur`.

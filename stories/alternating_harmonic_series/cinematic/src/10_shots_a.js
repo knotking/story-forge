@@ -21,6 +21,9 @@ const pop = k => 1 + 0.35 * Math.sin(clamp(k) * Math.PI) * (1 - clamp(k));     /
 const note = (g, s, x, y, size, a, o = {}) => caption(g, s, Object.assign({ x, y, size, a, italic: true }, o));
 
 function overlay(g, t) {
+  // the opening title
+  const o = Math.min(seg(t, 0.3, 1.1), 1 - seg(t, CUE['pond-a2'] - 0.8, CUE['pond-a2'] - 0.1));
+  if (o > 0) { caption(g, 'The Frog That Settles', { y: 200, size: 104, weight: 600, a: o }); caption(g, 'How an endless sum lands on one number', { y: 274, size: 42, italic: true, a: o * 0.95 }); }
   // the paper's name, when it is first mentioned
   const c0 = T0('d2') + 0.3, a = Math.min(seg(t, c0, c0 + 0.6), 1 - seg(t, CUE.pairs - 0.9, CUE.pairs - 0.3));
   if (a > 0) { band(g, 60, 52, 1500, 196, '#fff6e2', 0.6 * a, 8); txt(g, 'Ravi Kashyap, “A Lone Ranger, Two Smoking Barrels and the Dirty Dozen”', 96, 102, 40, INKC, a, { align: 'left' }); txt(g, 'Mathematics Teaching Research Journal, Vol 18 no 4, 2026', 98, 154, 29, '#4a3424', a, { align: 'left', italic: true, weight: 500 }); }

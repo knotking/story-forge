@@ -8,7 +8,7 @@ cast, voices, music, sound effects) and `scene.py` (the pictures). Follow `CLAUD
 `stories/chess_board_characters_come` as the model.
 
 1. If the story does not exist yet, pick a short folder name and run `python3 -m storyforge new <name>`.
-2. Write the script in `stories/<name>/story.json`: a title, a cast using the character kinds in
+2. Write the script in `stories/<name>/story.json`: a catchy title (a short name with a hook, never just the subject), a cast using the character kinds in
    `storyforge/castinfo.py`, 5 to 10 short lines with ids and voices, and music and sound effects that fit the
    mood. Keep narration lines under about 20 words. `python3 -m storyforge doctor` lists the voices on this
    computer: prefer the natural Piper voices when it lists them.
