@@ -1,0 +1,185 @@
+{
+  "title": "Mathematics or Music?",
+  "duration": 216.4,
+  "fps": 24,
+  "cues": {
+    "hill": 0.0,
+    "s0": 2.2,
+    "s1": 7.06,
+    "define": 13.54,
+    "s2": 15.14,
+    "s3": 24.04,
+    "symbols": 29.49,
+    "s4": 31.09,
+    "s5": 37.74,
+    "cradle": 43.99,
+    "s6": 45.79,
+    "s7": 51.3,
+    "festival": 60.73,
+    "s8": 62.53,
+    "s9": 67.65,
+    "s10": 73.75,
+    "s11": 80.14,
+    "string": 87.4,
+    "s12": 89.1,
+    "s13": 93.53,
+    "s14": 100.13,
+    "swap": 104.63,
+    "s15": 106.23,
+    "s16": 113.47,
+    "blocks": 119.59,
+    "s17": 121.19,
+    "s18": 128.03,
+    "s19": 137.04,
+    "s20": 144.11,
+    "s21": 151.93,
+    "one": 158.72,
+    "s22": 160.72,
+    "s23": 169.99,
+    "s24": 176.22,
+    "school": 182.59,
+    "s25": 184.29,
+    "s26": 192.21,
+    "village": 197.17,
+    "s27": 199.17,
+    "s28": 206.56
+  },
+  "narration": [
+    {
+      "at": "s0",
+      "text": "People often say that mathematics is the universal language."
+    },
+    {
+      "at": "s1",
+      "text": "A paper by Ravi Kashyap asks a simple question. Could that language be music instead?"
+    },
+    {
+      "at": "s2",
+      "text": "The paper first defines a universal language. It is a way to express and share any idea, about any part of the universe."
+    },
+    {
+      "at": "s3",
+      "text": "Many people must be able to recognize and enjoy it. And it must be easy to use."
+    },
+    {
+      "at": "s4",
+      "text": "Mathematics is beautiful and useful. But the paper notes that it takes training to see that beauty."
+    },
+    {
+      "at": "s5",
+      "text": "Its many symbols can confuse. And many adults feel anxious when they face mathematics."
+    },
+    {
+      "at": "s6",
+      "text": "Music is different. Even newborn babies respond to it."
+    },
+    {
+      "at": "s7",
+      "text": "In one experiment, a cockatoo kept moving in time with the beat, even when the music sped up or slowed down."
+    },
+    {
+      "at": "s8",
+      "text": "So why do people make music? The paper's answer is simple."
+    },
+    {
+      "at": "s9",
+      "text": "Music is a medicine for the mind. It helps us forget our worries, and be happy."
+    },
+    {
+      "at": "s10",
+      "text": "The paper points to studies of how music helps health and well-being, across many cultures."
+    },
+    {
+      "at": "s11",
+      "text": "The author once watched an audience enjoy songs from around thirty countries, in languages most of them did not know."
+    },
+    {
+      "at": "s12",
+      "text": "Yet mathematics and music are closer than they look."
+    },
+    {
+      "at": "s13",
+      "text": "Mathematics can analyze a rhythm, and study the sound wave behind every note."
+    },
+    {
+      "at": "s14",
+      "text": "It can explain how instruments are tuned. And it can help to compose."
+    },
+    {
+      "at": "s15",
+      "text": "To the followers of Pythagoras in ancient Greece, music and mathematics were one and the same."
+    },
+    {
+      "at": "s16",
+      "text": "And studies the paper cites link taking part in music with doing better in mathematics."
+    },
+    {
+      "at": "s17",
+      "text": "Next comes a bigger idea. Things that look complicated are often built from a few simple pieces."
+    },
+    {
+      "at": "s18",
+      "text": "At a simple level, our universe needs only three building blocks: protons, neutrons and electrons."
+    },
+    {
+      "at": "s19",
+      "text": "Everything inside a computer can be written with just two symbols. Zero, and one."
+    },
+    {
+      "at": "s20",
+      "text": "And mathematics itself, the paper says, is built on one simple operation. Addition."
+    },
+    {
+      "at": "s21",
+      "text": "If computers already share one simple language, the paper says, there is hope of finding one for our own world."
+    },
+    {
+      "at": "s22",
+      "text": "So here is the paper's finding. One day, when we understand both better, we may see mathematics and music as the same language."
+    },
+    {
+      "at": "s23",
+      "text": "Until then, it says, it is essential to add music to mathematics."
+    },
+    {
+      "at": "s24",
+      "text": "A proof could travel with a song, a poem or a story, so that many more people can take it in."
+    },
+    {
+      "at": "s25",
+      "text": "For schools, the paper argues that music classes matter as much as mathematics classes, from the earliest years."
+    },
+    {
+      "at": "s26",
+      "text": "It wants the people who will create new knowledge to be equally skilled at both."
+    },
+    {
+      "at": "s27",
+      "text": "And for society, it hopes for a world rich in music and art, that is more tolerant, united and peaceful."
+    },
+    {
+      "at": "s28",
+      "text": "Mathematics, or music? The paper's answer is both, together."
+    }
+  ],
+  "tempo": {
+    "slow": 0.84,
+    "fast": 0.56,
+    "tune": 0.7
+  },
+  "fadeOut": 2.5,
+  "subtitles": true,
+  "style": "painted",
+  "poster": 179.7,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.15,
+    "pitch": 1.0
+  },
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  }
+}

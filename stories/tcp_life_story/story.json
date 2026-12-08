@@ -1,0 +1,32 @@
+{
+  "title": "The Life of TCP",
+  "kind": "detailed-animation2",
+  "posts": {
+    "youtube": {
+      "title": "The Life of TCP: the fifty-year-old protocol that holds the internet together",
+      "description": "TCP, the Transmission Control Protocol, is the set of rules that makes the internet reliable. This film tells its life in seven chapters, from the problem it was invented to solve to the problems that are still open.\n\nIt begins in October 1986, when the line between two sites 400 yards apart fell from 32,000 bits per second to 40, and goes back to the early 1970s to explain why. Drawn in code with story-forge; facts as researched on 7 December 2026.\n\n0:00 October 1986\n0:26 I. The Problem: networks that could not talk to each other\n1:09 II. The Invention: 1973 to 1974\n1:33 III. The Struggle: two jobs at once, the split into TCP and IP, 1 January 1983\n2:49 IV. The Crisis and the Fix: congestion collapse and slow start\n3:26 V. The Iterations: Tahoe, Reno, SACK, CUBIC, BBR, RFC 9293\n4:06 VI. The Impact: a simple middle and clever ends\n4:31 VII. Still Open: head-of-line blocking, QUIC, fairness, phones that change network\n\nSources: Cerf and Kahn (1974); RFC 675, 793, 2018, 8684, 9000, 9293 and 9308; Postel, IEN 2 (1977); Jacobson and Karels (1988); the Computer History Museum; the Internet Society. The people are drawn as original designs, not likenesses.",
+      "hashtags": [
+        "TCP",
+        "Internet",
+        "Networking",
+        "InternetHistory",
+        "ComputerScience",
+        "TCPIP",
+        "QUIC",
+        "Explainer"
+      ]
+    },
+    "linkedin": {
+      "text": "In October 1986, the line between two computer sites 400 yards apart dropped from 32,000 bits per second to 40.\n\nThe trouble was inside TCP, the protocol that holds the internet together. This five-minute animated film tells its life story:\n\nThe problem: packet networks on wires, radio and satellite that could not talk to each other, and that lose, repeat, reorder and damage packets.\n\nThe invention: Robert Kahn and Vinton Cerf's design of 1973, published in May 1974, and RFC 675 that December.\n\nThe struggle: one protocol doing two jobs, Jon Postel's blunt memo of August 1977, the split into TCP and IP in 1978, RFC 793 in 1981, and the ARPANET's switch on 1 January 1983.\n\nThe fix: Van Jacobson and Michael Karels's slow start, 1988. The packets did not change; only the senders' behaviour did.\n\nThe iterations: Tahoe, Reno, selective acknowledgements, CUBIC, BBR, and in August 2022 RFC 9293, replacing RFC 793 after 41 years.\n\nStill open: head-of-line blocking, boxes in the middle that make TCP hard to change, QUIC going round them over UDP, fairness between congestion controls, and connections that break when a phone changes network.\n\nA design more than fifty years old still carries the load, and it is still unfinished.\n\nFacts as researched on 7 December 2026.",
+      "hashtags": [
+        "TCP",
+        "Networking",
+        "Internet",
+        "InternetHistory",
+        "ComputerScience",
+        "QUIC",
+        "Engineering"
+      ]
+    }
+  }
+}

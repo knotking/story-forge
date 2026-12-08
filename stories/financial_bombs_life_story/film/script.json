@@ -1,0 +1,67 @@
+{
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 0.96},
+  "lead": 0.8,
+  "gap": 1.0,
+  "tail": 3.2,
+  "poster": 17.6,
+  "lines": [
+    {"id": "o1", "text": "It is November 20, 2026.", "say": "It is November twentieth, twenty twenty-six."},
+    {"id": "o2", "text": "Walt opens the statement for his index fund."},
+    {"id": "o3", "text": "In six weeks, the fund has fallen about 11.6 percent from its record.", "say": "In six weeks, the fund has fallen about eleven point six percent from its record."},
+    {"id": "o4", "text": "This is the story of that autumn, as of December 7, 2026.", "say": "This is the story of that autumn, as of December seventh, twenty twenty-six.", "gap": 3.3},
+
+    {"id": "a1", "text": "Walt is a saver, not a trader."},
+    {"id": "a2", "text": "Every month, he puts a little money into one index fund."},
+    {"id": "a3", "text": "An index is a list of companies."},
+    {"id": "a4", "text": "This one is called the S&P 500.", "say": "This one is called the S and P five hundred."},
+    {"id": "a5", "text": "An index fund simply holds every company on that list."},
+    {"id": "a6", "text": "On October 6, the index closed at a record high.", "say": "On October sixth, the index closed at a record high.", "gap": 3.2},
+
+    {"id": "b2", "text": "A yield is the interest a borrower pays."},
+    {"id": "b3", "text": "On October 7, the yield on the 10-year US Treasury reached 5.36 percent.", "say": "On October seventh, the yield on the ten-year U S Treasury reached five point three six percent."},
+    {"id": "b4", "text": "That was the highest since 2002.", "say": "That was the highest since two thousand two."},
+    {"id": "b6", "text": "In late October, US crude oil reached 104 dollars a barrel.", "say": "In late October, U S crude oil reached one hundred four dollars a barrel.", "gap": 3.2},
+
+    {"id": "c1", "text": "On October 30, results from big technology companies disappointed.", "say": "On October thirtieth, results from big technology companies disappointed."},
+    {"id": "c3", "text": "Alphabet had its worst day in more than 20 years.", "say": "Alphabet had its worst day in more than twenty years."},
+    {"id": "c4", "text": "That day, the S&P 500 fell about 2 percent.", "say": "That day, the S and P five hundred fell about two percent.", "gap": 3.2},
+
+    {"id": "d1", "text": "On November 3 came the midterm elections.", "say": "On November third came the midterm elections."},
+    {"id": "d2", "text": "Democrats won, and investors feared a slower build-out of AI data centers.", "say": "Democrats won, and investors feared a slower build-out of A I data centers."},
+    {"id": "d3", "text": "Two days later, on November 5, the index fell 4.4 percent.", "say": "Two days later, on November fifth, the index fell four point four percent."},
+    {"id": "d4", "text": "It was its worst day since April of 2025.", "say": "It was its worst day since April of twenty twenty-five.", "gap": 3.2},
+
+    {"id": "e1", "text": "On November 12, Nvidia's chief executive resigned.", "say": "On November twelfth, En-vidia's chief executive resigned."},
+    {"id": "e2", "text": "On November 23, the board reinstated the chief executive.", "say": "On November twenty-third, the board reinstated the chief executive.", "gap": 3.2},
+
+    {"id": "f2", "text": "On November 20, the index fell 3.7 percent, to 6,910.", "say": "On November twentieth, the index fell three point seven percent, to six thousand, nine hundred ten."},
+    {"id": "f3", "text": "It stood 11.6 percent below its record.", "say": "It stood eleven point six percent below its record."},
+    {"id": "f4", "text": "A fall of 10 percent or more has a name: a correction.", "say": "A fall of ten percent or more has a name: a correction.", "gap": 3.2},
+
+    {"id": "g1", "text": "In late November, a bank failed: United Fidelity Bank, with just under 6 billion dollars in assets.", "say": "In late November, a bank failed: United Fidelity Bank, with just under six billion dollars in assets.", "gap": 3.0},
+    {"id": "g3", "text": "Then came the jobs number: the US economy lost 6,000 jobs in November.", "say": "Then came the jobs number: the U S economy lost six thousand jobs in November.", "gap": 3.2},
+
+    {"id": "h1", "text": "On December 4, Nvidia said it would file its quarterly report late.", "say": "On December fourth, En-vidia said it would file its quarterly report late."},
+    {"id": "h2", "text": "It disclosed material weaknesses in its controls over financial reporting."},
+    {"id": "h3", "text": "It said this did not cause a misstatement of its earlier financial statements.", "gap": 3.2},
+
+    {"id": "i2", "text": "From November 20 to December 4, the index rose 5.55 percent.", "say": "From November twentieth to December fourth, the index rose five point five five percent.", "gap": 3.2},
+
+    {"id": "j1", "text": "One event is still ahead: the Federal Reserve meets on December 8 and 9.", "say": "One event is still ahead: the Federal Reserve meets on December eighth and ninth."},
+    {"id": "j2", "text": "Markets put a 94.9 percent chance on a quarter-point rise in interest rates.", "say": "Markets put a ninety-four point nine percent chance on a quarter-point rise in interest rates."},
+    {"id": "j3", "text": "As this film was made, the decision was not known.", "gap": 3.2},
+
+    {"id": "k1", "text": "So what did all this do to Walt's index fund?"},
+    {"id": "k2", "text": "The fund holds each company in proportion to its size, so the biggest ones weigh the most."},
+    {"id": "k3", "text": "The ten largest made up about 37 percent of the fund.", "say": "The ten largest made up about thirty-seven percent of the fund."},
+    {"id": "k4", "text": "There is another kind of fund, called equal-weight: the same companies, each given the same share."},
+    {"id": "k5", "text": "There, the ten largest were only about 2.7 percent.", "say": "There, the ten largest were only about two point seven percent."},
+    {"id": "k6", "text": "In the worst week, the ordinary fund fell 8.6 percent, and the equal-weight fund fell 6.2 percent.", "say": "In the worst week, the ordinary fund fell eight point six percent, and the equal-weight fund fell six point two percent."},
+    {"id": "k7", "text": "For balance: over the five years before this, the ordinary fund had beaten the equal-weight one."},
+    {"id": "k8", "text": "And for the year, through December 4, the S&P 500 was still up 6.77 percent.", "say": "And for the year, through December fourth, the S and P five hundred was still up six point seven seven percent."},
+    {"id": "k9", "text": "The equal-weight fund was up 16.1 percent.", "say": "The equal-weight fund was up sixteen point one percent.", "gap": 1.6},
+
+    {"id": "z1", "text": "This is a report of what happened, not advice about what to buy or sell, and not a forecast."},
+    {"id": "z2", "text": "One autumn, in the long life of one index fund."}
+  ]
+}

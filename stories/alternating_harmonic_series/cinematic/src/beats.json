@@ -1,0 +1,287 @@
+{
+  "title": "The Frog That Settles: the Alternating Harmonic Series",
+  "duration": 213.9,
+  "fps": 24,
+  "cues": {
+    "pond": 0.0,
+    "pond-a1": 1.4,
+    "pond-a2": 4.16,
+    "pond-a3": 9.05,
+    "harmonic": 14.42,
+    "harmonic-b1": 15.12,
+    "harmonic-b2": 20.2,
+    "harmonic-b3": 23.51,
+    "harmonic-b4": 30.2,
+    "alternating": 34.43,
+    "alternating-c1": 35.13,
+    "alternating-c2": 38.17,
+    "alternating-c3": 42.47,
+    "alternating-c4": 48.51,
+    "alternating-c5": 51.54,
+    "paper": 54.97,
+    "paper-d1": 55.67,
+    "paper-d2": 58.06,
+    "pairs": 63.47,
+    "pairs-e1": 64.17,
+    "pairs-e2": 67.44,
+    "pairs-e3": 70.96,
+    "pairs-e4": 76.37,
+    "bound": 79.94,
+    "bound-f1": 80.64,
+    "bound-f2": 85.73,
+    "basel": 91.91,
+    "basel-g1": 92.61,
+    "basel-g2": 99.74,
+    "wall": 106.15,
+    "wall-h1": 106.85,
+    "wall-h2": 112.35,
+    "more": 117.89,
+    "more-i1": 118.59,
+    "more-i2": 126.8,
+    "names": 130.36,
+    "names-i3": 131.06,
+    "names-i4": 136.5,
+    "numbers": 142.3,
+    "numbers-j1": 143.0,
+    "numbers-j2": 146.53,
+    "numbers-j3": 151.65,
+    "numbers-j4": 155.14,
+    "numbers-j5": 159.59,
+    "monster": 163.08,
+    "monster-k1": 163.78,
+    "monster-k2": 169.27,
+    "monster-k3": 173.61,
+    "monster-k4": 178.95,
+    "lost": 182.7,
+    "lost-l1": 183.4,
+    "lost-l2": 188.91,
+    "lost-l3": 195.96,
+    "end": 202.55,
+    "end-m1": 203.25
+  },
+  "ids": [
+    "a1",
+    "a2",
+    "a3",
+    "b1",
+    "b2",
+    "b3",
+    "b4",
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5",
+    "d1",
+    "d2",
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "f1",
+    "f2",
+    "g1",
+    "g2",
+    "h1",
+    "h2",
+    "i1",
+    "i2",
+    "i3",
+    "i4",
+    "j1",
+    "j2",
+    "j3",
+    "j4",
+    "j5",
+    "k1",
+    "k2",
+    "k3",
+    "k4",
+    "l1",
+    "l2",
+    "l3",
+    "m1"
+  ],
+  "narration": [
+    {
+      "at": "pond-a1",
+      "text": "Here is an old puzzle about adding."
+    },
+    {
+      "at": "pond-a2",
+      "text": "Start with one. Add a half. Add a third. Add a quarter. And never stop."
+    },
+    {
+      "at": "pond-a3",
+      "text": "A sum that goes on for ever is called a series. This one is the harmonic series."
+    },
+    {
+      "at": "harmonic-b1",
+      "text": "Picture each number as a hop along a log. Every hop is shorter than the one before."
+    },
+    {
+      "at": "harmonic-b2",
+      "text": "So surely the frog slows to a stop?"
+    },
+    {
+      "at": "harmonic-b3",
+      "text": "No. Slowly, it passes two. Later, three. Given enough hops, it passes any mark you choose."
+    },
+    {
+      "at": "harmonic-b4",
+      "text": "The total grows for ever. We say the series diverges."
+    },
+    {
+      "at": "alternating-c1",
+      "text": "Now change one thing. Take turns."
+    },
+    {
+      "at": "alternating-c2",
+      "text": "Forward one. Back a half. Forward a third. Back a quarter."
+    },
+    {
+      "at": "alternating-c3",
+      "text": "This is the alternating harmonic series. Its total zig-zags, closing in on one spot."
+    },
+    {
+      "at": "alternating-c4",
+      "text": "It settles. We say the series converges."
+    },
+    {
+      "at": "alternating-c5",
+      "text": "The spot is the natural logarithm of two."
+    },
+    {
+      "at": "paper-d1",
+      "text": "But how can we be sure it settles?"
+    },
+    {
+      "at": "paper-d2",
+      "text": "A paper by Ravi Kashyap proves it in small, simple steps."
+    },
+    {
+      "at": "pairs-e1",
+      "text": "Step one. Take the hops two at a time."
+    },
+    {
+      "at": "pairs-e2",
+      "text": "Forward one, back a half: you end a half ahead."
+    },
+    {
+      "at": "pairs-e3",
+      "text": "The next pair gains a twelfth. The next, a thirtieth. Every pair is a small gain."
+    },
+    {
+      "at": "pairs-e4",
+      "text": "So, pair by pair, the total only goes up."
+    },
+    {
+      "at": "bound-f1",
+      "text": "Step two. Compare each gain with one over an odd number, squared."
+    },
+    {
+      "at": "bound-f2",
+      "text": "A half is less than one. A twelfth is less than a ninth. A thirtieth is less than a twenty-fifth."
+    },
+    {
+      "at": "basel-g1",
+      "text": "Those have a known total. Add one over every square, and you get pi squared over six. That is the famous Basel problem."
+    },
+    {
+      "at": "basel-g2",
+      "text": "Take out the even squares, a quarter of the total, and the odd ones are left: pi squared over eight."
+    },
+    {
+      "at": "wall-h1",
+      "text": "So, pair by pair, the total always climbs, yet it can never pass that wall."
+    },
+    {
+      "at": "wall-h2",
+      "text": "Something that only goes up, and cannot pass a wall, has to settle. That is the proof."
+    },
+    {
+      "at": "more-i1",
+      "text": "The method gives more. Split each gain a different way, and new sums appear, with exact answers made from pi and logarithms."
+    },
+    {
+      "at": "more-i2",
+      "text": "The same trick works on a famous series for pi."
+    },
+    {
+      "at": "names-i3",
+      "text": "In all: one helper result, two main results, and twelve more that follow from them."
+    },
+    {
+      "at": "names-i4",
+      "text": "The paper calls them the Lone Ranger, the Two Smoking Barrels, and the Dirty Dozen."
+    },
+    {
+      "at": "numbers-j1",
+      "text": "The author also checks one new sum on a computer."
+    },
+    {
+      "at": "numbers-j2",
+      "text": "After one term, the gap to the exact answer is about eight hundredths."
+    },
+    {
+      "at": "numbers-j3",
+      "text": "After a hundred terms, about one hundred-thousandth."
+    },
+    {
+      "at": "numbers-j4",
+      "text": "After a hundred and forty-three million terms, far smaller still."
+    },
+    {
+      "at": "numbers-j5",
+      "text": "Closer and closer to zero, but never zero."
+    },
+    {
+      "at": "monster-k1",
+      "text": "The paper is about teaching, too. It says a monster is anything we do not know well."
+    },
+    {
+      "at": "monster-k2",
+      "text": "A wall of symbols can be a monster. So show every step."
+    },
+    {
+      "at": "monster-k3",
+      "text": "Mathematics without the steps, it says, is like a treasure hunt without the clues."
+    },
+    {
+      "at": "monster-k4",
+      "text": "Get confused. Get frustrated. But please, do not panic."
+    },
+    {
+      "at": "lost-l1",
+      "text": "It ends with a worry. The author could not easily find these simple results anywhere."
+    },
+    {
+      "at": "lost-l2",
+      "text": "With so much being written, some knowledge may be getting lost, or just harder to find, which is often the same thing."
+    },
+    {
+      "at": "lost-l3",
+      "text": "Its remedy: fewer, carefully chosen words, so that even a title can help us find what was lost."
+    },
+    {
+      "at": "end-m1",
+      "text": "Only upward. Never past the wall. That is how the alternating harmonic series settles down."
+    }
+  ],
+  "fadeIn": 1.0,
+  "fadeOut": 2.5,
+  "subtitles": true,
+  "style": "painted",
+  "poster": 54.4,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.15,
+    "pitch": 1.0
+  },
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  }
+}

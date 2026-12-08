@@ -1,0 +1,220 @@
+{
+  "title": "The Financial Bombs of Autumn 2026",
+  "duration": 254.1,
+  "fps": 24,
+  "cues": {
+    "s-meet": 0.0,
+    "n0": 1.6,
+    "n1": 5.35,
+    "n2": 9.54,
+    "s-list": 15.69,
+    "n3": 16.49,
+    "s-basket": 22.84,
+    "n4": 23.64,
+    "n5": 28.46,
+    "s-summit": 35.57,
+    "n6": 36.37,
+    "s-rates": 44.93,
+    "n7": 45.73,
+    "n8": 49.91,
+    "n9": 53.45,
+    "s-oil": 60.95,
+    "n10": 61.75,
+    "s-tech": 67.48,
+    "n11": 68.28,
+    "n12": 76.5,
+    "s-vote": 81.03,
+    "n13": 81.83,
+    "n14": 90.21,
+    "s-nvidia": 99.43,
+    "n15": 100.23,
+    "s-low": 108.44,
+    "n16": 109.24,
+    "n17": 116.8,
+    "s-bank": 125.03,
+    "n18": 125.83,
+    "n19": 133.6,
+    "s-jobs": 138.63,
+    "n20": 139.43,
+    "s-dec4": 145.14,
+    "n21": 145.94,
+    "s-bounce": 155.13,
+    "n22": 155.93,
+    "s-fed": 164.92,
+    "n23": 165.72,
+    "n24": 172.46,
+    "s-fund": 181.25,
+    "n25": 182.05,
+    "s-ten": 189.85,
+    "n26": 190.65,
+    "s-equal": 197.78,
+    "n27": 198.58,
+    "n28": 205.24,
+    "s-week": 209.69,
+    "n29": 210.49,
+    "n30": 218.35,
+    "s-year": 225.03,
+    "n31": 225.83,
+    "n32": 229.37,
+    "s-end": 237.37,
+    "n33": 238.17,
+    "n34": 243.44
+  },
+  "narration": [
+    {
+      "at": "n0",
+      "text": "This is Mara. She is a saver, not a trader."
+    },
+    {
+      "at": "n1",
+      "text": "Every month, she puts a little money into one index fund."
+    },
+    {
+      "at": "n2",
+      "text": "This is what the autumn of twenty twenty-six did to that fund. The facts are as of the seventh of December."
+    },
+    {
+      "at": "n3",
+      "text": "An index is a list of companies. The one in this story is called the S and P five hundred."
+    },
+    {
+      "at": "n4",
+      "text": "An index fund is a basket. It holds every company on the list."
+    },
+    {
+      "at": "n5",
+      "text": "But not in equal amounts. Each company is held in proportion to its size, so the biggest ones weigh the most."
+    },
+    {
+      "at": "n6",
+      "text": "Picture the price of the index as a mountain path. On the sixth of October, it reached its highest point: a record close."
+    },
+    {
+      "at": "n7",
+      "text": "The next day, the first shock landed. It was about borrowing."
+    },
+    {
+      "at": "n8",
+      "text": "A yield is the interest a borrower pays."
+    },
+    {
+      "at": "n9",
+      "text": "The yield on the ten-year US Treasury reached five point three six percent, its highest since two thousand and two."
+    },
+    {
+      "at": "n10",
+      "text": "In late October, oil. US crude reached one hundred and four dollars a barrel."
+    },
+    {
+      "at": "n11",
+      "text": "On the thirtieth of October, results from big technology companies disappointed. Alphabet had its worst day in more than twenty years."
+    },
+    {
+      "at": "n12",
+      "text": "That day, the S and P five hundred fell about two percent."
+    },
+    {
+      "at": "n13",
+      "text": "On the third of November, the midterm elections. Democrats won, and investors feared a slower build-out of AI data centres."
+    },
+    {
+      "at": "n14",
+      "text": "Two days later, on the fifth of November, the index fell four point four percent. It was its worst day since April twenty twenty-five."
+    },
+    {
+      "at": "n15",
+      "text": "On the twelfth of November, Nvidia's chief executive resigned. On the twenty-third, the board reinstated the chief executive."
+    },
+    {
+      "at": "n16",
+      "text": "By the twentieth of November, the path had reached a valley. The index closed at six thousand, nine hundred and ten."
+    },
+    {
+      "at": "n17",
+      "text": "That was eleven point six percent below the record. A fall of ten percent or more has a name: a correction."
+    },
+    {
+      "at": "n18",
+      "text": "In late November, a bank failed: United Fidelity Bank, with just under six billion dollars in assets."
+    },
+    {
+      "at": "n19",
+      "text": "It was the largest US bank failure in more than two and a half years."
+    },
+    {
+      "at": "n20",
+      "text": "Then the jobs number. The US economy lost six thousand jobs in November."
+    },
+    {
+      "at": "n21",
+      "text": "On the fourth of December, Nvidia said it would file its quarterly report late, and disclosed weaknesses in its controls over financial reporting."
+    },
+    {
+      "at": "n22",
+      "text": "Even so, the path had turned upward. From the twentieth of November to the fourth of December, the index rose five point five five percent."
+    },
+    {
+      "at": "n23",
+      "text": "Ahead, weather that has not arrived yet. The Federal Reserve meets on the eighth and ninth of December."
+    },
+    {
+      "at": "n24",
+      "text": "Markets put a ninety-four point nine percent chance on a quarter-point rise in interest rates. As this film was made, the decision was not known."
+    },
+    {
+      "at": "n25",
+      "text": "So what did all this do to Mara's index fund? From the record to the low, it was down about eleven point six percent."
+    },
+    {
+      "at": "n26",
+      "text": "The ten largest companies made up about thirty-seven percent of the fund. When they fall, the whole basket feels it."
+    },
+    {
+      "at": "n27",
+      "text": "There is another kind of fund, called equal-weight. It holds the same companies, but gives each one the same share."
+    },
+    {
+      "at": "n28",
+      "text": "There, the ten largest were only about two point seven percent."
+    },
+    {
+      "at": "n29",
+      "text": "In the worst week, the ordinary fund fell eight point six percent. The equal-weight fund fell six point two percent."
+    },
+    {
+      "at": "n30",
+      "text": "For balance: over the five years before this, the ordinary fund had beaten the equal-weight one."
+    },
+    {
+      "at": "n31",
+      "text": "And for the whole year, through the fourth of December?"
+    },
+    {
+      "at": "n32",
+      "text": "The S and P five hundred was up six point seven seven percent. The equal-weight fund, sixteen point one percent."
+    },
+    {
+      "at": "n33",
+      "text": "So after every shock of the autumn, a plain index fund was still up on the year."
+    },
+    {
+      "at": "n34",
+      "text": "This is a report of what happened. It is not advice about what to buy or sell, and it is not a forecast."
+    }
+  ],
+  "fadeOut": 2.5,
+  "subtitles": true,
+  "style": "painted",
+  "poster": 114.4,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.15,
+    "pitch": 1.0
+  },
+  "mix": {
+    "voice": 1.0,
+    "music": 1.0,
+    "effects": 1.0
+  }
+}

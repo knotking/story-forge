@@ -1,0 +1,34 @@
+{
+  "title": "The Life of a Robot",
+  "kind": "detailed-animation2",
+  "posts": {
+    "youtube": {
+      "title": "The Life of a Robot: build, train, sim to real, deploy (and what is still open)",
+      "description": "The life of one invented robot, from parts on a bench to a job, with real hands, dogs and humanoids as the evidence along the way. It explains actuators, policies, rewards, simulation, teleoperation, domain randomization and the sim-to-real gap in plain words; the facts are as of 8 December 2026.\n\nThe robot takes its first step on real ground and stumbles: it walked perfectly a thousand times in simulation, just never here. The film goes back to find out why.\n\n0:00 The first step\n0:18 I. Build: links, actuators, sensors, a computer, and bodies cheap enough to buy or print (LEAP Hand under $2,000; SO-101 arm from about $100 in parts; Unitree Go2 from $1,600; Unitree G1 at $16,000 when unveiled in 2024)\n1:07 II. Train: trial and error in simulation, copying people by teleoperation, pooled data, models that take pictures and words\n2:17 III. Sim to Real: the gap and domain randomization\n2:47 Hands: OpenAI's Dactyl (2018) and the Rubik's Cube (2019: 60% on scrambles needing 15 turns, 20% on the hardest, needing 26)\n3:06 Dogs: ANYmal at ETH Zurich, 2019 and 2020\n3:23 Humanoids, and why our robot stumbled\n3:43 IV. LeRobot: Hugging Face's open-source robotics library, the leader and follower arms, version 0.7\n4:31 V. Deployment: robot dogs first; humanoids in pilots and first paid work, as reported in 2026\n5:11 VI. Still Open: data, hands, reliability, the remaining gap, safety, battery life and cost\n5:40 Closing\n\nNamed in the film: Boston Dynamics, Unitree, ANYbotics, Agility Robotics, Figure, Apptronik, Shadow Robot, Tesla, NVIDIA, Hugging Face, Physical Intelligence, Google DeepMind, OpenAI, ETH Zurich and Carnegie Mellon. Company facts come from industry reports and are given as reported, with no unit counts, because the published counts disagree.\n\nDrawn in code with story-forge. The hero robot is invented; every machine is an original drawing, not a likeness of any product, and no real person is drawn.",
+      "hashtags": [
+        "Robotics",
+        "RobotLearning",
+        "SimToReal",
+        "ReinforcementLearning",
+        "ImitationLearning",
+        "LeRobot",
+        "HumanoidRobots",
+        "DomainRandomization",
+        "Explainer"
+      ]
+    },
+    "linkedin": {
+      "text": "A robot takes its first step on real ground, and it stumbles. It walked perfectly a thousand times in simulation. Just never here.\n\nThis six-minute animated film follows one invented robot through the four stages of a robot's life, with real machines as the evidence. Facts as of 8 December 2026.\n\nBuild: a body is rigid links, motors called actuators, sensors and a computer. Bodies have become cheap enough to buy or print: the LEAP Hand under $2,000, the SO-101 arm from about $100 in parts, the Unitree Go2 from $1,600, the Unitree G1 at $16,000 when unveiled in 2024.\n\nTrain: trial and error in simulation, with thousands of copies at once, or copying people by teleoperation. In 2021, thousands of simulated ANYmal robots learned to walk on flat ground in under four minutes on one graphics card. In 2023, laboratories pooled more than one million recordings from 22 kinds of robot.\n\nSim to real: a simulator is never exactly the world. Domain randomization does not make the simulation perfect; it makes it varied. OpenAI's hand solved a Rubik's Cube in 2019: 60% of the time on scrambles needing 15 turns, 20% on the hardest, needing 26. At ETH Zurich, a controller trained only in simulation walked over mud and snow it had never met.\n\nLeRobot: Hugging Face's open-source robotics library, unveiled in May 2024. A person moves a leader arm, a low-cost follower copies it; record demonstrations, train a policy, run it, share the dataset.\n\nDeploy: robot dogs went to work first. Humanoids, as of 2026, are in pilots and first paid work, mostly moving totes and parts. The company details are given as reported, with no unit counts, because the published counts disagree.\n\nStill open: data (there is no internet of robot motion), hands, reliability, the gap that randomization does not cover, and safety, battery life and cost.\n\nEvery machine in it is an original drawing, not a likeness of any product.",
+      "hashtags": [
+        "Robotics",
+        "RobotLearning",
+        "SimToReal",
+        "ReinforcementLearning",
+        "LeRobot",
+        "HumanoidRobots",
+        "Robots",
+        "Explainer"
+      ]
+    }
+  }
+}
