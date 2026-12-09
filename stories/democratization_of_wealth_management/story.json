@@ -1,0 +1,34 @@
+{
+ "title": "The Democratization of Wealth Management",
+ "kind": "detailed-animation2",
+ "posts": {
+  "youtube": {
+   "title": "The Democratization of Wealth Management: a hedge fund's fee, a mutual fund's open door",
+   "description": "Why are some funds closed to small savers, and could that door ever open? This film explains one research paper's proposed design, step by step, through an invented saver called Mira.\n\nThe paper is Ravi Kashyap, \"The Democratization of Wealth Management: Hedged Mutual Fund Blockchain Protocol\", Research in International Business and Finance, July 2024, 102487. It proposes a fund run on a blockchain that keeps a mutual fund's open door and daily price, charges a hedge fund's performance fee, and protects investors with a high water mark tracked by one shared average instead of a separate mark for every person.\n\n0:00 Mira and the closed door\n0:42 I. Two Kinds of Fund: the mutual fund and the hedge fund, and the two problems the paper names\n1:34 II. The Line on the Wall: the high water mark, with the paper's own example (10,000 dollars grows to 14,000, falls to 12,000; no fee until it passes 14,000 again)\n2:21 III. Why It Is Hard: many investors, different prices, and the free ride\n3:03 IV. A Book Everyone Can Read: a blockchain and a smart contract in one sentence each, and the cost of every stored number\n3:45 V. One Average for Everyone: the paper's central idea, its blind spot and the fix\n4:44 VI. The Daily Routine: seven steps, tokens, the queue, equal shares of withdrawals, the treasury\n5:33 VII. What It Shows, and What It Does Not: worked tables on paper, not a running fund; the limits the paper states\n6:21 On paper\n\nThis is a proposed design in a research paper, not a product. The charts and the wall are drawings, not data. Money put into any fund can be lost, and crypto adds risks of its own. Not financial advice. Mira, Leo and the other figures are invented.",
+   "hashtags": [
+    "finance",
+    "investing",
+    "mutualfunds",
+    "hedgefunds",
+    "highwatermark",
+    "blockchain",
+    "smartcontracts",
+    "research",
+    "explainer"
+   ]
+  },
+  "linkedin": {
+   "text": "A fund that is paid from the profits it makes for its investors is usually closed to small savers. A 2024 research paper asks whether it has to be.\n\nThis seven-minute animated explainer follows Ravi Kashyap's paper \"The Democratization of Wealth Management: Hedged Mutual Fund Blockchain Protocol\" (Research in International Business and Finance, July 2024, 102487).\n\nThe paper's example of a high water mark: 10,000 dollars grows to 14,000; the manager takes part of the 4,000 profit as a fee; the value falls to 12,000; no fee is charged again until it passes 14,000.\n\nThe hard part is doing that fairly for many investors who join at different prices, every day, on a blockchain where every stored number costs money. The paper's answer is to keep the fund's one mark and a single average price for the money that came in below it, with a correction for a dip and partial recovery.\n\nThe film also covers what the paper builds around that idea (a seven-step routine, a queue for deposits, equal percentages for withdrawals, a treasury) and the limits it states itself: the methods still need testing as software, some steps wait for a human decision, averages are approximations, and the stability of stable coins is a concern.\n\nIt is a proposed design, not a product. Money put into any fund can be lost. Not financial advice.",
+   "hashtags": [
+    "finance",
+    "investing",
+    "mutualfunds",
+    "hedgefunds",
+    "blockchain",
+    "smartcontracts",
+    "research",
+    "fintech"
+   ]
+  }
+ }
+}

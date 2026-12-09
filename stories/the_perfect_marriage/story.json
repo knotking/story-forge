@@ -1,0 +1,33 @@
+{
+ "title": "The Perfect Marriage",
+ "kind": "detailed-animation2",
+ "posts": {
+  "youtube": {
+   "title": "The Perfect Marriage: how to measure the distance between two crowds of numbers",
+   "description": "How do you compare two stock markets when one lists 566 companies and the other lists far more? This film explains the idea in Ravi Kashyap's paper \"The Perfect Marriage and Much More\": cast the bigger table down to the size of the smaller one, then measure how much the two overlap.\n\nIt is told through one invented person, Mira, and three invented characters who each carry an idea: Bea (overlap: the Bhattacharyya distance), Jules (a faithful shadow: the Johnson-Lindenstrauss Lemma) and Cora (covariance: whether two things move together). The darts and the soda can are the paper's own examples.\n\n0:00 Past midnight: two markets on Mira's desk\n0:32 I. Two Points, Two Crowds\n0:59 II. Why the Easy Answers Fail\n1:39 III. The First Idea: Overlap\n2:15 IV. The Second Idea: A Faithful Shadow\n3:11 V. The Marriage\n4:17 VI. The Test: Six Markets\n5:29 VII. Where It Goes, and Where It Stops\n6:08 A lamp, a lens and a pendulum\n\nWhat the paper tries it on: six stock markets, among them Australia, Hong Kong, India, Singapore and the United Kingdom, with daily closing prices from January to the end of May 2014. Singapore, with 566 securities, is the smallest. The paper says a proper comparison would need more than two years of prices, and it has about five months, so its results are illustrations of a method.\n\nThe limits the paper names are in the film: a short history, a distance that shifts a little with every random blend, near-ties that can swap places, and an answer that belongs to its period.\n\nSource: Kashyap, R. (2019). The perfect marriage and much more: Combining dimension reduction, distance measures and covariance. Physica A: Statistical Mechanics and its Applications, 536.\n\nThis film explains a method. It is not financial advice, and it ranks no market. Mira, Bea, Jules and Cora are invented; no real person is drawn. The grids in the film show which pair of markets the paper names, not its values. The narration is a computer voice.",
+   "hashtags": [
+    "statistics",
+    "datascience",
+    "dimensionreduction",
+    "covariance",
+    "mathematics",
+    "explainer",
+    "research",
+    "finance",
+    "animation"
+   ]
+  },
+  "linkedin": {
+   "text": "How do you measure the distance between two crowds?\n\nBetween two points it is easy: lay down a ruler. But a stock market is not a point. It is a cloud of numbers, and two markets rarely have the same number of companies.\n\nThis seven-minute animated explainer walks through the idea in Ravi Kashyap's paper \"The Perfect Marriage and Much More: Combining Dimension Reduction, Distance Measures and Covariance\" (Physica A, 2019).\n\nThe paper marries two ideas:\n- Overlap. The Bhattacharyya distance compares whole clouds of data, not just their centres: zero when the overlap is total, growing without limit as it shrinks.\n- A faithful shadow. The Johnson-Lindenstrauss Lemma squeezes data into far fewer dimensions by blending the columns at random, and the distance between every pair of points barely changes.\n\nShadow first, then overlap: the bigger table is cast down to the size of the smaller one, and then the two can be compared. A third idea, covariance, adds whether two things move together or apart.\n\nThe paper tries the method on six stock markets with prices from January to the end of May 2014, and is frank about the limits: a short history, results that shift a little with each random blend, and an answer that belongs to its period.\n\nThe film explains a method. It is not financial advice and it ranks no market. The characters are invented; the darts and the soda can are the paper's own examples.",
+   "hashtags": [
+    "statistics",
+    "datascience",
+    "dimensionreduction",
+    "research",
+    "mathematics",
+    "finance",
+    "explainer"
+   ]
+  }
+ }
+}

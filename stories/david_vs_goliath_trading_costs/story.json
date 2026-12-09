@@ -1,0 +1,34 @@
+{
+ "title": "David vs Goliath: You Against the Markets",
+ "kind": "detailed-animation2",
+ "posts": {
+  "youtube": {
+   "title": "David vs Goliath: you against the markets. Who really moved the price?",
+   "description": "When a trader buys a large amount, her own buying pushes the price up, and while she waits the rest of the market moves it too. This film explains, for a newcomer, a research paper by Ravi Kashyap that splits that bill in two: market impact (the price move you caused) and market timing (the price move everyone else caused), and then uses dynamic programming, solving the last step first, to plan a trade in slices.\n\nIt follows one invented trader, Maya, through a single order. The paper's test is a simulation, not live trading: 100,000 shares, 20 time slots, a starting price of 50 and 50,000 simulated price paths. Equal slices and the paper's adaptive rule cost about the same on average (5,262,583 against 5,264,706); the variance of the cost was about 31% lower with the adaptive rule (the percentage is the film's arithmetic on the paper's two variances). The film also says what the model assumes and does not solve.\n\n0:00 Maya's problem: buy fast or wait?\n0:24 David vs Goliath: the title\n0:29 The paper\n0:38 I. The Giant: market impact, the train ticket, market timing\n1:24 II. The Bill: implementation shortfall, the gap between the paper plan and the real result\n2:05 III. The Split: what counts as your impact, what is left over, and why the total across all traders is zero\n3:11 IV. The Plan: dynamic programming, the last step first, equal slices, a fitted rule\n4:28 V. The Test: the paper's simulation, and 148,812 real orders from 70+ countries\n5:24 VI. The Honest Part: what the model assumes and its limits\n6:10 What she can steer\n6:37 Source\n\nSource: Kashyap, R. (2020). David vs Goliath (You against the Markets), A Dynamic Programming Approach to Separate the Impact and Timing of Trading Costs. Physica A: Statistical Mechanics and its Applications, 545, 122848.\n\nMaya is invented and no real person is drawn. The charts are diagrams, not data. The narration is a computer voice. This film explains a research paper; it is not financial advice.",
+   "hashtags": [
+    "trading",
+    "marketimpact",
+    "tradingcosts",
+    "dynamicprogramming",
+    "implementationshortfall",
+    "finance",
+    "explainer",
+    "research",
+    "markets",
+    "animation"
+   ]
+  },
+  "linkedin": {
+   "text": "Buy a large amount of shares quickly and the price moves against the buyer. Wait, and the price drifts by itself. Which part of the cost was the buyer's own doing?\n\nA paper by Ravi Kashyap, \"David vs Goliath (You against the Markets)\", proposes a way to split the total cost of a trade, the implementation shortfall, into two parts: market impact, the price move caused by the trader's own executions, and market timing, the price move caused by everyone else. Timing is not measured directly; it is what is left after impact is subtracted.\n\nThe paper then plans the trade with dynamic programming: solve the last time slot first, where whatever is left must be bought, and work backwards. In its simplest version the answer is equal slices. In the fuller version a rule is fitted from simulated price paths, and it adapts as the market moves.\n\nIn the paper's simulation (100,000 shares, 20 time slots, 50,000 simulated price paths) the adaptive rule cost about the same as equal slices on average, 5,264,706 against 5,262,583, while the variance of the cost was about 31% lower (a percentage worked out from the paper's two variances). That is a simulation, not live trading, and the paper lists its own limits: its simplest price rule allows negative prices, and it assumes normal price shocks and that volume and prices are independent.\n\nThis short animated film explains the idea for people with no finance background, through one invented trader. It is not financial advice.\n\nSource: Kashyap, R. (2020). David vs Goliath (You against the Markets), A Dynamic Programming Approach to Separate the Impact and Timing of Trading Costs. Physica A: Statistical Mechanics and its Applications, 545, 122848.",
+   "hashtags": [
+    "trading",
+    "marketimpact",
+    "transactioncosts",
+    "dynamicprogramming",
+    "quantitativefinance",
+    "research",
+    "explainer"
+   ]
+  }
+ }
+}
