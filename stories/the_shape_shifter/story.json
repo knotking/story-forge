@@ -1,0 +1,34 @@
+{
+  "title": "The Shape-Shifter: The Life Story of the AI Cyber Threat",
+  "kind": "detailed-animation2",
+  "posts": {
+    "youtube": {
+      "title": "The Shape-Shifter: how AI changed cyber attacks, from junk mail to machines that hack",
+      "description": "AI changed cyber attacks in steps: it learned to write, to speak, to hack and to act. This six-minute animated film tells that life story, then asks who is involved, how big it is, what nobody has solved, and what the gaps suggest.\n\nEvery figure comes with who measured it and when, and the film says where a claim is vendor-reported, disputed, an estimate or a projection. The last chapter is opinion and is labelled as such. Drawn in code with story-forge; facts as researched on 11 December 2026. No real person is drawn, and organisations appear as names only.\n\n0:00 The Shape-Shifter\n0:05 A video call in Hong Kong, January 2024: everyone else on it was fake\n0:27 I. A Filter Is Born: A Plan for Spam (2002) and DARPA's 2016 contest\n0:47 II. It Learns to Write: ChatGPT (2022), WormGPT (2023), Microsoft and OpenAI's five state-linked groups (2024)\n1:17 III. It Borrows a Voice and a Face: the 2019 voice fraud and Arup's statement\n1:37 IV. It Learns to Hack: Big Sleep, the AI Cyber Challenge, Anthropic's disputed report, Mythos, Google's November 2026 report\n2:31 V. It Turns on Its Own Kind: prompt injection, data poisoning, model theft, agents\n3:08 VI. Who Is in the Room: five groups, named for their role, not ranked\n3:52 VII. How Big Is It? FBI, IBM, Deloitte and Mandiant, each with its caveat\n4:31 VIII. What Nobody Has Solved: seven open problems, as of December 2026\n5:24 IX. What the Gaps Suggest (opinion)\n5:53 The Shifter, from junk mail to today, and the open question\n\nSources: FBI IC3 (2025 report); DARPA; UK NCSC and AI Security Institute; NIST; CISA and partner agencies; ENISA; MITRE ATLAS; OWASP; Hong Kong police; reports by Microsoft, OpenAI, Google and Mandiant, Anthropic, IBM and Ponemon, Deloitte, Veracode, SlashNext and Aim Security; the World Economic Forum. Company figures are the companies' own.",
+      "hashtags": [
+        "cybersecurity",
+        "AI",
+        "AIsecurity",
+        "deepfake",
+        "promptinjection",
+        "AIagents",
+        "infosec",
+        "startups",
+        "explainer"
+      ]
+    },
+    "linkedin": {
+      "text": "In January 2024 a finance worker in Hong Kong joined a video call, then made fifteen transfers worth about 25 million US dollars. Police later said everyone else on that call was fake.\n\nI made a six-minute animated film on how we got there: the life story of the AI cyber threat, as of December 2026.\n\nIt answers five questions in order:\n\n1. How did AI change cyber attacks? It learned to write, to speak, to hack and to act, and then AI systems became targets themselves.\n\n2. Who is involved? Five groups, named for their role and not ranked: model makers, platforms and clouds, established security vendors, newer companies securing AI itself, and the public bodies that write the guidance.\n\n3. How big is it? Nobody has a full count. The FBI logged almost 21 billion dollars of reported cyber-crime losses in 2025, of which complaints mentioning AI made up 893 million. Mandiant judged that 2025 was not yet the year breaches were the direct result of AI.\n\n4. What is unsolved? Seven problems, from prompt injection, which Britain's cyber agency says may never be fully mitigated, to speed: Mandiant estimates flaws are now exploited, on average, seven days before a patch exists.\n\n5. What kind of companies do we need? This part is opinion, drawn from the gaps: proof of who is real, security for agents, independent red teams and better tests, automated defence a small organisation can afford, secure-by-default tools, and incident response for AI systems.\n\nThe film says where a number is vendor-reported, a survey, an estimate or a projection, and where an account is disputed.",
+      "hashtags": [
+        "cybersecurity",
+        "AI",
+        "AIsecurity",
+        "deepfakes",
+        "AIagents",
+        "founders",
+        "investing",
+        "infosec"
+      ]
+    }
+  }
+}

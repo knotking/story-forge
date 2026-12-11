@@ -1,0 +1,63 @@
+{
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "lead": 3.6,
+  "gap": 0.5,
+  "tail": 8.0,
+  "poster": 17.0,
+  "lines": [
+    {"id": "o1", "text": "It is the third cold of the winter, and Sam is only two."},
+    {"id": "o2", "text": "If you are a parent, you may be asking: is something wrong?"},
+    {"id": "o3", "text": "Almost always, the answer is no. This is the life story of one child's immune system.", "gap": 5.0},
+    {"id": "o4", "text": "It is general information, not medical advice. For your own child, talk to your child's doctor.", "gap": 2.5},
+
+    {"id": "a1", "text": "Sam's story begins before birth."},
+    {"id": "a2", "text": "During pregnancy, antibodies cross the placenta from mother to baby, most of them in the last three months."},
+    {"id": "a3", "text": "They are a borrowed shield: ready-made protection for the first weeks of life."},
+    {"id": "a4", "text": "A baby born early has had less time to receive them.", "gap": 2.5},
+
+    {"id": "b1", "text": "After birth, the first milk, colostrum, is especially rich in antibodies, and breast milk keeps bringing more.", "say": "After birth, the first milk, colostrum, is especially rich in antibodies, and breast milk keeps bringing more."},
+    {"id": "b2", "text": "Formula gives a baby the nutrients they need to grow. It does not carry antibodies."},
+    {"id": "b3", "text": "But however a baby is fed, they are born with an immune system that is ready to learn."},
+    {"id": "b4", "text": "And the borrowed shield was never meant to last: it fades within weeks or months."},
+    {"id": "b5", "text": "So, little by little, Sam's own defences take over.", "gap": 2.5},
+
+    {"id": "c1", "text": "Sam's own system has two teams."},
+    {"id": "c2", "text": "The first team is fast. It meets every germ the same way, often within hours."},
+    {"id": "c3", "text": "The second team is slower, but it learns. It studies each new germ, and makes antibodies to fit it."},
+    {"id": "c4", "text": "Then it keeps memory cells. The first time may take days; the next time, the body can react at once.", "gap": 2.5},
+
+    {"id": "d1", "text": "A vaccine works like a rehearsal: it imitates an infection, so the body learns to defend itself without the dangers of the real disease."},
+    {"id": "d2", "text": "Memory cells are made, and the child is ready before ever meeting the germ."},
+    {"id": "d3", "text": "A real infection teaches too, but the lesson comes with the risks of the illness. So never expose a child to one on purpose."},
+    {"id": "d4", "text": "Still, some lessons cannot be avoided. There are hundreds of different cold viruses, and to a small child, every one is new."},
+    {"id": "d5", "text": "So children average five to eight colds a year, according to Britain's National Health Service. In child care, expect even more."},
+    {"id": "d6", "text": "It is normal, and it is nobody's fault. Cold by cold, children build up immunity.", "gap": 2.5},
+
+    {"id": "e1", "text": "From birth, Sam has also been collecting passengers: the microbes that settle in the gut."},
+    {"id": "e2", "text": "Research suggests that they help to train the young immune system."},
+    {"id": "e3", "text": "Studies link a baby's microbes to how they were born and fed. What that means for later health is still being worked out."},
+    {"id": "e4", "text": "The idea that dirt and germs build immunity is not settled science either. Playing outside is good; skipping handwashing is not."},
+    {"id": "e5", "text": "And for probiotics, the evidence so far is limited.", "gap": 2.5},
+
+    {"id": "f1", "text": "So what really helps? Children's doctors say: stick to the basics."},
+    {"id": "f2", "text": "Recommended vaccines, on time. Your child's doctor can tell you which are due where you live."},
+    {"id": "f3", "text": "Nutritious meals, with plenty of fruit and vegetables."},
+    {"id": "f4", "text": "Plenty of sleep."},
+    {"id": "f5", "text": "Active play every day, outdoors when you can."},
+    {"id": "f6", "text": "Washing hands with soap. And a home and a car free of tobacco smoke."},
+    {"id": "f7", "text": "What about immune-boosting supplements? The American Academy of Pediatrics says there is no evidence that they boost immunity."},
+    {"id": "f8", "text": "Vitamin C, for example, does not stop children catching colds."},
+    {"id": "f9", "text": "Vitamin D is different: in countries such as the United States and Britain, it is advised for many babies and young children, mainly for healthy bones. The advice varies, so ask your child's doctor before giving any supplement.", "gap": 2.5},
+
+    {"id": "g1", "text": "A fever is usually harmless: it can be a sign that the immune system is working. But some signs mean: get medical help now."},
+    {"id": "g2", "text": "A fever in a baby under three months old."},
+    {"id": "g3", "text": "Fast or difficult breathing. Skin or lips that look blue, grey or blotchy."},
+    {"id": "g4", "text": "A rash that does not fade when you press it. A child who is very hard to wake, or a baby who is not feeding."},
+    {"id": "g5", "text": "And trust your instincts: if you think something is seriously wrong, ask for help.", "gap": 2.5},
+
+    {"id": "h1", "text": "Sam is five now, and starting school."},
+    {"id": "h2", "text": "The borrowed shield is long gone. In its place is one that Sam built: cold by cold, vaccine by vaccine."},
+    {"id": "h3", "text": "And the colds are already fewer."},
+    {"id": "h4", "text": "You do not need to boost a child's immune system. You are already helping it grow."}
+  ]
+}

@@ -1,0 +1,239 @@
+{
+ "voice": {
+  "engine": "piper",
+  "voice": "en_US-ryan-medium",
+  "stretch": 1.3,
+  "pitch": 0.96
+ },
+ "lead": 0.8,
+ "gap": 0.4,
+ "tail": 4.6,
+ "poster": 3.0,
+ "lines": [
+  {
+   "id": "t1",
+   "text": "The Shape-Shifter: the life story of the AI cyber threat.",
+   "gap": 1.0,
+   "say": "The Shape Shifter: the life story of the A I cyber threat."
+  },
+  {
+   "id": "c1",
+   "text": "In January 2024, a finance worker in Hong Kong joined a video call with the company's finance chief."
+  },
+  {
+   "id": "c2",
+   "text": "Fifteen transfers followed: about twenty-five million U.S. dollars."
+  },
+  {
+   "id": "c3",
+   "text": "Police later said everyone else on that call was fake.",
+   "gap": 0.8
+  },
+  {
+   "id": "c4",
+   "text": "Something had learned to wear other people's faces. This is how it grew up.",
+   "gap": 2.4
+  },
+  {
+   "id": "a2",
+   "text": "It was born on the defenders' side: in August 2002, Paul Graham's A Plan for Spam described a filter that learned to tell junk mail from real mail."
+  },
+  {
+   "id": "a4",
+   "text": "In 2016, at a DARPA contest, machines found and patched software flaws by themselves.",
+   "gap": 2.4,
+   "say": "In 2016, at a Darpa contest, machines found and patched software flaws by themselves."
+  },
+  {
+   "id": "b1",
+   "text": "In November 2022, ChatGPT opened to the public, and fluent writing became cheap.",
+   "say": "In November 2022, Chat G P T opened to the public, and fluent writing became cheap."
+  },
+  {
+   "id": "b2",
+   "text": "Attackers gained phishing without the spelling mistakes, and by July 2023 a chatbot called WormGPT was on sale for email fraud.",
+   "say": "Attackers gained phishing without the spelling mistakes, and by July 2023 a chatbot called Worm G P T was on sale for email fraud."
+  },
+  {
+   "id": "b4",
+   "text": "In February 2024, Microsoft and OpenAI named five state-linked groups using language models as an assistant, with no significant attacks seen.",
+   "gap": 2.4,
+   "say": "In February 2024, Microsoft and Open A I named five state-linked groups using language models as an assistant, with no significant attacks seen."
+  },
+  {
+   "id": "f2",
+   "text": "Then it learned to speak: in 2019, the head of a British energy firm sent two hundred and twenty thousand euros after a call in what the insurer believed was a cloned voice."
+  },
+  {
+   "id": "f4",
+   "text": "After the Hong Kong call, the firm, Arup, confirmed that fake voices and images were used.",
+   "gap": 2.4,
+   "say": "After the Hong Kong call, the firm, Arrup, confirmed that fake voices and images were used."
+  },
+  {
+   "id": "h2",
+   "text": "Next, it learned to read code: in November 2024, Google said its agent Big Sleep had found an exploitable flaw in widely used software, a first."
+  },
+  {
+   "id": "h3",
+   "text": "In August 2025, in DARPA's AI Cyber Challenge, machines found fifty-four of sixty-three planted flaws, and eighteen real ones.",
+   "say": "In August 2025, in Darpa's A I Cyber Challenge, machines found fifty-four of sixty-three planted flaws, and eighteen real ones."
+  },
+  {
+   "id": "h5",
+   "text": "The same skill serves attackers: in November 2025, Anthropic reported a spying campaign, attributed to a Chinese state group, in which its own model did most of the work; outside researchers questioned the account."
+  },
+  {
+   "id": "h7",
+   "text": "In April 2026, Anthropic withheld a model called Mythos, and gave it to defenders first."
+  },
+  {
+   "id": "h8",
+   "text": "And in November 2026, Google reported attackers finding and exploiting flaws with no human in the loop: fast, but noisy.",
+   "gap": 2.4
+  },
+  {
+   "id": "i2",
+   "text": "Now AI systems are targets themselves. Prompt injection, named in 2022: text that a model mistakes for an order.",
+   "say": "Now A I systems are targets themselves. Prompt injection, named in 2022: text that a model mistakes for an order."
+  },
+  {
+   "id": "i3",
+   "text": "Data poisoning: in a 2025 study, two hundred and fifty planted documents hid a back door in every size of model tested."
+  },
+  {
+   "id": "i4",
+   "text": "Model theft: in 2026, Google and Anthropic both reported large campaigns to copy their models."
+  },
+  {
+   "id": "i5",
+   "text": "And agents, AI that acts with your permissions: in 2025, a flaw, since fixed, let one email make an office assistant leak data.",
+   "gap": 2.4,
+   "say": "And agents, A I that acts with your permissions: in 2025, a flaw, since fixed, let one email make an office assistant leak data."
+  },
+  {
+   "id": "w1",
+   "text": "Who is involved? Five groups, named for their role, not ranked."
+  },
+  {
+   "id": "w2",
+   "text": "Model makers, who also report misuse: OpenAI, Anthropic, Google, Microsoft and Meta.",
+   "say": "Model makers, who also report misuse: Open A I, Anthropic, Google, Microsoft and Meta."
+  },
+  {
+   "id": "w3",
+   "text": "Platforms and clouds with security arms: Microsoft, Google, Amazon and Cisco."
+  },
+  {
+   "id": "w4",
+   "text": "Established security vendors adding AI, often by buying young firms: CrowdStrike, Palo Alto Networks, SentinelOne, Check Point and others.",
+   "say": "Established security vendors adding A I, often by buying young firms: CrowdStrike, Palo Alto Networks, Sentinel One, Check Point and others."
+  },
+  {
+   "id": "w5",
+   "text": "Newer companies securing AI itself: testing models, guarding agents, detecting deepfakes.",
+   "say": "Newer companies securing A I itself: testing models, guarding agents, detecting deepfakes."
+  },
+  {
+   "id": "w6",
+   "text": "And public bodies that write the guidance: NIST, CISA, ENISA, MITRE and OWASP.",
+   "gap": 2.4,
+   "say": "And public bodies that write the guidance: Nist, Sissa, Eneesa, Miter and Oh-wasp."
+  },
+  {
+   "id": "n1",
+   "text": "How big is it? Nobody has a full count."
+  },
+  {
+   "id": "n2",
+   "text": "The FBI logged almost twenty-one billion dollars of reported losses in 2025; complaints mentioning AI made up eight hundred and ninety-three million.",
+   "say": "The F B I logged almost twenty-one billion dollars of reported losses in 2025; complaints mentioning A I made up eight hundred and ninety-three million."
+  },
+  {
+   "id": "n3",
+   "text": "IBM's 2026 study, a sponsored survey, found one malicious breach in four was AI-enabled.",
+   "say": "I B M's 2026 study, a sponsored survey, found one malicious breach in four was A I enabled."
+  },
+  {
+   "id": "n5",
+   "text": "Deloitte projects AI-enabled fraud could reach forty billion dollars in the United States by 2027: a projection, not a count.",
+   "say": "Deloitte projects A I enabled fraud could reach forty billion dollars in the United States by 2027: a projection, not a count."
+  },
+  {
+   "id": "n6",
+   "text": "And Mandiant judged that 2025 was not yet the year breaches were the direct result of AI.",
+   "gap": 2.4,
+   "say": "And Mandiant judged that 2025 was not yet the year breaches were the direct result of A I."
+  },
+  {
+   "id": "o1",
+   "text": "The open problems, as of December 2026."
+  },
+  {
+   "id": "o2",
+   "text": "One: prompt injection has no general fix; Britain's cyber agency says it may never be fully mitigated."
+  },
+  {
+   "id": "o3",
+   "text": "Two: deepfake detection is, in NIST's words, a constant cat-and-mouse game.",
+   "say": "Two: deepfake detection is, in Nist's words, a constant cat-and-mouse game."
+  },
+  {
+   "id": "o4",
+   "text": "Three: agents; six cyber agencies advise using them only for low-risk tasks."
+  },
+  {
+   "id": "o5",
+   "text": "Four: measurement; tests of AI's attack skill are reaching their limit.",
+   "say": "Four: measurement; tests of A I's attack skill are reaching their limit."
+  },
+  {
+   "id": "o6",
+   "text": "Five: supply chains; in one vendor's tests, about forty-four per cent of AI coding tasks produced a vulnerability.",
+   "say": "Five: supply chains; in one vendor's tests, about forty-four per cent of A I coding tasks produced a vulnerability."
+  },
+  {
+   "id": "o7",
+   "text": "Six: speed; Mandiant estimates flaws are now exploited, on average, seven days before a patch exists."
+  },
+  {
+   "id": "o8",
+   "text": "Seven: people; small organisations are twice as likely as large ones to lack resilience.",
+   "gap": 2.4
+  },
+  {
+   "id": "g1",
+   "text": "What kind of companies do we need? This part is opinion: what the gaps suggest."
+  },
+  {
+   "id": "g2",
+   "text": "Proof of who is real: provenance for media, verification for callers."
+  },
+  {
+   "id": "g3",
+   "text": "Security for agents: narrow permissions, monitoring, sandboxes."
+  },
+  {
+   "id": "g4",
+   "text": "Independent red teams and better tests."
+  },
+  {
+   "id": "g5",
+   "text": "Automated defence that a small organisation can afford."
+  },
+  {
+   "id": "g6",
+   "text": "And secure-by-default tools, with incident response for AI systems.",
+   "gap": 1.0,
+   "say": "And secure-by-default tools, with incident response for A I systems."
+  },
+  {
+   "id": "e1",
+   "text": "The Shifter began as junk mail; it learned to write, speak, hack and act."
+  },
+  {
+   "id": "e2",
+   "text": "The same machines now work for the defence; which side learns faster is an open question."
+  }
+ ]
+}
