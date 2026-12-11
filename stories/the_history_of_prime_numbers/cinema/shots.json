@@ -1,0 +1,52 @@
+{
+  "title": "The History of Prime Numbers",
+  "hook": "A 2,000-year hunt for the atoms of arithmetic",
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "music": {"style": "suspense", "volume": 0.16},
+  "fps": 30,
+  "lead": 0.6,
+  "gap": 0.4,
+  "tail": 1.1,
+  "shots": [
+    {"id": "title", "say": [
+      "Two. Three. Five. Seven. Eleven.",
+      "The prime numbers are the atoms of arithmetic.",
+      "Every whole number is built from them, in exactly one way.",
+      "People have hunted them for two thousand years."]},
+    {"id": "euclid", "say": [
+      "In his Elements, Euclid proved that the primes never run out.",
+      "However far you count, there is always another one."]},
+    {"id": "sieve", "say": [
+      "Around two hundred and thirty B C, Eratosthenes built a sieve to catch them.",
+      "Cross out the multiples of two, of three, of five, and of seven.",
+      "Below one hundred, twenty five primes are left standing."]},
+    {"id": "fermat", "say": [
+      "For the next eighteen hundred years, almost nothing happened.",
+      "Then, around sixteen hundred, Fermat found a pattern.",
+      "Raise three to the fifth power, divide by five, and three is left over.",
+      "With a prime, it always works."]},
+    {"id": "gauss", "say": [
+      "Around eighteen hundred, Gauss and Legendre saw order in the crowd.",
+      "The count of primes below any number n, follows n divided by the logarithm of n.",
+      "In eighteen ninety six, it was finally proved."]},
+    {"id": "riemann", "say": [
+      "Riemann went deeper.",
+      "He tied the primes to the zeros of a single function, and guessed that they all sit on one straight line.",
+      "Nobody has proved it yet.",
+      "A million dollar prize is waiting."]},
+    {"id": "crypto", "say": [
+      "In nineteen seventy six, the primes left the blackboard.",
+      "Public key cryptography, and soon after it R S A, began to lock secrets with very large primes.",
+      "One old question became urgent. How fast can you tell if a number is prime?"]},
+    {"id": "aks", "say": [
+      "In two thousand and two, the answer came.",
+      "Agrawal, Kayal and Saxena gave a test that is fast,",
+      "that needs no unproved guess,",
+      "and that never makes a mistake."]},
+    {"id": "open", "say": [
+      "And the hunt is not over.",
+      "Is every even number the sum of two primes?",
+      "Do twin primes, like eleven and thirteen, go on forever?",
+      "After two thousand years, nobody knows."]}
+  ]
+}
