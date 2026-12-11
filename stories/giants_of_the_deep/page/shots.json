@@ -1,0 +1,50 @@
+{
+  "title": "Giants of the Deep",
+  "subtitle": "The Secret Life of Whales",
+  "hook": "The largest animals that ever lived are alive right now",
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "music": {"style": "calm", "volume": 0.10},
+  "bed": {"kind": "underwater", "volume": 0.07},
+  "fps": 24,
+  "lead": 0.8,
+  "gap": 0.6,
+  "tail": 1.2,
+  "credits": ["Whale, diver and ship models built in code for this film (no library assets)", "Figures and sources: research.md"],
+  "shots": [
+    {"id": "title", "lead": 3.0, "say": [
+      "Dawn, on the open ocean.",
+      "A breath, some nine meters high, breaks the surface.",
+      "It belongs to the largest animal known to have ever lived."]},
+    {"id": "descent", "say": [
+      "Follow it down, through the falling light.",
+      "Two hundred meters below the surface, the sunlight is almost gone."]},
+    {"id": "blue", "say": [
+      "The blue whale.",
+      "It can grow to about thirty meters long, and weigh one hundred and fifty tonnes or more.",
+      "Beside it, a diver all but disappears."]},
+    {"id": "song", "say": [
+      "The humpback is the singer.",
+      "Only the males are known to sing.",
+      "A song can last twenty minutes or more, and carry for some thirty kilometers through the sea."]},
+    {"id": "dive", "say": [
+      "The sperm whale hunts in total darkness.",
+      "It can dive more than a thousand meters, hold its breath for over an hour, and find squid by sound alone."]},
+    {"id": "feed", "say": [
+      "There are two kinds of whale.",
+      "Toothed whales chase their prey, one animal at a time.",
+      "Baleen whales have no teeth. They strain krill from the water, through plates of keratin, the stuff of your fingernails."]},
+    {"id": "calf", "say": [
+      "A blue whale calf is about seven meters long at birth.",
+      "On its mother's milk, it gains around ninety kilograms a day."]},
+    {"id": "toll", "say": [
+      "In the twentieth century, whaling killed nearly three million whales.",
+      "In the western South Atlantic, humpbacks fell to about four hundred and fifty animals."]},
+    {"id": "recovery", "say": [
+      "In nineteen eighty six, a worldwide pause on commercial whaling took effect.",
+      "Today, that humpback population has almost fully recovered.",
+      "The blue whale is still endangered."]},
+    {"id": "close", "tail": 4.6, "say": [
+      "The giants are still out there.",
+      "The rest is up to us."]}
+  ]
+}
