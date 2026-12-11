@@ -1,0 +1,28 @@
+{
+  "title": "The History of Cars",
+  "hook": "From a steam wagon to a battery on wheels",
+  "fps": 30,
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "lead": 0.8,
+  "gap": 0.35,
+  "tail": 2.0,
+  "poster": 2.4,
+  "music": {"style": "playful", "volume": 0.16},
+  "lines": [
+    {"id": "drive", "text": "August, eighteen eighty-eight. A woman takes her husband's new machine without asking, and drives it a hundred kilometres."},
+    {"id": "how", "text": "No filling stations, no mechanics. So how did this rattling three-wheeler take over the world's roads?", "gap": 0.6},
+    {"id": "steam", "text": "It began with steam. In seventeen sixty-nine, a French army engineer built a wagon to haul cannons."},
+    {"id": "legend", "text": "But it crawled at walking pace, and legend says it knocked down a wall."},
+    {"id": "boiler", "text": "Steam needed a heavy boiler. Therefore inventors hunted for a smaller engine.", "gap": 0.6},
+    {"id": "patent", "text": "In eighteen eighty-six, Karl Benz patented a three-wheeled carriage with a small gasoline engine."},
+    {"id": "bertha", "text": "But almost nobody bought it. Therefore his wife, Bertha, made that famous drive, buying fuel from a pharmacy."},
+    {"id": "proven", "text": "The car was proven. But each one was still built by hand, for the rich.", "gap": 0.6},
+    {"id": "line", "text": "Therefore, in nineteen thirteen, Henry Ford's factory put the Model T on a moving line."},
+    {"id": "hours", "text": "Assembly took over twelve hours. Within a year, about an hour and a half."},
+    {"id": "price", "text": "The price fell from eight hundred and fifty dollars to under three hundred. Over fifteen million were built.", "gap": 0.6},
+    {"id": "smoke", "text": "But all those engines burn oil and foul the air. Therefore engineers returned to an old idea: electricity."},
+    {"id": "early", "text": "Around nineteen hundred, about a third of the cars on American roads were electric, but cheap gasoline cars won."},
+    {"id": "back", "text": "Now better batteries have brought them back: over seventeen million were sold in twenty twenty-four.", "gap": 0.6},
+    {"id": "next", "text": "Steam, gasoline, batteries: each car answered the trouble with the one before. So what comes next?"}
+  ]
+}

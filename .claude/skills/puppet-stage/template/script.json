@@ -1,0 +1,16 @@
+{
+  "title": "Do Not Shake",
+  "hook": "A crate, a label, and two people who cannot leave it alone",
+  "fps": 30,
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "lead": 0.8,
+  "gap": 0.5,
+  "tail": 1.6,
+  "poster": 1.6,
+  "music": {"style": "playful", "volume": 0.18},
+  "lines": [
+    {"id": "crate", "text": "A crate landed in the yard this morning, and nobody knows who sent it."},
+    {"id": "label", "text": "Mo wants to open it, but Bea has read the label: do not shake."},
+    {"id": "shake", "text": "Therefore they do the sensible thing, and shake it anyway.", "gap": 0.2}
+  ]
+}
