@@ -1,0 +1,51 @@
+{
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "lead": 0.6,
+  "gap": 0.4,
+  "tail": 2.8,
+  "poster": 11.3,
+  "lines": [
+    "In a wireless sensor network, the sensors that die first are the ones next to the base station.",
+    {"text": "A paper from 2003 asked: what if the base stations kept moving?", "gap": 1.7},
+
+    "Each sensor has a small battery and a short-range radio.",
+    "So its messages hop from sensor to sensor until they reach a base station.",
+    "The sensors one hop from the base station must forward everyone else's messages, as well as their own.",
+    {"text": "They drain first, and then the rest of the network is cut off.", "gap": 1.3},
+
+    "The authors proposed two changes.",
+    "First, use several base stations, so no message needs more hops, and some need fewer.",
+    "Second, mount them on remote-controlled vehicles.",
+    {"text": "Time is cut into equal rounds, and at the start of every round the base stations move.", "gap": 1.6},
+
+    "Where should they go? Only certain spots are allowed, called feasible sites.",
+    "A computer picks among them by solving an integer linear program.",
+    "One version keeps the total energy used in a round as small as possible.",
+    {"text": "The other is min-max: it makes the hardest-working sensor spend as little as possible.", "gap": 1.6},
+
+    "The answer also says how many messages each sensor should send on each link.",
+    "So a sensor keeps a counter for every outgoing link, and takes the links in turn.",
+    "In the paper's example, a sensor has 250 packets, and its first link has a counter of 200.",
+    "So 200 packets go that way, and that counter drops to zero.",
+    {"text": "The other 50 go on the next link, and its counter falls from 500 to 450.", "gap": 1.7},
+
+    "To test it, they simulated 30 sensors in a field 30 meters on a side, with 20 feasible sites around the edge.",
+    "They compared five schemes.",
+    "One fixed base station. Three fixed ones. Three moved at random.",
+    {"text": "Three placed for the least total energy. And three placed by min-max, with the counters.", "gap": 1.3},
+
+    "Scheme five kept every sensor alive significantly longer than the others.",
+    "And for as long as the network lived, it delivered every message.",
+    {"text": "The reason is fairness: the work is shared evenly, so no sensor is drained early.", "gap": 1.3},
+
+    "But there are limits.",
+    "When the first sensor finally dies, the others next to the base stations soon follow.",
+    "So scheme four delivered more messages in total.",
+    "Adding base stations helps only up to a point.",
+    {"text": "And radio range has a sweet spot: with 100 sensors, the network lived longest at about 45 meters.", "gap": 1.3},
+
+    "The authors conclude that planning energy use rigorously gives a significant increase in network lifetime.",
+    "For very large fields, they suggest splitting the network into parts.",
+    "The lesson: never let the same sensors carry the load. Move the base stations."
+  ]
+}

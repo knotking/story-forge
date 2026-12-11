@@ -1,0 +1,33 @@
+{
+  "title": "The Secret Keeper: The Life Story of Encryption",
+  "kind": "detailed-animation2",
+  "posts": {
+    "youtube": {
+      "title": "The Secret Keeper: The Life Story of Encryption, from Caesar's letters to the lock in your pocket",
+      "description": "Encryption is more than two thousand years old, and it is working in your pocket right now. This five-minute animated film tells its life story in eight chapters, from a shifted alphabet to the standards meant to survive quantum computers.\n\nIt explains each idea with one picture: an alphabet wheel, a letter-frequency chart, Enigma's rotors, paint mixing for key exchange, and a padlock with two keys. Drawn in code with story-forge; facts as researched on 11 December 2026.\n\n0:00 Something is keeping your secrets\n0:17 I. A Secret Is Born: the Spartan scytale (disputed) and Caesar's shift of three, as Suetonius reports it\n0:43 II. The Code-Breakers: Al-Kindi and frequency analysis; Bellaso's keyword cipher of 1553, later named after Vigenère; Babbage and Kasiski (1863)\n1:20 III. The Machine: Enigma, Marian Rejewski in 1932, Poland sharing what it knew in July 1939, Turing and Welchman at Bletchley Park\n1:54 IV. The Mathematics of Secrets: Shannon and the one-time pad (1949), DES (1977), AES (2001)\n2:31 V. The Great Trick: Diffie and Hellman's key exchange (1976), RSA, GCHQ's secret discovery revealed in 1997, and PGP (1991)\n3:30 VI. Everywhere: HTTPS and the padlock, chip cards, end-to-end messaging, phone storage and Wi-Fi\n4:03 VII. The Cousins: hashing is not encryption; digital signatures and software updates; Bitcoin's ledger is not encrypted\n4:32 VIII. What Comes Next: Shor's algorithm (1994) and NIST's first three post-quantum standards (August 2024)\n4:57 One job: to keep your words yours\n\nSources: Suetonius; Plutarch; Al-Kindi; Shannon (1949); FIPS 46, 197, 203, 204 and 205; Diffie and Hellman (1976); Rivest, Shamir and Adleman (1978); GCHQ; the German Patent and Trade Mark Office; RFC 8446; OWASP; NIST. The people are drawn as original designs, not likenesses.",
+      "hashtags": [
+        "Encryption",
+        "Cryptography",
+        "Cybersecurity",
+        "HistoryOfTechnology",
+        "Enigma",
+        "RSA",
+        "PostQuantum",
+        "ComputerScience",
+        "Explainer"
+      ]
+    },
+    "linkedin": {
+      "text": "The lock in your pocket is more than two thousand years old.\n\nThis five-minute animated film tells the life story of encryption, as if it were a character growing up:\n\nBorn in the ancient world: Suetonius reports that Julius Caesar shifted each letter three places down the alphabet. (Whether the Spartan scytale ever hid a secret, historians still argue.)\n\nIts first rival: in ninth-century Baghdad, Al-Kindi wrote the earliest known account of how to break such a cipher. Count the letters.\n\nIt became a machine: Enigma. In 1932 Marian Rejewski worked out its hidden wiring; in July 1939 Poland shared what it knew with Britain and France.\n\nIt became mathematics: in 1949 Claude Shannon proved that the one-time pad gives perfect secrecy. Then standards for everyone: DES in 1977, AES in 2001.\n\nThe great trick: in 1976 Diffie and Hellman showed how two strangers can agree on a key while everyone is listening. A year later came RSA, a lock with two keys. Only in 1997 did GCHQ reveal that its own cryptographers had found these ideas years earlier, in secret.\n\nToday it is HTTPS, the chip on a bank card, end-to-end messaging, your phone's storage and your Wi-Fi.\n\nTwo things the film is careful about: hashing is not encryption (it is a one-way fingerprint), and Bitcoin's public ledger is not encrypted (it runs on signatures and hashes).\n\nWhat comes next: in 1994 Peter Shor showed that a large enough quantum computer could break RSA and Diffie-Hellman. No such machine is known to exist yet. In August 2024 NIST published its first three post-quantum standards.\n\nFacts as researched on 11 December 2026.",
+      "hashtags": [
+        "Encryption",
+        "Cryptography",
+        "Cybersecurity",
+        "Privacy",
+        "PostQuantum",
+        "ComputerScience",
+        "History"
+      ]
+    }
+  }
+}
