@@ -1,0 +1,203 @@
+{
+  "title": "Racing a Sunbeam: Relativity Through a Child's Eyes",
+  "hook": "One question on a train, and time itself begins to stretch",
+  "duration": 269.4,
+  "fps": 24,
+  "cues": {
+    "title": 0.0,
+    "title-s1": 4.2,
+    "ball": 9.67,
+    "ball-s1": 10.37,
+    "farmer": 16.74,
+    "farmer-s1": 17.44,
+    "aha": 25.26,
+    "aha-s1": 25.96,
+    "dream": 32.73,
+    "dream-s1": 33.43,
+    "dream-s2": 40.63,
+    "torch": 47.83,
+    "torch-s1": 48.53,
+    "torch-s2": 53.33,
+    "fact": 59.55,
+    "fact-s1": 60.25,
+    "fact-s2": 69.1,
+    "clock": 75.35,
+    "clock-s1": 76.05,
+    "clock-s2": 85.26,
+    "clock-s3": 89.73,
+    "clock-s4": 99.68,
+    "planes": 107.27,
+    "planes-s1": 107.97,
+    "planes-s2": 115.28,
+    "planes-s3": 121.93,
+    "limit": 126.91,
+    "limit-s1": 127.61,
+    "emc": 136.87,
+    "emc-s1": 137.56,
+    "sun": 146.31,
+    "sun-s1": 147.01,
+    "trampoline": 156.08,
+    "trampoline-s1": 156.78,
+    "trampoline-s2": 164.27,
+    "trampoline-s3": 170.2,
+    "jump": 182.72,
+    "jump-s1": 183.42,
+    "jump-s2": 190.63,
+    "eclipse": 195.77,
+    "eclipse-s1": 196.47,
+    "eclipse-s2": 204.64,
+    "stairs": 218.37,
+    "stairs-s1": 219.07,
+    "stairs-s2": 230.02,
+    "hole": 239.48,
+    "hole-s1": 240.18,
+    "closing": 250.45,
+    "closing-s1": 251.15,
+    "closing-s2": 257.18
+  },
+  "narration": [
+    {
+      "at": "title-s1",
+      "text": "This is Mira. She is ten, and she is on a train, with a ball and a question."
+    },
+    {
+      "at": "ball-s1",
+      "text": "She rolls her ball along the aisle. To Mira, it trundles forward at a walking pace."
+    },
+    {
+      "at": "farmer-s1",
+      "text": "But a farmer in the field sees the ball's speed and the train's speed added together. To him, that ball is flying!"
+    },
+    {
+      "at": "aha-s1",
+      "text": "So how fast is the ball, really? Mira frowns. Then she gets it. It depends on who is watching."
+    },
+    {
+      "at": "dream-s1",
+      "text": "In her imagination, a kindly old man with wild white hair appears beside her: Albert Einstein."
+    },
+    {
+      "at": "dream-s2",
+      "text": "When he was sixteen, he had a daydream of his own. What would he see, if he could race alongside a beam of light?"
+    },
+    {
+      "at": "torch-s1",
+      "text": "Mira tries it with her torch. She shines it forward from the speeding train."
+    },
+    {
+      "at": "torch-s2",
+      "text": "Does the farmer see her light go faster, the way the ball did? No. That is the big surprise."
+    },
+    {
+      "at": "fact-s1",
+      "text": "Light travels at the very same speed for everyone, however they move. It is fast enough to circle the Earth more than seven times in one second."
+    },
+    {
+      "at": "fact-s2",
+      "text": "In 1905, Einstein built a whole theory on that one stubborn fact."
+    },
+    {
+      "at": "clock-s1",
+      "text": "But if light will not change its speed, something else has to give. So Mira draws a clock made of light: a flash bouncing between two mirrors."
+    },
+    {
+      "at": "clock-s2",
+      "text": "On the train, she sees the flash go straight up and down. Tick. Tick. Tick."
+    },
+    {
+      "at": "clock-s3",
+      "text": "The farmer sees the mirrors rushing past, so for him the same flash travels a long zigzag. A longer path, at the same speed, takes more time."
+    },
+    {
+      "at": "clock-s4",
+      "text": "Mira works it out herself. For the farmer, her moving clock ticks slower. Time itself can stretch!"
+    },
+    {
+      "at": "planes-s1",
+      "text": "Is that real? In 1971, scientists flew atomic clocks around the world on airliners."
+    },
+    {
+      "at": "planes-s2",
+      "text": "Afterwards, they disagreed with the clocks left at home, by billionths of a second. Just what the theory said."
+    },
+    {
+      "at": "planes-s3",
+      "text": "And the satellites that guide our maps must allow for it every single day."
+    },
+    {
+      "at": "limit-s1",
+      "text": "Could Mira ever catch her sunbeam? No. The faster a thing goes, the harder it is to push it faster still. Nothing made of stuff can reach the speed of light."
+    },
+    {
+      "at": "emc-s1",
+      "text": "One more secret was hiding in there. E equals m c squared. It means a tiny bit of stuff holds a huge amount of energy."
+    },
+    {
+      "at": "sun-s1",
+      "text": "Mira thinks of the Sun. So that is how it shines! Every second, it turns about four million tonnes of itself into light."
+    },
+    {
+      "at": "trampoline-s1",
+      "text": "Back home, Mira wonders about gravity. She puts a heavy ball in the middle of her trampoline, and the sheet sags."
+    },
+    {
+      "at": "trampoline-s2",
+      "text": "Now her marbles will not roll straight. They curve around the ball, like planets around the Sun."
+    },
+    {
+      "at": "trampoline-s3",
+      "text": "It is only a picture, not the real thing. But Einstein's idea, finished in 1915, was just as strange. Heavy things bend space and time, and that bend is gravity."
+    },
+    {
+      "at": "jump-s1",
+      "text": "Mira jumps. While she is in the air, falling freely, she feels no weight at all. Her marble floats beside her."
+    },
+    {
+      "at": "jump-s2",
+      "text": "Einstein had imagined that too. It was his clue to gravity."
+    },
+    {
+      "at": "eclipse-s1",
+      "text": "If space is bent, then light should bend as well. Einstein said starlight passing close to the Sun would be nudged off its path."
+    },
+    {
+      "at": "eclipse-s2",
+      "text": "In 1919, astronomers travelled to an island off Africa, and to Brazil, to photograph the stars during a total eclipse. The stars beside the Sun had shifted, just as he predicted."
+    },
+    {
+      "at": "stairs-s1",
+      "text": "Gravity bends time too. Mira carries one clock upstairs and leaves one downstairs. Upstairs, farther from the Earth, time runs a tiny bit faster."
+    },
+    {
+      "at": "stairs-s2",
+      "text": "It is far too small to feel. But in 2010, scientists measured it, with two atomic clocks just a ruler's length apart in height."
+    },
+    {
+      "at": "hole-s1",
+      "text": "And where gravity is strongest of all? A black hole: a place very far away, where space is bent so steeply that even light cannot climb out."
+    },
+    {
+      "at": "closing-s1",
+      "text": "Einstein smiles, and fades, the way daydreams do. Mira keeps looking up."
+    },
+    {
+      "at": "closing-s2",
+      "text": "Then she asks her own next question. If space can bend, can it ripple?"
+    }
+  ],
+  "fadeOut": 2.5,
+  "subtitles": true,
+  "style": "painted",
+  "poster": 168.3,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.3,
+    "pitch": 1.0
+  },
+  "mix": {
+    "voice": 1.0,
+    "music": 0.8,
+    "effects": 0.7
+  }
+}
