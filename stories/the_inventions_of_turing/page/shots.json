@@ -1,0 +1,69 @@
+{
+  "title": "The Inventions of Alan Turing",
+  "subtitle": "A Life in Machines",
+  "hook": "The computer began as an idea on paper",
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "music": {"style": "calm", "volume": 0.08},
+  "bed": {"kind": "underwater", "volume": 0.03},
+  "fps": 24,
+  "lead": 0.7,
+  "gap": 0.5,
+  "tail": 0.9,
+  "credits": ["Every object was modelled in code for this film: impressions, not replicas", "Dates and sources: research.md"],
+  "shots": [
+    {"id": "title", "lead": 3.2, "say": [
+      "Alan Turing was born in London, in nineteen twelve.",
+      "This is his life, told through the things he invented."]},
+    {"id": "cambridge", "say": [
+      "He went to school at Sherborne, then studied mathematics at King's College, Cambridge.",
+      "In nineteen thirty five, he was elected a fellow of the college."]},
+    {"id": "machine", "say": [
+      "In nineteen thirty six, he wrote a paper called On Computable Numbers.",
+      "In it, he imagined a machine: a head moving along an endless paper tape, reading and writing one symbol at a time.",
+      "It was never built. It was an idea, on paper.",
+      "But one such machine, he showed, could do the work of any other. That is the principle behind every computer."]},
+    {"id": "enigma", "say": [
+      "After a doctorate at Princeton, he came home in nineteen thirty eight.",
+      "On the fourth of September, nineteen thirty nine, the day after Britain declared war, he reported to Bletchley Park.",
+      "The task was the German Enigma cipher machine."]},
+    {"id": "bombe", "say": [
+      "Polish mathematicians had broken Enigma first, and built a machine they called the bomba.",
+      "Turing designed a new and more powerful one: the Bombe.",
+      "Gordon Welchman added the diagonal board, which made it far more effective.",
+      "The first went to work in nineteen forty. By the end of the war, there were about two hundred."]},
+    {"id": "hut8", "say": [
+      "Turing led Hut Eight, which worked on the naval Enigma used by the U boats.",
+      "For it, he invented a statistical method called Banburismus, worked on long punched sheets printed in the town of Banbury.",
+      "He did not break Enigma alone. Thousands of people worked at Bletchley Park.",
+      "And Colossus, the electronic machine built for a different cipher, was the work of the engineer Tommy Flowers."]},
+    {"id": "ace", "say": [
+      "After the war, at the National Physical Laboratory, he wrote a complete design for an electronic stored program computer: the Automatic Computing Engine, or ACE.",
+      "Its memory was to be pulses of sound, travelling through tubes of mercury.",
+      "Progress was slow, and he left. A smaller version, the Pilot ACE, ran its first program in nineteen fifty."]},
+    {"id": "manchester", "say": [
+      "In nineteen forty eight, he moved to Manchester, where Freddie Williams and Tom Kilburn had just built the first electronic stored program computer.",
+      "The machine was theirs. Turing wrote programs for its successors, and the programmers' handbook."]},
+    {"id": "chess", "say": [
+      "With his friend David Champernowne, he wrote a chess program, called Turochamp.",
+      "He never got it running on a computer. So Turing played it by hand, working out each move on paper.",
+      "The program lost."]},
+    {"id": "game", "say": [
+      "In nineteen fifty, he asked a question: can machines think?",
+      "He proposed a test, which he called the imitation game. A judge exchanges typed messages with a person and a machine, and must tell which is which.",
+      "We call it the Turing test."]},
+    {"id": "pattern", "say": [
+      "His last great work was in biology.",
+      "In nineteen fifty two, he showed mathematically how two chemicals, reacting and spreading at different speeds, could form patterns, like the dappled markings on an animal's coat."]},
+    {"id": "trial", "say": [
+      "That same year, he was prosecuted for a relationship with a man, which was then a crime in Britain.",
+      "He pleaded guilty to gross indecency. To avoid prison, he accepted a year of hormone treatment."]},
+    {"id": "death", "say": [
+      "On the seventh of June, nineteen fifty four, Alan Turing died of cyanide poisoning. He was forty one.",
+      "The inquest ruled it suicide. Some who have studied the evidence think it may have been an accident."]},
+    {"id": "legacy", "tail": 5.0, "say": [
+      "In two thousand and nine, the British government apologised. In two thousand and thirteen, he was given a royal pardon.",
+      "A law of two thousand and seventeen, known as Turing's law, posthumously pardoned thousands of other men.",
+      "Since twenty twenty one, he has been on the fifty pound note. And one of the highest honours in computer science is called the Turing Award.",
+      "The tape is still running."]}
+  ]
+}

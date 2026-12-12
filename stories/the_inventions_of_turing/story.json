@@ -1,0 +1,35 @@
+{
+  "title": "The Inventions of Alan Turing: A Life in Machines",
+  "hook": "The computer began as an idea on paper",
+  "kind": "realistic-documentary",
+  "posts": {
+    "youtube": {
+      "title": "The Inventions of Alan Turing: A Life in Machines | A 4-Minute Documentary",
+      "description": "Alan Turing was born in London in 1912 and died in 1954, aged 41. This four-minute documentary tells his life through the things he invented, and is careful about what was his, what was shared and what is myth.\n\nChapters\n0:00 Born in London, 1912\n0:11 Sherborne, and King's College, Cambridge\n0:22 1936: \"On Computable Numbers\" and the universal machine, an idea on paper\n0:46 Princeton, then Bletchley Park on 4 September 1939\n1:03 The Bombe: after the Polish bomba, with Gordon Welchman's diagonal board\n1:23 Hut 8, naval Enigma and Banburismus\n1:50 The ACE design at the National Physical Laboratory, and the Pilot ACE of 1950\n2:16 Manchester, 1948\n2:32 Turochamp: a chess program played by hand\n2:46 1950: \"Can machines think?\" and the imitation game\n3:03 1952: morphogenesis\n3:18 1952: prosecution, and a year of hormone treatment\n3:31 7 June 1954\n3:45 The 2009 apology, the 2013 pardon, the 2017 \"Turing's law\", the 2021 fifty pound note and the Turing Award\n\nWhat the film is careful about: Polish mathematicians broke Enigma first. Turing did not break it alone; thousands of people worked at Bletchley Park. Colossus was the work of Tommy Flowers. The first electronic stored-program computer at Manchester was built by Freddie Williams and Tom Kilburn. The universal machine of 1936 was never built: what you see is a visualisation. The inquest into his death ruled it suicide, and some who have studied the evidence think it may have been an accident.\n\nSources include Bletchley Park, King's College, Cambridge, the University of Manchester, the Stanford Encyclopedia of Philosophy, gov.uk and the three papers themselves (1936, 1950, 1952), all checked on 11 December 2026. The film's research notes list each one and say what could only be confirmed through secondary sources.\n\nThe pictures are computer made in Blender, not filmed: every object was modelled in code as an impression, not a replica, and no likeness of Turing is shown. The pattern in the dish is a reaction-diffusion simulation computed for the film. The narration is a synthetic voice.",
+      "hashtags": [
+        "AlanTuring",
+        "Turing",
+        "computerscience",
+        "history",
+        "BletchleyPark",
+        "Enigma",
+        "artificialintelligence",
+        "documentary",
+        "blender3d"
+      ]
+    },
+    "linkedin": {
+      "text": "The computer began as an idea on paper.\n\nI made a four-minute documentary about Alan Turing, told through the things he invented.\n\nIn 1936 he imagined a machine: a head moving along an endless paper tape, reading and writing one symbol at a time. It was never built. But one such machine, he showed, could do the work of any other.\n\nAt Bletchley Park he designed the Bombe, building on the Polish bomba, with Gordon Welchman's diagonal board. He led Hut 8 and invented Banburismus for the naval Enigma.\n\nHe did not break Enigma alone. Thousands of people worked at Bletchley Park. And Colossus was the work of Tommy Flowers.\n\nAfter the war: a complete design for a stored-program computer, the ACE. A chess program he had to play by hand. In 1950, a question: can machines think? In 1952, the mathematics of how patterns form in living things.\n\nThat same year he was prosecuted for a relationship with a man, and accepted a year of hormone treatment to avoid prison. He died on 7 June 1954, aged 41.\n\nThe apology came in 2009, the pardon in 2013, \"Turing's law\" in 2017.\n\nEvery date is sourced (checked 11 December 2026), and the notes say what is disputed. The pictures are computer made in Blender, not filmed; the objects are impressions, not replicas, and the narrator is a synthetic voice.",
+      "hashtags": [
+        "AlanTuring",
+        "computerscience",
+        "history",
+        "BletchleyPark",
+        "artificialintelligence",
+        "documentary",
+        "storytelling",
+        "blender3d"
+      ]
+    }
+  }
+}
