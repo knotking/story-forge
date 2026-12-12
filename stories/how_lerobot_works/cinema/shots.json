@@ -1,0 +1,64 @@
+{
+  "title": "How LeRobot Works",
+  "hook": "Show a robot the task. Let it learn the rest.",
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "music": {"style": "calm", "volume": 0.14},
+  "fps": 30,
+  "lead": 0.6,
+  "gap": 0.4,
+  "tail": 1.1,
+  "shots": [
+    {"id": "title", "say": [
+      "How do you teach a robot arm a new task?",
+      "You could write every motion by hand.",
+      "Or you could show it the task, and let it learn.",
+      "That is the idea behind Luh Robot, the open source robot learning library from Hugging Face."]},
+    {"id": "idea", "say": [
+      "Luh Robot is a Python library, built on Pie Torch.",
+      "It gives you tools to control real robots,",
+      "one shared format for robot data,",
+      "and learning methods, called policies, ready to train.",
+      "It is open source, under the Apache two point oh license."]},
+    {"id": "teleop", "say": [
+      "It starts with a demonstration.",
+      "You move a small leader arm with your own hand.",
+      "A follower arm copies every joint, while a camera watches.",
+      "This is called tele-operation."]},
+    {"id": "record", "say": [
+      "While you work, Luh Robot records.",
+      "Many times each second, it saves the camera frames, the joint positions, and the action that was sent.",
+      "One run of the task, from start to finish, is an episode.",
+      "The tutorial suggests starting with at least fifty."]},
+    {"id": "dataset", "say": [
+      "It all lands in one format: Luh Robot Dataset, version three.",
+      "Numbers go into Parquet tables. Camera frames are packed into M P four video.",
+      "A small folder of metadata records where each episode starts and ends.",
+      "The dataset can live on the Hugging Face Hub, where others can load it, or stream it."]},
+    {"id": "policy", "say": [
+      "Next comes the policy: the neural network that will drive the robot.",
+      "Camera images and joint positions go in.",
+      "A short chunk of future actions comes out.",
+      "Luh Robot ships several families. Act, the one the docs recommend first. And Diffusion.",
+      "And vision language action models, such as Smoll V L A and Pie Zero, which also take an instruction in words."]},
+    {"id": "train", "say": [
+      "Training is imitation.",
+      "The policy sees a recorded moment, guesses the actions, and is corrected by what you actually did.",
+      "Step by step the error shrinks, and its guess closes in on your demonstration.",
+      "The docs say a small policy like Act can train in a few hours, on one graphics card."]},
+    {"id": "eval", "say": [
+      "Then you let go.",
+      "The trained policy reads the camera, and moves the arm by itself.",
+      "You run the task several times, and count how often it works.",
+      "Nothing is guaranteed. The result depends on your data, and your setup."]},
+    {"id": "loop", "say": [
+      "Record. Train. Evaluate. Share.",
+      "Datasets and trained policies go back to the Hub, so the next person does not start from zero.",
+      "No robot yet? You can train on shared datasets, and test in simulation."]},
+    {"id": "limits", "say": [
+      "Luh Robot is a toolkit. It is not a finished robot brain.",
+      "A policy learns only what it was shown. With too few demonstrations, it performs badly.",
+      "The docs say: keep the cameras fixed, and add variety slowly.",
+      "Even a pre-trained model, like Smoll V L A, needs fine tuning on your own data.",
+      "Teaching robots to handle new scenes is still a data problem. That is why the data is shared."]}
+  ]
+}

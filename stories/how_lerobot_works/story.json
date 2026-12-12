@@ -1,0 +1,35 @@
+{
+  "title": "How LeRobot Works",
+  "kind": "cinema-skill",
+  "posts": {
+    "youtube": {
+      "title": "How LeRobot Works: Show a Robot the Task, Let It Learn the Rest",
+      "description": "LeRobot is the open source robot learning library from Hugging Face: tools to control real robots, one shared format for robot data, and policies ready to train. This three-minute 3D explainer follows one task from a hand-led demonstration to a robot arm that tries it alone, and says plainly what the library does not solve.\n\nChapters\n0:00 Show it the task, and let it learn\n0:16 What LeRobot is: control, data, policies\n0:35 Teleoperation: a leader arm, a follower arm, a camera\n0:49 What gets recorded, and what an episode is\n1:07 LeRobotDataset v3.0: Parquet tables, MP4 video, metadata, the Hugging Face Hub\n1:29 The policy: images and joint positions in, a chunk of actions out\n1:55 Training is imitation\n2:15 Evaluation: the arm tries the task alone\n2:30 Record, train, evaluate, share\n2:46 What it does not solve\n\nFacts are from LeRobot's own README and documentation (github.com/huggingface/lerobot and huggingface.co/docs/lerobot), checked on 11 December 2026. The library changes quickly, so check the docs for anything newer. The arm in the film is a generic one, the falling error curve is a schematic and the row of ticks and a cross is an illustration: neither is a measured result.\n\nMade with story-forge: ten 3D shots built in Blender, with a computer-generated narrator and music.",
+      "hashtags": [
+        "lerobot",
+        "robotics",
+        "robotlearning",
+        "imitationlearning",
+        "huggingface",
+        "opensource",
+        "machinelearning",
+        "teleoperation",
+        "blender",
+        "animation"
+      ]
+    },
+    "linkedin": {
+      "text": "How do you teach a robot arm a new task? You could write every motion by hand. Or you could show it the task, and let it learn.\n\nThat is the idea behind LeRobot, the open source robot learning library from Hugging Face. I made a three-minute 3D explainer of how it works.\n\nIt starts with a demonstration. You move a small leader arm with your own hand, a follower arm copies every joint, and a camera watches. This is called teleoperation.\n\nWhile you work, LeRobot records the camera frames, the joint positions and the action that was sent. One run of the task is an episode; the tutorial suggests starting with at least fifty.\n\nIt all lands in one format, LeRobotDataset v3.0: numbers in Parquet tables, camera frames packed into MP4 video, and metadata that records where each episode starts and ends. The dataset can live on the Hugging Face Hub.\n\nThen comes the policy, the neural network that will drive the robot. Camera images and joint positions go in; a short chunk of future actions comes out. LeRobot ships several families: ACT, the one the docs recommend first, Diffusion, and vision-language-action models such as SmolVLA and Pi0.\n\nTraining is imitation. Evaluation is the arm trying the task alone, several times, while you count how often it works.\n\nWhat it is not: a finished robot brain. A policy learns only what it was shown, the docs say to keep the cameras fixed and add variety slowly, and even a pretrained model like SmolVLA needs fine-tuning on your own data.\n\nFacts are from LeRobot's README and documentation, checked on 11 December 2026. The error curve and the row of tries in the film are illustrations, not measured results. Every shot was built in Blender with story-forge.",
+      "hashtags": [
+        "lerobot",
+        "robotics",
+        "robotlearning",
+        "imitationlearning",
+        "huggingface",
+        "opensource",
+        "machinelearning",
+        "blender"
+      ]
+    }
+  }
+}
