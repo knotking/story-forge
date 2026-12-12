@@ -1,0 +1,262 @@
+{
+  "title": "What Is Knowledge Worth?",
+  "hook": "A formula from finance, pointed at knowledge, answers: infinity",
+  "duration": 274.2,
+  "fps": 24,
+  "cues": {
+    "title": 0.0,
+    "title-s1": 3.4,
+    "title-s2": 9.02,
+    "title-s3": 15.13,
+    "question": 20.74,
+    "question-s1": 21.44,
+    "question-s2": 25.63,
+    "people": 34.48,
+    "people-s1": 35.18,
+    "people-s2": 39.44,
+    "people-s3": 45.86,
+    "connect": 53.25,
+    "connect-s1": 53.95,
+    "connect-s2": 60.2,
+    "connect-s3": 66.24,
+    "money": 71.6,
+    "money-s1": 72.3,
+    "money-s2": 79.83,
+    "machine": 85.12,
+    "machine-s1": 85.82,
+    "lantern": 94.95,
+    "lantern-s1": 95.65,
+    "lantern-s2": 100.17,
+    "lantern-s3": 103.65,
+    "old": 110.74,
+    "old-s1": 111.44,
+    "old-s2": 115.6,
+    "city": 121.42,
+    "city-s1": 122.12,
+    "city-s2": 125.33,
+    "axiom": 132.21,
+    "axiom-s1": 132.91,
+    "axiom-s2": 137.83,
+    "axiom-s3": 142.27,
+    "theorem": 146.83,
+    "theorem-s1": 147.53,
+    "theorem-s2": 154.1,
+    "theorem-s3": 159.27,
+    "theorem-s4": 163.13,
+    "limits": 171.97,
+    "limits-s1": 172.67,
+    "limits-s2": 181.18,
+    "limits-s3": 185.88,
+    "traveler": 191.22,
+    "traveler-s1": 191.92,
+    "traveler-s2": 198.61,
+    "traveler-s3": 202.45,
+    "enlight": 206.77,
+    "enlight-s1": 207.47,
+    "enlight-s2": 212.61,
+    "select": 218.18,
+    "select-s1": 218.88,
+    "select-s2": 224.83,
+    "select-s3": 233.08,
+    "apple": 239.26,
+    "apple-s1": 239.96,
+    "apple-s2": 246.24,
+    "apple-s3": 251.06,
+    "closing": 255.36,
+    "closing-s1": 256.06,
+    "closing-s2": 259.73
+  },
+  "narration": [
+    {
+      "at": "title-s1",
+      "text": "Most people would agree that knowledge is valuable. But how valuable? Can we put a number on it?"
+    },
+    {
+      "at": "title-s2",
+      "text": "One research paper tries, with a tool borrowed from finance. Its answer: infinity."
+    },
+    {
+      "at": "title-s3",
+      "text": "The paper is The Economics of Enlightenment, by Ravi Kashyap."
+    },
+    {
+      "at": "question-s1",
+      "text": "It asks: “What is the value of knowledge in any field?”"
+    },
+    {
+      "at": "question-s2",
+      "text": "Finance, the author reasons, is the field most concerned with valuing assets. So he treats knowledge as an asset."
+    },
+    {
+      "at": "people-s1",
+      "text": "Who is doing the valuing? The paper imagines two extremes."
+    },
+    {
+      "at": "people-s2",
+      "text": "A Type A person has all the known knowledge in the universe, and is desperate for any new piece."
+    },
+    {
+      "at": "people-s3",
+      "text": "A Type Z person has none, and values every piece at zero. The paper is about everyone in between."
+    },
+    {
+      "at": "connect-s1",
+      "text": "And what is knowledge? The paper defines it as a connection between elements of this universe."
+    },
+    {
+      "at": "connect-s2",
+      "text": "A knowledge machine is anything that creates, discovers or records those connections:"
+    },
+    {
+      "at": "connect-s3",
+      "text": "people, journals, books, music, robots."
+    },
+    {
+      "at": "money-s1",
+      "text": "Now the tool. Most people would rather have a sum of money now than the same sum later, because the future is uncertain."
+    },
+    {
+      "at": "money-s2",
+      "text": "So finance discounts future money. Measured from today, it shrinks."
+    },
+    {
+      "at": "machine-s1",
+      "text": "Finance also speaks of a money machine: a chance to profit that is turned off as soon as people step in to use it."
+    },
+    {
+      "at": "lantern-s1",
+      "text": "Knowledge, the author argues, is the opposite. In his words:"
+    },
+    {
+      "at": "lantern-s2",
+      "text": "“if more people know about it, the more switched on it will be.”"
+    },
+    {
+      "at": "lantern-s3",
+      "text": "Each person who learns a connection adds new ones, so the body of knowledge grows with time."
+    },
+    {
+      "at": "old-s1",
+      "text": "Does new knowledge make the old worthless? The paper says no."
+    },
+    {
+      "at": "old-s2",
+      "text": "Relativity did not prove Newton wrong; it widened the range of conditions we can explain."
+    },
+    {
+      "at": "city-s1",
+      "text": "Even a wrong theory tells us what not to do."
+    },
+    {
+      "at": "city-s2",
+      "text": "Finding a way between two landmarks in a city is easier when we know the worse routes."
+    },
+    {
+      "at": "axiom-s1",
+      "text": "So the paper sets down an axiom. “Knowledge never decreases in value."
+    },
+    {
+      "at": "axiom-s2",
+      "text": "If it decreases in value, it was never knowledge to begin with.”"
+    },
+    {
+      "at": "axiom-s3",
+      "text": "Where money gets a discount, knowledge gets a weight of one or more."
+    },
+    {
+      "at": "theorem-s1",
+      "text": "Now the calculation. A piece of knowledge found in the future rests on all the knowledge in between."
+    },
+    {
+      "at": "theorem-s2",
+      "text": "The paper divides that time into more and more intervals, with growth in each."
+    },
+    {
+      "at": "theorem-s3",
+      "text": "As their number goes to infinity, so does the value."
+    },
+    {
+      "at": "theorem-s4",
+      "text": "That is Theorem One: “the past, present and future value of every piece of knowledge is infinity.”"
+    },
+    {
+      "at": "limits-s1",
+      "text": "The author calls this a lower bound, not a price tag. The paper is not trying to put an exact monetary value on knowledge."
+    },
+    {
+      "at": "limits-s2",
+      "text": "He admits that money can be counted, while knowledge is hard to cut into pieces."
+    },
+    {
+      "at": "limits-s3",
+      "text": "And if the definitions and assumptions change, the answers may change."
+    },
+    {
+      "at": "traveler-s1",
+      "text": "Why does money have a time value at all? Because, the paper says, we cannot travel across time."
+    },
+    {
+      "at": "traveler-s2",
+      "text": "For a time traveler, money would be worth the same at any date."
+    },
+    {
+      "at": "traveler-s3",
+      "text": "Knowledge collected from different times would be worth more."
+    },
+    {
+      "at": "enlight-s1",
+      "text": "The goal of all this seeking is to understand the connections between everything in the universe."
+    },
+    {
+      "at": "enlight-s2",
+      "text": "The paper suggests calling that state Enlightenment."
+    },
+    {
+      "at": "select-s1",
+      "text": "And if every choice is infinitely valuable, the paper reasons, a random pick will do."
+    },
+    {
+      "at": "select-s2",
+      "text": "So the author proposes, in a related paper, that journals choose at random among papers that meet basic quality criteria,"
+    },
+    {
+      "at": "select-s3",
+      "text": "while editors and reviewers coach the authors instead of looking for ways to reject."
+    },
+    {
+      "at": "apple-s1",
+      "text": "The paper closes with a reminder. “Just because we do not see a connection does not mean that there is no connection.”"
+    },
+    {
+      "at": "apple-s2",
+      "text": "Gravity was always there. In the story, which the paper grants may be a myth,"
+    },
+    {
+      "at": "apple-s3",
+      "text": "Newton noticed it only when an apple fell on his head."
+    },
+    {
+      "at": "closing-s1",
+      "text": "The author calls his paper a first step."
+    },
+    {
+      "at": "closing-s2",
+      "text": "Its advice: be open to the smallest piece of new knowledge, from anyone, from anywhere, about anything."
+    }
+  ],
+  "fadeOut": 2.5,
+  "subtitles": true,
+  "style": "painted",
+  "poster": 4.0,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.3,
+    "pitch": 1.0
+  },
+  "mix": {
+    "voice": 1.0,
+    "music": 0.8,
+    "effects": 0.7
+  }
+}
