@@ -1,4 +1,15 @@
 {
   "title": "The History of Prime Numbers",
-  "kind": "cinema-skill"
+  "kind": "cinema-skill",
+  "posts": {
+    "youtube": {
+      "title": "The History of Prime Numbers: A 2,000-Year Hunt for the Atoms of Arithmetic",
+      "description": "The prime numbers are the atoms of arithmetic: every whole number is built from them, in exactly one way. This two-minute animated film follows the people who have hunted them for two thousand years, from Euclid to a fast test for primes found in 2002.\n\nChapters\n0:00 The atoms of arithmetic\n0:13 Euclid: the primes never run out\n0:22 The sieve of Eratosthenes\n0:38 Fermat finds a pattern\n0:55 Gauss and Legendre: order in the crowd\n1:10 Riemann and the million dollar prize\n1:24 Primes lock secrets: public key cryptography and RSA\n1:41 Agrawal, Kayal and Saxena: a fast test that never makes a mistake\n1:55 The questions nobody has answered\n\nSources: Manindra Agrawal's lecture \"A History of Primes\" (https://www.youtube.com/watch?v=DL907m76eJE) and Agrawal, Kayal, Saxena, \"PRIMES is in P\", Annals of Mathematics 160 (2004). The dates are the lecture's round figures, and the open questions are described as they stood at the time of the lecture.\n\nMade with story-forge: nine 3D shots built in Blender, with a computer-generated narrator and music.",
+      "hashtags": ["primenumbers", "maths", "mathematics", "numbertheory", "historyofmath", "riemannhypothesis", "cryptography", "euclid", "blender", "animation"]
+    },
+    "linkedin": {
+      "text": "Two. Three. Five. Seven. Eleven. People have hunted the prime numbers for two thousand years.\n\nI made a two-minute animated film that tells the story.\n\nEuclid proved that the primes never run out. Around 230 BC, Eratosthenes built a sieve to catch them: below one hundred, twenty-five are left standing.\n\nThen, for the next eighteen hundred years, almost nothing happened.\n\nFermat found a pattern. Gauss and Legendre saw order in the crowd. Riemann tied the primes to the zeros of a single function, and a million dollar prize is waiting for whoever proves his guess.\n\nIn 1976 the primes left the blackboard: public key cryptography, and soon after it RSA, began to lock secrets with very large primes. One old question became urgent: how fast can you tell if a number is prime?\n\nIn 2002 the answer came. Agrawal, Kayal and Saxena gave a test that is fast, that needs no unproved guess, and that never makes a mistake.\n\nAnd the hunt is not over. Is every even number the sum of two primes? Do twin primes, like 11 and 13, go on forever?\n\nThe film follows Manindra Agrawal's lecture \"A History of Primes\"; the open questions are as they stood at the time of that lecture. Every shot was built in Blender with story-forge.",
+      "hashtags": ["primenumbers", "mathematics", "numbertheory", "cryptography", "historyofscience", "blender", "animation", "storytelling"]
+    }
+  }
 }

@@ -1,4 +1,15 @@
 {
   "title": "The History of Cars",
-  "kind": "puppet-stage"
+  "kind": "puppet-stage",
+  "posts": {
+    "youtube": {
+      "title": "The History of Cars in 98 Seconds: From a Steam Wagon to a Battery on Wheels",
+      "description": "In August 1888 a woman took her husband's new machine without asking and drove it about a hundred kilometres. This short puppet cartoon tells how that rattling three-wheeler took over the world's roads, from a 1769 steam wagon to the electric cars of today.\n\nEach car answered the trouble with the one before: steam needed a heavy boiler, the first gasoline car found almost no buyers, hand-built cars were only for the rich, and millions of engines fouled the air.\n\nChapters\n0:00 Bertha Benz's drive, 1888\n0:15 It began with steam, 1769\n0:31 Karl Benz's patent, 1886\n0:50 Ford's moving assembly line, 1913\n1:08 Back to an old idea: electricity\n1:29 What comes next?\n\nFigures in the film\n- Ford's chassis assembly fell from about 12.5 hours to about 93 minutes within a year\n- The Model T's price fell from $850 to under $300; over 15 million were built\n- Around 1900, about a third of the cars on US roads were electric\n- Over 17 million electric cars were sold worldwide in 2024 (International Energy Agency; counts battery and plug-in hybrid cars)\n\nThe story of the steam wagon knocking down a wall is a legend that historians cannot confirm, and the film says so. The characters are original cartoon figures, not likenesses of real people. Facts checked on 11 December 2026.\n\nMade with story-forge.",
+      "hashtags": ["HistoryOfCars", "CarHistory", "BerthaBenz", "KarlBenz", "ModelT", "AssemblyLine", "ElectricCars", "Animation", "Explainer", "History"]
+    },
+    "linkedin": {
+      "text": "In 1888, a woman took her husband's unsold invention without asking and drove it a hundred kilometres.\n\nThere were no filling stations and no mechanics. Bertha Benz bought her fuel from a pharmacy. Her drive proved the car could work.\n\nI made a 98-second puppet cartoon on what happened next, and one pattern runs through it: each car answered the trouble with the one before.\n\nSteam needed a heavy boiler, so inventors hunted for a smaller engine.\n\nKarl Benz's 1886 gasoline carriage found almost no buyers, so Bertha made that famous drive.\n\nCars were built by hand for the rich, so in 1913 Henry Ford's factory put the Model T on a moving line. Chassis assembly fell from over twelve hours to about an hour and a half, and the price from $850 to under $300.\n\nAll those engines fouled the air, so engineers returned to an old idea. Around 1900 about a third of the cars on American roads were electric. In 2024, over 17 million electric cars were sold worldwide.\n\nSo what comes next?",
+      "hashtags": ["HistoryOfCars", "Innovation", "Automotive", "ElectricVehicles", "Manufacturing", "Engineering", "Storytelling", "Animation"]
+    }
+  }
 }
