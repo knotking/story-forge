@@ -1,0 +1,37 @@
+{
+  "title": "The Autumn Slide: Wall Street's AI sell-off, October to December 2026",
+  "hook": "The S&P 500 fell 11.6% in 45 days. India's Nifty 50 rose 13%.",
+  "kind": "realistic-documentary",
+  "posts": {
+    "youtube": {
+      "title": "The Autumn Slide: How Wall Street's AI Sell-Off Unfolded, Oct to Dec 2026 (facts as of 11 Dec 2026)",
+      "description": "Between 6 October and 20 November 2026 the S&P 500 fell 11.6% from a record close, while India's Nifty 50 rose 13%. This four-minute documentary tells the episode in order, with every figure dated and sourced; all facts are as of Friday 11 December 2026.\n\nThis is general information, not investment advice. It makes no forecast.\n\nChapters\n0:00 6 October: the S&P 500 closes at a record, 7,818.93\n0:18 Before the fall: the VIX near 15\n0:34 October: doubts about AI spending; the Nasdaq Composite loses 5.3% in the month\n0:54 5 November: S&P 500 -4.4%, Nasdaq Composite -5.5% in one day\n1:18 It spreads: seven falls in a row, Tokyo and Seoul, the 10-year yield above 5%\n1:38 20 November, the low: 6,910.39, a correction; VIX 35.89\n2:01 What analysts and reporters pointed to\n2:26 The whole episode as one line: every daily close\n2:46 9 December: the Federal Reserve raises rates; 10 December: S&P 500 -2.9%\n3:05 India goes the other way: Nifty 50 +13.4% in November on record foreign buying\n3:25 Where things stand on 11 December 2026, and what is not known\n\nAs of 11 December 2026: S&P 500 7,066.17 (9.6% below its 6 October record), Nasdaq Composite 23,587.96 (14.5% below), Nifty 50 25,921.80, Sensex 84,605.19.\n\nSources: daily closes from S&P Dow Jones Indices, Nasdaq and Cboe via FRED (Federal Reserve Bank of St. Louis), and NSE and BSE via Yahoo Finance; the Federal Reserve's statement of 9 December 2026; reporting by CNBC, Chase (J.P. Morgan), Business Today (NSDL data) and others, all checked on 11 December 2026. Causes are given as what analysts and reporters pointed to, not as established fact. The film's research notes list what sources disagree on and what could not be verified.\n\nThe pictures are computer made in Blender, not filmed; the newspaper is a prop with an invented masthead. The narration is a synthetic voice. The script was researched and written with Claude, an AI model made by Anthropic, a company the film mentions once.",
+      "hashtags": [
+        "stockmarket",
+        "SP500",
+        "Nasdaq",
+        "Nifty50",
+        "Sensex",
+        "VIX",
+        "FederalReserve",
+        "AIstocks",
+        "marketcorrection",
+        "documentary"
+      ]
+    },
+    "linkedin": {
+      "text": "In 45 days this autumn the S&P 500 fell 11.6%. Over the same 45 days India's Nifty 50 rose 13%.\n\nI made a four-minute documentary that tells the episode in order, with facts as of Friday 11 December 2026:\n\n6 October: the S&P 500 closes at a record, 7,818.93. The VIX is near 15.\n\n5 November: the S&P 500 falls 4.4% in a day, the Nasdaq Composite 5.5%.\n\n20 November: the low. 6,910.39, more than 10% below the record, which is what a correction means. The Nasdaq Composite is 18% below its record; the VIX closes at 35.89.\n\n23 November: a 4.7% rebound. By 3 December more than half the fall is won back.\n\n9 December: the Federal Reserve raises rates a quarter point and says inflation remains elevated. The next day the S&P 500 falls 2.9%.\n\nMeanwhile, in November, the Nifty 50 rises 13.4% and the Sensex 14.2%, with foreign investors buying over Rs 1.5 lakh crore of Indian shares, a monthly record (NSDL data, reported by Business Today).\n\nWhat was blamed? Analysts and reporters pointed to doubts about AI spending, a record share sale, and inflation. The film gives those as attributions, not as proven causes, and ends on what nobody knows.\n\nThis is general information, not investment advice, and it makes no forecast.\n\nEvery number is computed from a table of daily closes (S&P Dow Jones Indices, Nasdaq and Cboe via FRED; NSE and BSE via Yahoo Finance), checked on 11 December 2026. The pictures are computer made in Blender, not filmed, and the narrator is a synthetic voice.",
+      "hashtags": [
+        "stockmarket",
+        "SP500",
+        "Nifty50",
+        "Sensex",
+        "FederalReserve",
+        "AI",
+        "investing",
+        "datavisualization",
+        "documentary"
+      ]
+    }
+  }
+}

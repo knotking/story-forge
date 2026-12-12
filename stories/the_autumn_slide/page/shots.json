@@ -1,0 +1,64 @@
+{
+  "title": "The Autumn Slide",
+  "subtitle": "Wall Street's AI sell-off, October to December 2026",
+  "hook": "The S&P 500 fell 11.6% in 45 days. India's Nifty 50 rose 13%.",
+  "notice": "General information, not investment advice",
+  "asof": "11 December 2026",
+  "voice": {"engine": "piper", "voice": "en_US-ryan-medium", "stretch": 1.3, "pitch": 1.0},
+  "music": {"style": "suspense", "volume": 0.07},
+  "bed": {"kind": "underwater", "volume": 0.05},
+  "fps": 24,
+  "lead": 0.8,
+  "gap": 0.55,
+  "tail": 1.1,
+  "credits": ["Daily closes: S&P Dow Jones Indices, Nasdaq and Cboe via FRED; NSE and BSE via Yahoo Finance. Checked 11 December 2026.",
+              "Every set and object was built in code for this film. Nothing here was filmed. Sources: research.md",
+              "General information, not investment advice."],
+  "shots": [
+    {"id": "title", "lead": 3.2, "say": [
+      "October the sixth, twenty twenty-six.",
+      "The S and P five hundred, an index of five hundred large American companies, closes at a record high.",
+      "Forty-five days later, it is eleven point six percent lower."]},
+    {"id": "calm", "say": [
+      "Before the fall, it looked calm.",
+      "The Vix, an index of how large a swing traders are paying to insure against, sat near fifteen.",
+      "The Nasdaq Composite, heavy with technology companies, was at a record too."]},
+    {"id": "october", "say": [
+      "The first crack came in October, and it came from artificial intelligence.",
+      "Market reports described investors asking whether the hundreds of billions of dollars going into data centers would pay off fast enough.",
+      "The Nasdaq Composite lost five point three percent in the month."]},
+    {"id": "nov5", "say": [
+      "Then, Thursday the fifth of November, two days after the American midterm elections.",
+      "The S and P five hundred fell four point four percent in a single day. The Nasdaq Composite fell five and a half.",
+      "Chip makers fell hardest. Reporters pointed to a fear that newly elected officials would slow the building of data centers."]},
+    {"id": "spread", "say": [
+      "It spread.",
+      "From the twelfth of November, the S and P five hundred fell seven sessions in a row.",
+      "Stock markets in Tokyo and Seoul fell with it.",
+      "And the yield on ten-year American government debt, the interest Washington pays to borrow for ten years, stood above five percent."]},
+    {"id": "worst", "say": [
+      "The worst week ended on Friday the twentieth of November.",
+      "The S and P five hundred closed at six thousand nine hundred and ten, eleven point six percent below its record. A fall of ten percent or more from a peak is called a correction.",
+      "The Nasdaq Composite was eighteen percent below its own record, and the Vix closed near thirty-six."]},
+    {"id": "blame", "say": [
+      "What was blamed?",
+      "Analysts pointed to several things at once. Doubts about spending on artificial intelligence. A record share sale by the A I company Anthropic the day before, which some investors took as a moment to cash out. And inflation, with the Federal Reserve expected to raise interest rates.",
+      "Shares in the chip maker Nvidia fell about fourteen percent that Friday."]},
+    {"id": "chart", "say": [
+      "Here is the whole episode as one line: every daily close of the S and P five hundred, from the first of October.",
+      "On Monday the twenty-third of November, the index rose four point seven percent.",
+      "By the third of December, it had won back more than half of what it lost."]},
+    {"id": "fed", "say": [
+      "Then came the central bank.",
+      "On the ninth of December, the Federal Reserve raised its interest rate by a quarter of a point, and said that inflation remains elevated. Its officials projected more increases next year.",
+      "The next day, the S and P five hundred fell two point nine percent."]},
+    {"id": "india", "say": [
+      "India went the other way.",
+      "In November, the Nifty fifty rose more than thirteen percent, and the Sensex with it, as foreign investors bought a record amount of Indian shares.",
+      "One fund manager told Business Today that India has long been seen as an anti A I market."]},
+    {"id": "close", "tail": 4.5, "say": [
+      "As of Friday the eleventh of December, the S and P five hundred stands nine point six percent below its October record. The Nifty fifty is near twenty-six thousand.",
+      "Nobody knows whether the spending on artificial intelligence will pay off, how far interest rates will rise, or whether the fall is over.",
+      "This film is general information, not investment advice."]}
+  ]
+}
