@@ -1,0 +1,234 @@
+{
+  "title": "Calculus vs Physics: Who Needs Whom?",
+  "hook": "The life story of an inseparable pair",
+  "duration": 309.1,
+  "fps": 24,
+  "cues": {
+    "title": 0.0,
+    "title-s1": 4.4,
+    "zeno": 11.77,
+    "zeno-s1": 13.87,
+    "zeno-s2": 21.81,
+    "archimedes": 28.44,
+    "archimedes-s1": 29.24,
+    "archimedes-s2": 34.54,
+    "galileo": 41.48,
+    "galileo-s1": 43.58,
+    "galileo-s2": 49.03,
+    "kepler": 57.6,
+    "kepler-s1": 58.4,
+    "kepler-s2": 65.93,
+    "newton": 70.75,
+    "newton-s1": 72.85,
+    "newton-s2": 79.67,
+    "leibniz": 88.91,
+    "leibniz-s1": 89.71,
+    "leibniz-s2": 96.73,
+    "leibniz-s3": 103.74,
+    "feud": 109.49,
+    "feud-s1": 110.29,
+    "feud-s2": 118.75,
+    "principia": 123.49,
+    "principia-s1": 125.59,
+    "principia-s2": 136.23,
+    "cannon": 144.24,
+    "cannon-s1": 145.04,
+    "cannon-s2": 154.44,
+    "lagrange": 162.55,
+    "lagrange-s1": 163.35,
+    "lagrange-s2": 170.69,
+    "quarrel": 177.38,
+    "quarrel-s1": 179.48,
+    "quarrel-s2": 181.38,
+    "berkeley": 189.47,
+    "berkeley-s1": 190.27,
+    "berkeley-s2": 198.64,
+    "rigor": 203.24,
+    "rigor-s1": 204.04,
+    "rigor-s2": 213.25,
+    "fourier": 216.56,
+    "fourier-s1": 217.36,
+    "fourier-s2": 225.13,
+    "maxwell": 230.59,
+    "maxwell-s1": 231.39,
+    "maxwell-s2": 241.48,
+    "einstein": 249.97,
+    "einstein-s1": 252.07,
+    "einstein-s2": 260.71,
+    "einstein-s3": 267.67,
+    "quantum": 275.59,
+    "quantum-s1": 276.39,
+    "verdict": 287.22,
+    "verdict-s1": 289.32,
+    "verdict-s2": 298.83
+  },
+  "narration": [
+    {
+      "at": "title-s1",
+      "text": "This is the story of two lifelong friends, Calculus and Physics, and their long argument over who needs whom."
+    },
+    {
+      "at": "zeno-s1",
+      "text": "It begins in ancient Greece, with a puzzle. Zeno argued that swift Achilles can never catch a tortoise with a head start."
+    },
+    {
+      "at": "zeno-s2",
+      "text": "Each time he reaches where it was, it has crept a little further. Endless steps. How could they ever be finished?"
+    },
+    {
+      "at": "archimedes-s1",
+      "text": "About two centuries later, Archimedes tamed a piece of the infinite."
+    },
+    {
+      "at": "archimedes-s2",
+      "text": "He measured the area inside a parabola by filling it with triangles, ever more of them, ever smaller."
+    },
+    {
+      "at": "galileo-s1",
+      "text": "In the early sixteen hundreds, Galileo rolled balls down a ramp and timed them."
+    },
+    {
+      "at": "galileo-s2",
+      "text": "The distance grew as the square of the time: one, four, nine, sixteen. But what is the speed at a single instant?"
+    },
+    {
+      "at": "kepler-s1",
+      "text": "Johannes Kepler found that planets travel in ellipses, sweeping out equal areas in equal times."
+    },
+    {
+      "at": "kepler-s2",
+      "text": "Faster near the Sun, slower far away. But why?"
+    },
+    {
+      "at": "newton-s1",
+      "text": "In the sixteen sixties, young Isaac Newton built the tool they needed. He called it the method of fluxions."
+    },
+    {
+      "at": "newton-s2",
+      "text": "Plot distance against time. Slide two points on the curve together, and the line through them becomes a tangent. Its slope is the speed at that instant."
+    },
+    {
+      "at": "leibniz-s1",
+      "text": "In the sixteen seventies, Gottfried Leibniz found the same calculus on his own, and published first."
+    },
+    {
+      "at": "leibniz-s2",
+      "text": "He gave us the symbols we still write: d s over d t for a rate of change, and a long S for a sum."
+    },
+    {
+      "at": "leibniz-s3",
+      "text": "That sum adds up strips, thinner and thinner, until they give an exact area."
+    },
+    {
+      "at": "feud-s1",
+      "text": "Their followers fought bitterly over who was first. A Royal Society committee, under its president, Newton, ruled for Newton."
+    },
+    {
+      "at": "feud-s2",
+      "text": "Historians today credit both men, working independently."
+    },
+    {
+      "at": "principia-s1",
+      "text": "In sixteen eighty-seven, Newton's Principia put the idea to work. A force changes motion. Today we write: force equals mass times acceleration."
+    },
+    {
+      "at": "principia-s2",
+      "text": "And acceleration is a rate of change. Newton argued in geometry, but his law is a statement about change."
+    },
+    {
+      "at": "cannon-s1",
+      "text": "Picture a ball fired from a mountain top. In each tiny step of time, gravity bends its velocity a little, and its velocity moves it a little."
+    },
+    {
+      "at": "cannon-s2",
+      "text": "Add up the steps, and the whole path appears. Fire it fast enough, and it never lands. It is in orbit."
+    },
+    {
+      "at": "lagrange-s1",
+      "text": "A century later, Leonhard Euler and Joseph-Louis Lagrange had rewritten mechanics as equations."
+    },
+    {
+      "at": "lagrange-s2",
+      "text": "Lagrange's great book of seventeen eighty-eight tells the reader: one will not find figures in this work."
+    },
+    {
+      "at": "quarrel-s1",
+      "text": "And then, they quarrelled."
+    },
+    {
+      "at": "quarrel-s2",
+      "text": "Physics said: you are only my tool. Calculus said: without me, you cannot even state your laws."
+    },
+    {
+      "at": "berkeley-s1",
+      "text": "Calculus had a real weakness. In seventeen thirty-four, the philosopher George Berkeley mocked the vanishing quantities it was built on."
+    },
+    {
+      "at": "berkeley-s2",
+      "text": "May we not call them, he asked, the ghosts of departed quantities?"
+    },
+    {
+      "at": "rigor-s1",
+      "text": "It took more than a century to answer him. Augustin-Louis Cauchy, and then Karl Weierstrass, rebuilt calculus on the idea of a limit."
+    },
+    {
+      "at": "rigor-s2",
+      "text": "Get as close as you like, and no ghosts are needed."
+    },
+    {
+      "at": "fourier-s1",
+      "text": "But physics kept pushing. To describe how heat spreads, Joseph Fourier built curves by adding simple waves."
+    },
+    {
+      "at": "fourier-s2",
+      "text": "Asking when that is allowed made mathematicians rethink what a function really is."
+    },
+    {
+      "at": "maxwell-s1",
+      "text": "And calculus paid physics back. In the eighteen sixties, James Clerk Maxwell wrote electricity and magnetism as equations of change."
+    },
+    {
+      "at": "maxwell-s2",
+      "text": "Out of the equations came a wave, travelling at the speed of light. Light itself, he concluded, is an electromagnetic wave."
+    },
+    {
+      "at": "einstein-s1",
+      "text": "Then, a twist. Albert Einstein had a new idea of gravity, as curved space and time. But he lacked the mathematics."
+    },
+    {
+      "at": "einstein-s2",
+      "text": "His friend Marcel Grossmann showed him the curved geometry of Bernhard Riemann, and the tensor calculus built on it."
+    },
+    {
+      "at": "einstein-s3",
+      "text": "It was mathematics made decades earlier, with no thought of gravity. In nineteen fifteen, it became general relativity."
+    },
+    {
+      "at": "quantum-s1",
+      "text": "And in nineteen twenty-six, Erwin Schrödinger wrote the law of the atom. It was, once again, a differential equation: a wave that changes in time."
+    },
+    {
+      "at": "verdict-s1",
+      "text": "So, who needs whom? Physics keeps asking questions that calculus must grow to answer. Calculus keeps building tools before physics knows it needs them."
+    },
+    {
+      "at": "verdict-s2",
+      "text": "Neither is the servant. Each keeps handing the other its next problem."
+    }
+  ],
+  "fadeOut": 2.5,
+  "subtitles": true,
+  "style": "painted",
+  "poster": 2.8,
+  "voice": {
+    "engine": "piper",
+    "voice": "en_US-ryan-medium",
+    "stretch": 1.3,
+    "pitch": 1.0
+  },
+  "mix": {
+    "voice": 1.0,
+    "music": 0.8,
+    "effects": 0.7
+  }
+}
