@@ -3,6 +3,8 @@ name = "story-forge"
 version = "0.2.0"
 description = "Narrated 3D animated stories built with Blender, driven by AI coding agents"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
 dependencies = []
 

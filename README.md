@@ -257,3 +257,7 @@ puppets with walk cycles, gestures, lip movement driven by the voice, blinking a
 motion-capture quality. The kitchen, street, forest and space sets have been checked with test frames, not used in a
 full story. A packed story contains a scene script, which is code: only unpack files from people you trust. The hero figures are fan-made
 likenesses of Marvel characters and are here for private experimentation only.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
