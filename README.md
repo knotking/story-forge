@@ -5,7 +5,7 @@ animated story you can watch, change by asking, and share. It runs on your own c
 
 <p align="center"><img src="docs/img/how_it_works.svg" alt="How it works: say it, script, sound, picture, watch" width="100%"></p>
 
-**Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md) · [Characters](docs/characters.md) · [Scenes](docs/scenes.md)
+**Docs:** [Using story-forge](docs/usage.md) · [How it works](docs/architecture.md) · [Characters](docs/characters.md) · [Scenes](docs/scenes.md) · [Compared with other products](docs/comparison/README.md)
 
 <p align="center"><a href="showcase/story_forge_trailer.mp4"><img src="docs/img/trailer.webp" alt="The story-forge trailer: clips from finished films, story books and drawn stories" width="100%"></a></p>
 
