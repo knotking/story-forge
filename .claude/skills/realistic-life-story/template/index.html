@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Realistic documentary</title>
+<!-- A Realistic documentary (.claude/skills/realistic-documentary). This page is only the player: `make.py film` writes it again with the
+     film's title once film.mp4 and poster.jpg exist. The story is shots.json (the words) and scene.py (the shots); the kit is dockit.py. -->
+<style>html,body{margin:0;height:100%;background:#05080b;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+video{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
+#bar{position:fixed;right:12px;top:10px;opacity:.0;transition:opacity .3s}body:hover #bar{opacity:.9}
+#bar a{color:#fff;background:#000a;border:1px solid #fff5;border-radius:8px;padding:5px 11px;text-decoration:none}
+#none{position:fixed;inset:0;display:none;place-items:center;text-align:center;font-size:20px;line-height:1.5;color:#cfd6da;background:#05080b}</style></head>
+<body><video id="v" src="film.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video>
+<div id="bar"><a href="film.mp4" download="documentary.mp4">&#11015; Download video</a></div>
+<div id="none"><p><b>This documentary has not been rendered yet.</b><br>Say what it should be about in the chat.</p></div>
+<script>const v=document.getElementById('v');v.addEventListener('click',e=>{if(e.offsetY<v.clientHeight-60){e.preventDefault();v.paused?v.play():v.pause();}});
+addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();v.paused?v.play():v.pause();}});
+v.addEventListener('error',()=>{document.getElementById('none').style.display='grid';document.getElementById('bar').style.display='none';});</script></body></html>

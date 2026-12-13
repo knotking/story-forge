@@ -81,7 +81,7 @@ window.DECK = {
       "title": "There is more than one way to tell it",
       "stats": [
         {
-          "value": "11",
+          "value": "12",
           "label": "kinds of story under Add story"
         },
         {
@@ -89,12 +89,12 @@ window.DECK = {
           "label": "ready-made sets for 3D films"
         },
         {
-          "value": "11",
-          "label": "built-in music styles"
+          "value": "27",
+          "label": "languages with natural voices"
         }
       ],
       "source": "counted in this repository: storyforge/ and .claude/skills/",
-      "notes": "The eleven kinds: film, Claymation, tech timeline, story book, cinematic, pixel story, life story, shadow puppet, whiteboard, trailer and presentation."
+      "notes": "The twelve kinds: film, Claymation, tech timeline, story book, cinematic, pixel story, life story, shadow puppet, whiteboard, map story, trailer and presentation."
     },
     {
       "type": "table",
@@ -117,7 +117,7 @@ window.DECK = {
           "A hand-drawn 2D animated film"
         ],
         [
-          "Pixel, life, shadow puppet, whiteboard",
+          "Pixel, life, shadow puppet, whiteboard, map",
           "A narrated video in that drawing style"
         ],
         [
@@ -126,7 +126,42 @@ window.DECK = {
         ],
         [
           "Presentation",
-          "A slide deck like this one, with PDF export"
+          "A slide deck like this one, with PDF, PowerPoint and video export"
+        ]
+      ],
+      "notes": "This deck is itself one of the kinds."
+    },
+    {
+      "type": "table",
+      "title": "Each kind of story ends as something you can use",
+      "head": [
+        "Kind",
+        "What you get"
+      ],
+      "rows": [
+        [
+          "Film, Claymation, tech timeline",
+          "A narrated 3D video, rendered by Blender"
+        ],
+        [
+          "Story book",
+          "An interactive page to steer and tap"
+        ],
+        [
+          "Cinematic",
+          "A hand-drawn 2D animated film"
+        ],
+        [
+          "Pixel, life, shadow puppet, whiteboard, map",
+          "A narrated video in that drawing style"
+        ],
+        [
+          "Trailer",
+          "A short, fast showreel video"
+        ],
+        [
+          "Presentation",
+          "A slide deck like this one, with PDF, PowerPoint and video export"
         ]
       ],
       "notes": "This deck is itself one of the kinds."
@@ -177,20 +212,24 @@ window.DECK = {
         "3D film",
         "Pixel story",
         "Shadow puppet",
-        "Life story",
         "Whiteboard",
+        "Life story",
+        "Map story",
         "Trailer",
-        "Tech timeline"
+        "Tech timeline",
+        "Presentation"
       ],
       "series": [
         {
           "name": "Example stories",
           "values": [
-            7,
+            9,
             6,
             2,
             2,
             2,
+            2,
+            1,
             1,
             1,
             1,
@@ -198,7 +237,7 @@ window.DECK = {
           ]
         }
       ],
-      "source": "23 example stories in stories/, counted before this deck was added",
+      "source": "28 example stories in stories/, not counting this deck",
       "notes": "Claymation has a sample video in showcase/ and no story folder, so it is not counted here."
     },
     {
@@ -228,6 +267,30 @@ window.DECK = {
       "notes": "Nobody has to read or edit these: the chat does it. They are there for people who want to."
     },
     {
+      "type": "bullets",
+      "title": "A story can be in your language and ready to post",
+      "items": [
+        {
+          "text": "27 languages",
+          "detail": "Lines, captions and titles are written in it."
+        },
+        {
+          "text": "A voice library",
+          "detail": "Keep voices and your own recordings."
+        },
+        {
+          "text": "A choice of AI agent",
+          "detail": "Claude Code, or one you switch on."
+        },
+        {
+          "text": "Posts",
+          "detail": "Text for YouTube and LinkedIn."
+        }
+      ],
+      "source": "docs/usage.md",
+      "notes": "Two of the examples, the Bhagavad Gita and the Ramayana, are narrated in Hindi. A voice for another language is downloaded when you press Get."
+    },
+    {
       "type": "columns",
       "title": "Rendering happens on your computer, but some things leave it",
       "left": {
@@ -242,7 +305,7 @@ window.DECK = {
       "right": {
         "heading": "Sent elsewhere",
         "items": [
-          "Chat requests, to Anthropic",
+          "Chat requests, to the AI agent's maker (Anthropic to start with)",
           "Dictation, to the browser's speech service",
           "ElevenLabs lines, if you choose it",
           "Web lookups you ask for"

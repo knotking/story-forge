@@ -9,18 +9,15 @@ When asked to set up, deploy or start this project on a machine:
 1. Check for uv (`uv --version`). If it is missing, tell the person how to install it (https://docs.astral.sh/uv/) and
    ask before running an installer.
 2. Run `uv run storyforge setup --check` to see what is missing, then `uv run storyforge setup`, which installs the
-   Piper voice engine, downloads five voices (about 300 MB) into the person's home folder, and downloads the
-   Antigravity command-line agent (`agy`, about 320 MB, with Google's installer, which also adds a PATH line to the
-   shell profile). Say so before running it.
+   Piper voice engine and downloads five voices (about 300 MB) into the person's home folder. Say so before running it.
 3. Blender is not installed by setup. If it is missing, ask the person how they want it installed (their package
    manager, snap, or a download from blender.org into their home folder) and do that with their agreement.
 4. Confirm with `uv run storyforge doctor`, then build something small to prove it works:
    `uv run storyforge stills pip_and_the_cookie_shop 60` and look at the PNG.
 5. Start the studio with `uv run storyforge studio` (run it in the background) and give them the address
    http://127.0.0.1:8765. It listens only on that machine.
-6. The studio's chat uses Antigravity first, and it needs a Google account signed in. Do not sign in for the person, and
-   never take a sign-in code from them; tell them to run `agy` and sign in there. Claude Code (`claude`) is the other
-   agent that is on by default.
+6. The studio's chat needs Claude Code signed in. Do not sign in for the person, and never take a sign-in code from
+   them; tell them to run `claude` and sign in.
 
 Never commit `build/`, `.venv/`, the folders inside `library/characters/` or anything from the person's home folder.
 
@@ -190,6 +187,21 @@ in `story.json`. `python3 -m storyforge skill list | add <zip or folder> [--make
 again) and opens it in its own window; `app <name> [--remove]` puts that on the desktop's application menu (Linux).
 A skill brought in is someone else's instructions: read it before following it, and never run scripts from it unasked.
 
+## Cinema shots
+
+A kind of story the `cinema-skill` skill adds (brought in from a download; "Cinema" under Add story): cinematic Blender shots in Cycles, built to an
+approved picture and proved with a test frame before the render. Follow `.claude/skills/cinema-skill/SKILL.md` and read its
+`references/blender-playbook.md` before the first Blender call. `stories/the_history_of_prime_numbers` is the model for a narrated film made of such shots.
+
+- The story's own code is `stories/<name>/cinema/`: `shots.json` (the narrator and each shot's sentences), `scene.py` (run inside Blender: one
+  `shot_<id>()` per shot and a small kit: `room`, `text`, `row`, `line`, `plate`, `camera`, `fade`, `heat`, `pop`) and `make.py` (standard library).
+- `python3 stories/<name>/cinema/make.py voice | still <shot> [seconds ..] [--k 4|2|1] | render [shot ..] [--k 4|2|1] | film [--k 4|2|1]`. `voice`
+  writes `build/cinema/timing.json`; time everything from `L(i)`, `D(i)` and `W(i, f)`, never typed-in seconds. `render` keeps finished frames.
+- Look at `build/cinema/stills/` before saying a shot works, and read the `IN FRAME:` line each run prints: it names any type that leaves the frame.
+- Two pieces of type must never lie in exactly the same plane (they eat each other in Cycles); `text()` offsets each one a little.
+- The skill asks for 4K. Time a frame first and tell the person the estimate: on this computer a 4K frame took about 10 seconds and a 1080p frame 2.
+- The skill's reference frame comes from Higgsfield, which costs the person credits: generate one only when they ask.
+
 ## Presentations
 
 A kind of story the `presentation` skill adds: a slide deck as one web page. Follow `.claude/skills/presentation/SKILL.md`. `stories/tell_it_your_story`
@@ -265,10 +277,10 @@ where a person adds, changes and deletes voices, keeps their own recordings, get
 
 ## Agents
 
-`storyforge/agents.py`: Claude Code, Codex, Gemini and Antigravity (Google's `agy` command-line tool). Antigravity and Claude Code are on by default and Antigravity is used first (`STANDARD` and `FIRST`); `storyforge setup` downloads it. Which are on, which is used first and each one's model are in
+`storyforge/agents.py`: Claude Code, Codex, Gemini and Antigravity (Google's `agy` command-line tool). Claude Code is the only one on by default and is used first (`STANDARD` and `FIRST`); the others are switched on by the person. Which are on, which is used first and each one's model are in
 `~/.config/storyforge/agents.json`, changed under Settings, AI agents or with `python3 -m storyforge agent list | install <id> | remove <id> |
-enable <id> | disable <id> | model <id> [name] | default <id> | use <story|character|scene|voice> [id]`. Each kind of work (`ROLES`: stories, characters, scenes, voices) can have its own agent, under Settings, AI agents, "Who does what" or with `agent use`; `agents.agent_for(role)` is what the studio asks, and a kind with no choice follows the one used first. `install` uses npm (Antigravity: Google's own install script, which also adds a PATH line to the shell profile) and puts the tool in `~/.local/share/storyforge/agents`.
-Never invent model names: offer only what the tool lists itself (`Agent.offered()`: `agy models`, `codex debug models`; Claude Code's short names; Gemini cannot list its own) and let the person type one; Settings shows them as buttons and `agent models [id]` prints them. Codex and Gemini have not been seen working end to end; Antigravity 1.5.25 has been run signed in from the command line (reading files, running `python3 -m storyforge`, a reply and token counts), but not yet from the studio's chat or on a request that edits a story; a shell command it is not allowed ends its run, so its request tells it to use file tools.
+enable <id> | disable <id> | model <id> [name] | default <id> | use <story|character|scene|voice> [id]`. Each kind of work (`ROLES`: stories, characters, scenes, voices) can have its own agent, under Settings, AI agents, "Who does what" or with `agent use`; `agents.agent_for(role)` is what the studio asks, and a kind with no choice follows the one used first. `install` (only ever on the person's request) uses npm (Antigravity: Google's own install script, which also adds a PATH line to the shell profile) and puts the tool in `~/.local/share/storyforge/agents`.
+Never invent model names: offer only what the tool lists itself (`Agent.offered()`: `agy models`, `codex debug models`; Claude Code's short names; Gemini cannot list its own) and let the person type one; Settings shows them as buttons and `agent models [id]` prints them. Codex and Gemini have not been seen working end to end; Antigravity 1.5.25 has made a whole film and a timeline draft from the studio (5 December 2026); a shell command it is not allowed ends its run, so its request tells it to use file tools, and a Google account's weekly allowance can run out after two or three stories (`agy usage`), which the chat then says in plain words.
 
 ## Posts
 

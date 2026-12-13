@@ -7,11 +7,11 @@ story-forge turns a story idea into a narrated 3D film. You work in a browser st
 ## Start the studio
 
 ```
-uv run storyforge setup      # first time on a new computer: checks Blender, installs voices and the Antigravity agent
+uv run storyforge setup      # first time on a new computer: checks Blender, installs voices
 uv run storyforge studio     # opens http://127.0.0.1:8765
 ```
 
-You need Blender installed and the chat's agent signed in: Antigravity, which `setup` downloads (`agy` in a terminal, with a Google account), or Claude Code (`claude`). Chrome or Edge is best: dictation only works there.
+You need Blender installed and Claude Code signed in (`claude` in a terminal). Chrome or Edge is best: dictation only works there.
 
 ## The welcome
 
@@ -286,7 +286,7 @@ which is used first, and the model each uses (empty leaves the choice to the too
 uv run storyforge agent list
 uv run storyforge agent install codex      # needs npm; goes into your home folder
 uv run storyforge agent enable codex
-uv run storyforge agent install antigravity   # Google's own installer (needs curl and bash); it also adds a PATH line to your shell profile
+uv run storyforge agent install antigravity   # optional; Google's own installer (needs curl and bash), which also adds a PATH line to your shell profile
 uv run storyforge agent models             # the models each tool says it offers (Gemini cannot list its own)
 uv run storyforge agent model claude opus  # or: agent model claude   (back to the tool's own choice)
 uv run storyforge agent default claude

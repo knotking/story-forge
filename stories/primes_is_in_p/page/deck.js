@@ -69,18 +69,6 @@ window.DECK = {
       "notes": "A prime number can be divided only by one and by itself. The paper begins by saying primes are of fundamental importance in mathematics. They matter in practice as well: a number of cryptographic protocols need large primes. So we need a test. Give it a number, and it must say prime, or composite."
     },
     {
-      "type": "bullets",
-      "title": "The oldest test is far too slow",
-      "items": [
-        "Try dividing n by every number up to √n",
-        "Known since the ancient Greeks: the Sieve of Eratosthenes, about 240 BC",
-        "It takes on the order of √n steps",
-        "An efficient test may only take a number of steps polynomial in log n: the length of the number, not its size"
-      ],
-      "source": "Section 1 of the paper. The grid is our illustration of the sieve for 2 to 37.",
-      "notes": "The oldest test is simple. Try dividing the number by everything up to its square root. The ancient Greeks knew it: it is a special case of the Sieve of Eratosthenes, from about two hundred and forty BC. But it is hopelessly slow for big numbers, because the work grows with the square root of the number itself. An efficient test must grow only with the number of digits."
-    },
-    {
       "type": "columns",
       "title": "Fermat's Little Theorem almost gives a fast test",
       "left": {
@@ -99,44 +87,6 @@ window.DECK = {
         "verdict": "Not a correct test"
       },
       "notes": "Fermat's Little Theorem almost solves it. For any prime p, raise a number to the power p minus one, divide by p, and the remainder is always one. And that can be checked very quickly by repeated squaring. The catch: many composite numbers pass the same check. The Carmichael numbers pass it every time. So it is fast, but it is not a correct test."
-    },
-    {
-      "type": "timeline",
-      "title": "For thirty years, every fast test had a catch",
-      "events": [
-        {
-          "when": "1974",
-          "what": "Solovay and Strassen",
-          "detail": "Fast, but randomized"
-        },
-        {
-          "when": "1975",
-          "what": "Miller",
-          "detail": "Deterministic, if the Extended Riemann Hypothesis holds"
-        },
-        {
-          "when": "Soon after",
-          "what": "Rabin",
-          "detail": "No assumption, but randomized"
-        },
-        {
-          "when": "1983",
-          "what": "Adleman, Pomerance, Rumely",
-          "detail": "Deterministic, almost polynomial time"
-        },
-        {
-          "when": "1986",
-          "what": "Goldwasser and Kilian",
-          "detail": "Elliptic curves; randomized, with a proof of primality"
-        },
-        {
-          "when": "2002",
-          "what": "Agrawal, Kayal, Saxena",
-          "detail": "Deterministic, polynomial, no assumptions"
-        }
-      ],
-      "source": "Section 1 of the paper; the preprint is dated August 2002.",
-      "notes": "From the nineteen seventies on, the fast tests kept coming, and each had a catch. Solovay and Strassen, and then Rabin, gave fast tests that toss coins. Miller gave one with no coins, but it relies on an unproven hypothesis. In nineteen eighty-three Adleman, Pomerance and Rumely came very close to polynomial time. Goldwasser and Kilian used elliptic curves. The goal that remained, in the authors' words, was an unconditional, deterministic, polynomial time test."
     },
     {
       "type": "quote",
@@ -392,5 +342,6 @@ window.DECK = {
       ],
       "notes": "So, PRIMES is in P. A computer can decide whether any number is prime, with certainty, with no luck and no unproven assumption, in time that grows only as a power of the number of digits. The key was an old theorem of Fermat, lifted from numbers to polynomials. A question as old as the Greeks, answered in thirteen pages."
     }
-  ]
+  ],
+  "transition": "slide"
 };

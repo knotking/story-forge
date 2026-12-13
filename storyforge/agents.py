@@ -2,10 +2,10 @@
 
 Each agent is a command-line tool the person has already signed in to (no API keys are handled here):
 
-  claude   Claude Code (Anthropic)   keeps one conversation per story        (on by default)
+  claude   Claude Code (Anthropic)   keeps one conversation per story        (the only one switched on by default, and used first)
   codex    Codex CLI (OpenAI)        runs in its workspace-write sandbox     (off; never seen working)
   gemini   Gemini CLI (Google)       auto-approves file edits only           (off; never seen working)
-  antigravity  Antigravity CLI, `agy` (Google)  accept-edits mode, and the one command allowed is `python3 -m storyforge`  (on by default and used first; `storyforge setup` downloads it)
+  antigravity  Antigravity CLI, `agy` (Google)  accept-edits mode, and the one command allowed is `python3 -m storyforge`  (off; seen working on film requests)
 
 Set STORYFORGE_AGENTS=claude,codex,gemini to offer the others in the studio.
 
@@ -294,6 +294,13 @@ class Antigravity(Agent):
     signin_marks = ("Authentication required", "authentication failed or timed out", "authentication required", "Please sign in", "GEMINI_API_KEY is not set")
     lists_models = True
 
+    def problem(self, output):
+        if "RESOURCE_EXHAUSTED" in output or "quota reached" in output:     # the account's allowance is used up; `agy usage` says when it comes back
+            when = re.search(r"Resets in (\d+h\d+m)", output)
+            return ("Antigravity's allowance on your Google account is used up" + (f"; it comes back in about {when.group(1)}" if when else "") +
+                    ". Nothing more can be done with it until then (run `agy usage` in a terminal to see it). Pick another agent above the chat, or under Settings, AI agents.")
+        return super().problem(output)
+
     def ask_models(self):          # `agy models`: one "name<tab>Shown name" line for each model the signed-in account can use
         out = subprocess.run([self.path(), "models"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL).stdout
         return [(a.strip(), b.strip(), "") for a, _, b in (l.partition("\t") for l in out.splitlines()) if b.strip()]
@@ -346,7 +353,7 @@ ALL_AGENTS = {a.id: a for a in (ClaudeCode(), Codex(), Gemini(), Antigravity())}
 # Changed with `python3 -m storyforge agent ...` or in the studio under Settings, AI agents. Without the file STANDARD is on, and until
 # the person picks another, FIRST is the one used first (when it is installed).
 # STORYFORGE_AGENTS=claude,codex,gemini (the older way) still wins over "enabled" when it is set.
-STANDARD = ["antigravity", "claude"]; FIRST = "antigravity"      # this project's choice: `storyforge setup` downloads FIRST
+STANDARD = ["claude"]; FIRST = "claude"      # this project's choice of what is on, and what is used first, until the person says otherwise
 # The kinds of work the studio hands to an agent. Each can be given its own agent ("roles" in the settings file); one without
 # a choice, or whose choice is switched off or not installed, goes to the agent used first.
 ROLES = {"story": ("Stories", "writing and changing a story, in the chat beside it"), "character": ("Characters", "designing a character on the Characters page"),

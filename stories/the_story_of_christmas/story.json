@@ -1,4 +1,33 @@
 {
   "title": "The Story of Christmas",
-  "kind": "shadow-puppet"
+  "kind": "shadow-puppet",
+  "posts": {
+    "youtube": {
+      "title": "The Story of Christmas | A Shadow Puppet Nativity in Two Minutes",
+      "description": "The story of the first Christmas, told as a shadow puppet play. In two minutes it follows Mary and Joseph from Nazareth to Bethlehem, the birth in the manger, the shepherds and the angels, and the wise men who followed the star.\n\nEvery frame is a black paper silhouette on a glowing screen, drawn in code and narrated aloud. A gentle telling for families, classrooms and anyone who wants to remember that night.\n\nChapters\n0:00 Long ago, in Nazareth\n0:10 The angel Gabriel comes to Mary\n0:21 Joseph, and the road to Bethlehem\n0:39 No room at the inn\n0:45 The baby is born\n0:53 The shepherds and the angels\n1:27 The wise men follow the star\n1:50 Why we still remember that night\n\nMade with story-forge.",
+      "hashtags": [
+        "Christmas",
+        "ChristmasStory",
+        "Nativity",
+        "ShadowPuppet",
+        "Bethlehem",
+        "ChristmasForKids",
+        "BibleStory",
+        "Animation",
+        "PeaceOnEarth"
+      ]
+    },
+    "linkedin": {
+      "text": "The oldest Christmas story, told in two minutes with nothing but shadows.\n\nI made a short shadow puppet film of the first Christmas: Mary and the angel Gabriel, the long road to Bethlehem, no room at the inn, a baby laid in a manger, shepherds in the dark, and wise men following a new star.\n\nEvery frame is a black silhouette on a glowing paper screen, drawn in code and narrated aloud. No cameras and no actors, only light and shadow.\n\nIt ends where the season still begins: every year, when the nights are longest, people light candles, sing, give gifts and gather together, to remember that night.\n\nPeace on earth.",
+      "hashtags": [
+        "Christmas",
+        "Storytelling",
+        "Animation",
+        "ShadowPuppet",
+        "Nativity",
+        "CreativeCoding",
+        "PeaceOnEarth"
+      ]
+    }
+  }
 }
